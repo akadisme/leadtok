@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS `lt_member` (
   `solapi_secret` text,
   `sender_from` varchar(20) NOT NULL DEFAULT '',
   `auto_renew` tinyint NOT NULL DEFAULT 1,
+  `hidden_tpls` text,
   `memo` varchar(255) NOT NULL DEFAULT '',
   `created_at` datetime NOT NULL,
   PRIMARY KEY (`mb_id`)

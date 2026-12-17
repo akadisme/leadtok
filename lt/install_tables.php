@@ -10,6 +10,8 @@ foreach (array_filter(array_map('trim', explode(';', $sql))) as $q) {
 // 업데이트로 추가된 칸
 $col = sql_fetch("show columns from lt_member like 'auto_renew'");
 if (!$col) sql_query("alter table lt_member add `auto_renew` tinyint NOT NULL DEFAULT 1 after `sender_from`");
+$col = sql_fetch("show columns from lt_member like 'hidden_tpls'");
+if (!$col) sql_query("alter table lt_member add `hidden_tpls` text after `auto_renew`");
 
 if (!lt_setting('meta_verify_token')) lt_setting_set('meta_verify_token', bin2hex(random_bytes(12)));
 foreach (['site_name' => '리드톡', 'company_name' => '(주)금와', 'trial_days' => '14', 'price_basic' => '9900', 'price_pro' => '19800',

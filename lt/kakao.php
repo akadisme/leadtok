@@ -62,6 +62,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $tid = trim(lt_in('templateId'));
     if ($act === 'tpl_inspect') { $r = sol_template_inspect($lm, $tid); lt_go($back('tpl'), $r['ok'] ? '검수를 신청했어요.' : '실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err'); }
     if ($act === 'tpl_cancel')  { $r = sol_template_inspect_cancel($lm, $tid); lt_go($back('tpl'), $r['ok'] ? '검수를 취소했어요. 이제 수정할 수 있어요.' : '실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err'); }
+    if ($act === 'tpl_hide' || $act === 'tpl_show') {
+        $hid = array_values(array_filter((array)json_decode((string)($lm['hidden_tpls'] ?? ''), true)));
+        $hid = array_values(array_diff($hid, [$tid]));
+        if ($act === 'tpl_hide') $hid[] = $tid;
+        sql_query("update lt_member set hidden_tpls='".lt_esc(json_encode($hid))."' where mb_id='{$mb}'");
+        lt_go($back('tpl', $act === 'tpl_show' ? '&st=HIDDEN' : ''), $act === 'tpl_hide' ? '템플릿을 숨겼어요. [숨김] 탭에서 다시 꺼낼 수 있어요.' : '템플릿을 다시 보이게 했어요.');
+    }
     if ($act === 'tpl_del')     { $r = sol_template_delete($lm, $tid); lt_go($back('tpl'), $r['ok'] ? '템플릿을 지웠어요.' : '실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err'); }
 }
 
@@ -151,6 +158,15 @@ lt_head('알림톡', 'kakao');
     $mode = lt_in('mode');
     if ($mode === 'new' || $mode === 'edit') {
         $t = $mode === 'edit' ? sol_template($lm, lt_in('id')) : null;
+        $is_new = !$t;
+        $copy_ch = '';
+        if ($mode === 'new' && lt_in('copy')) { // 사본 만들기
+            $src_t = sol_template($lm, lt_in('copy'));
+            if ($src_t) {
+                $copy_ch = $src_t['channelId'] ?? '';
+                $t = $src_t; unset($t['templateId']); $t['name'] = ($src_t['name'] ?? '').' (사본)';
+            }
+        }
         $chs = sol_channels($lm);
         $cats = sol_template_categories($lm);
         $btns = $t['buttons'] ?? [];
@@ -159,10 +175,11 @@ lt_head('알림톡', 'kakao');
     <input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId'] ?? ''); ?>">
     <div class="lt-grid c2">
       <div class="lt-card">
-        <h2><?php echo $t ? '템플릿 수정' : '새 템플릿 만들기'; ?></h2>
-        <?php if (!$t) { ?>
+        <h2><?php echo !$is_new ? '템플릿 수정' : ($copy_ch ? '사본으로 새 템플릿 만들기' : '새 템플릿 만들기'); ?></h2>
+        <?php if ($copy_ch) echo '<p class="lt-alert info">기존 템플릿 내용을 그대로 가져왔어요. 고칠 부분만 바꾸고 저장하면 새 템플릿으로 검수를 신청해요.</p>'; ?>
+        <?php if ($is_new) { ?>
         <label>보낼 카카오톡 채널</label>
-        <select name="channelId" required><?php foreach ($chs as $c) echo '<option value="'.lt_h($c['channelId']).'">'.lt_h($c['searchId']).'</option>'; ?></select>
+        <select name="channelId" required><?php foreach ($chs as $c) echo '<option value="'.lt_h($c['channelId']).'" '.($copy_ch === $c['channelId'] ? 'selected' : '').'>'.lt_h($c['searchId']).'</option>'; ?></select>
         <?php if (!$chs) echo '<p class="lt-alert warn">먼저 <a href="?tab=ch">① 카카오 채널</a>을 연결해 주세요.</p>'; ?>
         <?php } ?>
         <label>템플릿 이름 <span class="hint">(나만 보는 이름)</span></label>
@@ -227,7 +244,8 @@ lt_head('알림톡', 'kakao');
         $list = sol_templates($lm);
         $chname = [];
         foreach (sol_channels($lm) as $c) $chname[$c['channelId']] = $c['searchId'];
-        $filter = lt_in('st'); ?>
+        $filter = lt_in('st');
+        $hidden = array_filter((array)json_decode((string)($lm['hidden_tpls'] ?? ''), true)); ?>
   <div class="tl-wrap">
     <div class="lt-card tl-left">
       <div class="lt-row" style="justify-content:space-between;margin-bottom:12px">
@@ -236,7 +254,7 @@ lt_head('알림톡', 'kakao');
       </div>
       <input type="text" class="lt-input" id="tlSearch" placeholder="🔍 템플릿 이름 검색" style="margin-bottom:10px">
       <div class="lt-tabs" style="margin-bottom:10px">
-        <?php foreach (['' => '전체', 'APPROVED' => '승인', 'INSPECTING' => '검수 중', 'PENDING' => '등록됨', 'REJECTED' => '반려'] as $k => $v) { ?>
+        <?php foreach (['' => '전체', 'APPROVED' => '승인', 'INSPECTING' => '검수 중', 'PENDING' => '등록됨', 'REJECTED' => '반려', 'HIDDEN' => '숨김'] as $k => $v) { ?>
           <a href="?tab=tpl&st=<?php echo $k; ?>" class="<?php echo $filter === $k ? 'on' : ''; ?>"><?php echo $v; ?></a>
         <?php } ?>
       </div>
@@ -244,19 +262,29 @@ lt_head('알림톡', 'kakao');
       <?php $n = 0; $acts = ''; $kks = [];
       foreach ($list as $t) {
         $s = $t['status'] ?? '';
-        if ($filter && $s !== $filter) continue;
+        $is_hidden = in_array($t['templateId'], $hidden, true);
+        if ($filter === 'HIDDEN') { if (!$is_hidden) continue; }
+        else { if ($is_hidden) continue; if ($filter && $s !== $filter) continue; }
         $col = ['APPROVED' => 'green', 'REJECTED' => 'red', 'INSPECTING' => 'blue'][$s] ?? 'gray';
         $last = ''; foreach (($t['comments'] ?? []) as $c) if (!empty($c['isAdmin']) && !empty($c['content'])) $last = $c['content'];
         $kks[] = ['ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'emph' => ($t['emphasizeType'] ?? '') === 'TEXT',
                   'sub' => $t['emphasizeSubtitle'] ?? '', 'title' => $t['emphasizeTitle'] ?? '', 'content' => $t['content'] ?? '',
                   'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
         $date = str_replace('-', '.', substr((string)($t['dateCreated'] ?? ''), 0, 10)); ?>
-        <a href="#" class="tl-item" data-i="<?php echo $n; ?>" data-name="<?php echo lt_h(mb_strtolower($t['name'])); ?>">
+        <div class="tl-item" data-i="<?php echo $n; ?>" data-name="<?php echo lt_h(mb_strtolower($t['name'])); ?>">
           <span class="tl-ic">📄</span>
           <span class="tl-body"><b><?php echo lt_h($t['name']); ?></b>
             <span class="lt-muted"><?php echo lt_h($date); ?> <span class="lt-badge <?php echo $col; ?>"><?php echo lt_h(sol_status_label($s)); ?></span></span></span>
           <span class="tl-ch"><?php echo lt_h($chname[$t['channelId'] ?? ''] ?? ''); ?></span>
-        </a>
+          <span class="tl-more" title="더보기">⋮
+            <span class="tl-menu">
+              <a href="?tab=tpl&mode=new&copy=<?php echo urlencode($t['templateId']); ?>">📄 사본 만들기</a>
+              <button type="button" data-copy="<?php echo lt_h($t['templateId']); ?>">🆔 템플릿 ID 복사</button>
+              <button type="button" data-copy="<?php echo lt_h($t['channelId'] ?? ''); ?>">🆔 채널 ID 복사</button>
+              <button type="button" data-post="<?php echo $is_hidden ? 'tpl_show' : 'tpl_hide'; ?>" data-id="<?php echo lt_h($t['templateId']); ?>"><?php echo $is_hidden ? '👁 다시 보이기' : '🙈 템플릿 숨기기'; ?></button>
+            </span>
+          </span>
+        </div>
         <?php
         ob_start(); ?>
         <div class="tl-act" id="tlAct<?php echo $n; ?>" style="display:none">
@@ -274,7 +302,8 @@ lt_head('알림톡', 'kakao');
         </div>
         <?php $acts .= ob_get_clean(); $n++;
       } ?>
-      <?php if (!$n) echo '<p class="lt-muted">'.($filter ? '이 상태의 템플릿이 없어요.' : '아직 템플릿이 없어요. [+ 템플릿 등록]으로 만들어 보세요.').'</p>'; ?>
+      <form method="post" id="tlPost" style="display:none"><?php echo lt_token_field(); ?><input type="hidden" name="act"><input type="hidden" name="templateId"></form>
+      <?php if (!$n) echo '<p class="lt-muted">'.($filter === 'HIDDEN' ? '숨긴 템플릿이 없어요.' : ($filter ? '이 상태의 템플릿이 없어요.' : '아직 템플릿이 없어요. [+ 템플릿 등록]으로 만들어 보세요.')).'</p>'; ?>
       </div>
     </div>
     <div class="tl-right">
@@ -292,7 +321,19 @@ lt_head('알림톡', 'kakao');
     document.querySelectorAll('.tl-act').forEach(function(x){ x.style.display = x.id==='tlAct'+i ? '' : 'none'; });
     if (TLKK[i]) ltKakaoRender(document.getElementById('tlPv'), TLKK[i]);
   }
-  document.querySelectorAll('.tl-item').forEach(function(x){ x.addEventListener('click', function(e){ e.preventDefault(); tlPick(+x.dataset.i); }); });
+  document.querySelectorAll('.tl-item').forEach(function(x){ x.addEventListener('click', function(e){
+    if (e.target.closest('.tl-menu a')) return;           // 사본 만들기 링크는 그대로 이동
+    e.preventDefault();
+    var more = e.target.closest('.tl-more'), btn = e.target.closest('.tl-menu button');
+    if (btn) {
+      if (btn.dataset.copy) { navigator.clipboard.writeText(btn.dataset.copy); btn.textContent = '✅ 복사했어요'; }
+      if (btn.dataset.post) { var f = document.getElementById('tlPost'); f.act.value = btn.dataset.post; f.templateId.value = btn.dataset.id; f.submit(); }
+      return;
+    }
+    if (more) { var open = more.classList.contains('open'); document.querySelectorAll('.tl-more.open').forEach(function(m){ m.classList.remove('open'); }); if (!open) more.classList.add('open'); return; }
+    tlPick(+x.dataset.i);
+  }); });
+  document.addEventListener('click', function(e){ if (!e.target.closest('.tl-more')) document.querySelectorAll('.tl-more.open').forEach(function(m){ m.classList.remove('open'); }); });
   document.getElementById('tlSearch').addEventListener('input', function(){
     var q = this.value.trim().toLowerCase();
     document.querySelectorAll('.tl-item').forEach(function(x){ x.style.display = !q || x.dataset.name.indexOf(q) !== -1 ? '' : 'none'; });

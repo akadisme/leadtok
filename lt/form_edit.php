@@ -71,7 +71,9 @@ $templates = $has_key ? sol_templates($lm, 'APPROVED') : [];
 $tpl_js = [];
 $chname = [];
 if ($has_key) foreach (sol_channels($lm) as $c) $chname[$c['channelId']] = $c['searchId'];
+$hidden_t = array_filter((array)json_decode((string)($lm['hidden_tpls'] ?? ''), true));
 foreach ($templates as $t) {
+    if (in_array($t['templateId'], $hidden_t, true) && $t['templateId'] !== $src['template_id']) continue; // 숨긴 템플릿은 빼기
     $tpl_js[$t['templateId']] = ['name' => $t['name'], 'content' => $t['content'] ?? '', 'vars' => sol_template_all_vars($t),
         'title' => $t['emphasizeTitle'] ?? '', 'sub' => $t['emphasizeSubtitle'] ?? '', 'emph' => ($t['emphasizeType'] ?? '') === 'TEXT',
         'ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
