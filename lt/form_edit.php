@@ -141,7 +141,7 @@ lt_head('발송 설정', 'forms');
           <div id="pvKK"><p class="lt-muted">템플릿을 골라 주세요.</p></div>
         </div>
         <div class="lt-card">
-          <h2>이 폼의 질문</h2>
+          <h2><?php echo $src['type'] === 'meta' ? '메타 리드폼에 들어 있는 질문 목록이에요' : '당근 리드 시트에 들어 있는 질문 목록이에요'; ?></h2>
           <?php if ($qs) { ?><ul class="lt-qa">
             <?php foreach ($qs as $q) { ?><li><b><?php echo lt_h($q['label']); ?></b>
               <?php if (!empty($q['options'])) echo '<span class="lt-muted">('.lt_h(implode(' / ', $q['options'])).')</span>'; ?></li><?php } ?>
