@@ -34,6 +34,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                admins='".lt_esc(json_encode($admins, JSON_UNESCAPED_UNICODE))."', staff='".lt_esc(json_encode($staff, JSON_UNESCAPED_UNICODE))."'
                where id='{$id}'");
     if (lt_in('reset_rr')) sql_query("update lt_source set rr_last=-1 where id='{$id}'");
+    if ($tpl_id) { // 최근 사용한 템플릿 기록 (목록 맨 위로)
+        $recent = (array)json_decode((string)($lm['tpl_recent'] ?? ''), true);
+        $recent[$tpl_id] = time();
+        arsort($recent);
+        $recent = array_slice($recent, 0, 30, true);
+        sql_query("update lt_member set tpl_recent='".lt_esc(json_encode($recent))."' where mb_id='{$mb}'");
+    }
     $src = sql_fetch("select * from lt_source where id='{$id}'");
 
     if ($act === 'test') {
@@ -78,6 +85,16 @@ foreach ($templates as $t) {
         'title' => $t['emphasizeTitle'] ?? '', 'sub' => $t['emphasizeSubtitle'] ?? '', 'emph' => ($t['emphasizeType'] ?? '') === 'TEXT',
         'ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
 }
+// 최근 사용한 템플릿을 맨 위로
+$recent = (array)json_decode((string)($lm['tpl_recent'] ?? ''), true);
+$inuse = [];
+$ru = sql_query("select template_id from lt_source where mb_id='{$mb}' and template_id <> ''");
+while ($row = sql_fetch_array($ru)) $inuse[$row['template_id']] = 1;
+$tpl_recent = []; $tpl_other = [];
+foreach ($tpl_js as $tid => $t) {
+    if (isset($recent[$tid]) || isset($inuse[$tid])) $tpl_recent[$tid] = $t; else $tpl_other[$tid] = $t;
+}
+uksort($tpl_recent, function ($a, $b) use ($recent) { return ($recent[$b] ?? 0) <=> ($recent[$a] ?? 0); });
 $opts = lt_var_options($src);
 $map = (array)json_decode($src['var_map'], true);
 $guess = [];
@@ -106,8 +123,13 @@ lt_head('발송 설정', 'forms');
           <label>사용할 템플릿 <span class="hint">(승인된 템플릿만 보여요)</span></label>
           <select name="template_id" id="tplSel">
             <option value="">선택해 주세요</option>
-            <?php foreach ($tpl_js as $tid => $t) { ?>
-              <option value="<?php echo lt_h($tid); ?>" <?php echo $src['template_id'] === $tid ? 'selected' : ''; ?>><?php echo lt_h($t['name']); ?></option>
+            <?php foreach (['최근 사용한 템플릿' => $tpl_recent, ($tpl_recent ? '다른 템플릿' : '템플릿') => $tpl_other] as $glabel => $glist) {
+              if (!$glist) continue; ?>
+              <optgroup label="<?php echo lt_h($glabel); ?>">
+              <?php foreach ($glist as $tid => $t) { ?>
+                <option value="<?php echo lt_h($tid); ?>" <?php echo $src['template_id'] === $tid ? 'selected' : ''; ?>><?php echo lt_h($t['name']); ?></option>
+              <?php } ?>
+              </optgroup>
             <?php } ?>
           </select>
           <?php if ($has_key && !$tpl_js) { ?><p class="lt-muted">승인된 템플릿이 없어요. <a href="<?php echo LT_URL; ?>/kakao.php?tab=tpl">템플릿 만들기 →</a></p><?php } ?>

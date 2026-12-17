@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS `lt_member` (
   `sender_from` varchar(20) NOT NULL DEFAULT '',
   `auto_renew` tinyint NOT NULL DEFAULT 1,
   `hidden_tpls` text,
+  `tpl_recent` text,
   `memo` varchar(255) NOT NULL DEFAULT '',
   `created_at` datetime NOT NULL,
   PRIMARY KEY (`mb_id`)

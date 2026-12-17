@@ -22,6 +22,8 @@ $col = sql_fetch("show columns from lt_lead like 'campaign_name'");
 if (!$col) sql_query("alter table lt_lead add `campaign_name` varchar(255) NOT NULL DEFAULT '' after `assigned`, add `adset_name` varchar(255) NOT NULL DEFAULT '' after `campaign_name`");
 $col = sql_fetch("show columns from lt_member like 'hidden_tpls'");
 if (!$col) sql_query("alter table lt_member add `hidden_tpls` text after `auto_renew`");
+$col = sql_fetch("show columns from lt_member like 'tpl_recent'");
+if (!$col) sql_query("alter table lt_member add `tpl_recent` text after `hidden_tpls`");
 
 if (!lt_setting('meta_verify_token')) lt_setting_set('meta_verify_token', bin2hex(random_bytes(12)));
 foreach (['site_name' => '리드톡', 'company_name' => '(주)금와', 'trial_days' => '14', 'price_basic' => '9900', 'price_pro' => '19800',
