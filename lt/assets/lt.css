@@ -215,3 +215,5 @@ a:hover{text-decoration:underline}
 .lt-pg-pick input{width:20px;height:20px}
 .lt-form .lt-toggle{display:inline-flex;font-weight:400;margin-bottom:0}
 .kk-extra{white-space:pre-wrap;word-break:break-all;color:#8a8a8a;font-size:13px;line-height:1.5;margin-top:10px}
+.lt-pill{display:inline-block;border:1px solid var(--pri);color:var(--pri-d);border-radius:20px;padding:3px 12px;margin-left:6px;font-weight:600;font-size:13.5px;background:#fff}
+.lt-pill:hover{background:var(--pri-l);text-decoration:none}
