@@ -1,0 +1,87 @@
+/* 리드톡 고객센터 채팅 - 상담원 화면 */
+.ca-head{margin:0 0 10px}.ca-h2{font-size:22px;margin:4px 0 2px}.ca-sub{color:var(--sub);margin:0;font-size:14px}
+.ca-h3{font-size:17px;margin:0 0 12px}.ca-h3 small{color:var(--sub);font-weight:400;font-size:13px}
+.ca-help{color:var(--sub);font-size:13.5px;margin:8px 0 0}
+.ca-input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font:inherit;font-size:15px;background:#fff}
+.ca-input:focus{outline:0;border-color:var(--pri)}
+textarea.ca-input{resize:vertical}
+.cd-card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.cd-btn{display:inline-flex;align-items:center;gap:4px;border-radius:9px;padding:8px 13px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;border:1px solid transparent;text-decoration:none!important;white-space:nowrap}
+.cd-btn-main{background:var(--pri);color:#fff}.cd-btn-main:hover{background:var(--pri-d)}
+.cd-btn-line{background:#fff;color:var(--pri-d);border-color:var(--line)}.cd-btn-line:hover{border-color:var(--pri)}
+.cd-btn-soft{background:var(--pri-l);color:var(--pri-d)}
+.cd-btn-lg{padding:12px 22px;font-size:16px}
+.ca-danger{color:var(--err)!important}
+.cha-on,.cha-off{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:20px;font-size:12.5px;font-weight:700}
+.cha-on{background:#e8f7ee;color:#156b3b}.cha-off{background:#fff4e0;color:#8a4b00}
+.cha-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.cha-tabs a{padding:8px 14px;border-radius:9px;background:#fff;border:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14.5px}
+.cha-tabs a.on{background:var(--pri);border-color:var(--pri);color:#fff}
+.cha-n{display:inline-block;min-width:20px;padding:0 6px;border-radius:10px;background:var(--err);color:#fff;font-size:12px;text-align:center}
+.cha-tip{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#e9eef2;color:var(--sub);font-size:12px;font-weight:700;cursor:help;vertical-align:1px}
+.cha-tip>span{display:none;position:absolute;left:0;top:24px;z-index:30;width:290px;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(20,30,40,.14);border-radius:10px;padding:10px 12px;color:var(--ink);font-size:13px;font-weight:400;line-height:1.55;text-align:left}
+.cha-tip.r>span{left:auto;right:0}
+.cha-tip:hover>span,.cha-tip:focus>span{display:block}
+/* 상담 */
+.cha{display:grid;grid-template-columns:320px 1fr;gap:0;background:#fff;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;height:calc(100vh - 230px);min-height:520px}
+.cha-list{display:flex;flex-direction:column;border-right:1px solid var(--line);min-height:0}
+.cha-filter{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line);align-items:center}
+.cha-filter button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 10px;font:inherit;font-size:13.5px;cursor:pointer;white-space:nowrap}
+.cha-filter button.on{background:var(--pri-l);border-color:var(--pri);color:var(--pri-d);font-weight:700}
+.cha-filter input{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:inherit;font-size:13.5px}
+.cha-rooms{flex:1;overflow-y:auto}
+.cha-r{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:11px 12px;border-bottom:1px solid #f0f3f5;color:var(--ink);text-decoration:none!important}
+.cha-r b{font-size:14.5px}.cha-r b small{color:var(--sub);font-weight:400;font-size:12px}
+.cha-r span{grid-column:1/2;color:var(--sub);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cha-r em{grid-row:1/2;grid-column:2/3;font-style:normal;color:var(--sub);font-size:12px}
+.cha-r.need{background:#fffaf0}.cha-r.need b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--err);margin-right:6px;vertical-align:1px}
+.cha-r.on{background:var(--pri-l)}
+.cha-none{color:var(--sub);text-align:center;padding:30px 10px;font-size:14px}
+.cha-alarm{display:flex;align-items:center;gap:6px;padding:10px;border-top:1px solid var(--line)}
+.cha-room{display:flex;flex-direction:column;min-height:0;min-width:0}
+.cha-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sub)}
+.cha-empty i{font-style:normal;font-size:40px}
+.cha-rh{display:flex;align-items:center;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.cha-rh>div{flex:1;min-width:120px}.cha-rh small{color:var(--sub)}
+.cha-back{display:none;border:0;background:none;font-size:28px;line-height:1;cursor:pointer;padding:0 6px}
+.cha-body{flex:1;display:flex;min-height:0}
+.cha-msgs{flex:1;overflow-y:auto;padding:14px;background:#f5f7f8}
+.cha-info{display:none;width:250px;border-left:1px solid var(--line);padding:12px;overflow-y:auto;background:#fff}
+.cha-info.open{display:block}
+.cha-info h4{margin:0 0 8px;font-size:14px}.cha-info table{width:100%;font-size:13px;border-collapse:collapse}
+.cha-info th{text-align:left;color:var(--sub);font-weight:500;padding:4px 6px 4px 0;white-space:nowrap;vertical-align:top}.cha-info td{padding:4px 0;word-break:break-all}
+.cha-m{display:flex;flex-direction:column;align-items:flex-start;max-width:78%;margin:0 0 10px}
+.cha-m.ag{align-items:flex-end;margin-left:auto}
+.cha-who{font-size:11.5px;color:var(--sub);font-weight:700;margin:0 3px 3px}
+.cha-b{background:#fff;border:1px solid #dde3e6;border-radius:4px 14px 14px 14px;padding:9px 12px;font-size:14px;line-height:1.55;word-break:break-word}
+.cha-m.ag .cha-b{background:var(--pri);border-color:var(--pri);color:#fff;border-radius:14px 4px 14px 14px}.cha-m.ag .cha-b a{color:#fff}
+.cha-m.bot .cha-b{background:#fffbef;border-color:#f3e3b5}.cha-m.faq .cha-b{background:var(--pri-l);border-color:#b5e6df}
+.cha-at{font-size:11px;color:var(--sub);margin:3px 4px 0}
+.cha-quick{padding:6px 10px 0;border-top:1px solid var(--line)}
+.cha-quick select{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px;font:inherit;font-size:13.5px;background:#fff}
+.cha-send{display:flex;gap:8px;padding:8px 10px 10px;align-items:flex-end}
+.cha-send textarea{flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:14.5px;resize:none}
+@media(max-width:800px){
+ .cha{grid-template-columns:1fr;height:calc(100vh - 200px)}
+ .cha-room{display:none}.cha.show-room .cha-list{display:none}.cha.show-room .cha-room{display:flex}
+ .cha-back{display:block}
+ .cha-info.open{position:absolute;right:0;top:0;bottom:0;z-index:5;box-shadow:-6px 0 18px rgba(0,0,0,.1)}
+ .cha-body{position:relative}
+}
+/* 자주 묻는 질문 · 상담원 · 시간 */
+.cha-faq-form{display:flex;flex-direction:column;gap:8px}
+.cha-fq{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.cha-fq.off{opacity:.55}
+.cha-fq-t{flex:1;min-width:220px}.cha-fq-t b{display:block}.cha-fq-t span{display:block;color:var(--sub);font-size:13px}.cha-fq-t em{font-style:normal;color:var(--sub);font-size:12px}
+.cha-fq-b{display:flex;gap:4px}.cha-fq-b form{margin:0}
+.wk-inline{display:flex;align-items:center;gap:6px;font-size:14.5px}
+.wk-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.wk-row-t{flex:1}.wk-row-t b{display:block}.wk-row-t span{color:var(--sub);font-size:13px}
+.wk-row form{margin:0}
+.wk-inline-form{display:flex;gap:8px}.wk-inline-form .ca-input{max-width:280px}
+.cha-set{display:flex;flex-direction:column;gap:14px}.cha-set label{display:block;font-weight:600}
+.cha-set label .ca-input{margin-top:5px;font-weight:400}
+.cha-lb{display:inline-block;font-weight:600;margin-right:8px}
+.cha-day{display:inline-flex!important;align-items:center;gap:3px;margin-right:10px;font-weight:400!important}
+.cha-time{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}.cha-time label{max-width:160px}
+.cha-n[hidden],[hidden].cha-n{display:none!important}

@@ -57,6 +57,8 @@ lt_head('관리자', 'adm');
   <div class="lt-tabs">
     <a href="?tab=members" class="<?php echo $tab === 'members' ? 'on' : ''; ?>">회원</a>
     <a href="?tab=orders" class="<?php echo $tab === 'orders' ? 'on' : ''; ?>">입금 신청 <?php echo $pending ? '<span class="lt-badge red">'.$pending.'</span>' : ''; ?></a>
+    <?php $chat_need = cd_chat_need_count(); ?>
+    <a href="<?php echo LT_URL; ?>/adm/chat.php">고객센터 채팅 <?php echo $chat_need ? '<span class="lt-badge red">'.$chat_need.'</span>' : ''; ?></a>
     <a href="?tab=settings" class="<?php echo $tab === 'settings' ? 'on' : ''; ?>">설정</a>
     <a href="?tab=errors" class="<?php echo $tab === 'errors' ? 'on' : ''; ?>">오류 기록</a>
     <a href="<?php echo G5_ADMIN_URL; ?>/">그누보드 관리</a>
@@ -78,7 +80,7 @@ lt_head('관리자', 'adm');
     <tr><th>회원</th><th>폼/리드</th><th>요금제 · 만료일 · 메모</th></tr>
     <?php while ($m = sql_fetch_array($r)) {
       $c = sql_fetch("select (select count(*) from lt_source where mb_id='".lt_esc($m['mb_id'])."') s, (select count(*) from lt_lead where mb_id='".lt_esc($m['mb_id'])."') l"); ?>
-    <tr><td><b><?php echo lt_h($m['mb_id']); ?></b> <?php echo lt_h($m['mb_name']); ?><div class="lt-muted"><?php echo lt_h($m['mb_hp']); ?> · <?php echo lt_h($m['mb_email']); ?></div>
+    <tr><td><?php if (!lt_is_super($m['mb_id'])) { ?><a href="#" class="lt-la" data-la="<?php echo lt_h($m['mb_id']); ?>" title="이 아이디로 로그인"><b><?php echo lt_h($m['mb_id']); ?></b></a> <a href="#" class="lt-btn xs line" data-la="<?php echo lt_h($m['mb_id']); ?>">로그인</a><?php } else { ?><b><?php echo lt_h($m['mb_id']); ?></b><?php } ?> <?php echo lt_h($m['mb_name']); ?><div class="lt-muted"><?php echo lt_h($m['mb_hp']); ?> · <?php echo lt_h($m['mb_email']); ?></div>
         <div class="lt-muted">가입 <?php echo substr($m['created_at'], 0, 10); ?> · 알림톡 API <?php echo $m['solapi_key'] ? '연결' : '미연결'; ?> · 자동 연장 <?php echo !empty($m['auto_renew']) ? '켜짐' : '꺼짐'; ?></div></td>
       <td><?php echo (int)$c['s']; ?> / <?php echo number_format($c['l']); ?></td>
       <td><form method="post" class="lt-row lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="member"><input type="hidden" name="q" value="<?php echo lt_h($q); ?>">
@@ -89,6 +91,12 @@ lt_head('관리자', 'adm');
           <button class="lt-btn xs auto">저장</button></form></td></tr>
     <?php } ?>
   </table></div></div>
+  <form method="post" action="<?php echo LT_URL; ?>/adm/login_as.php" id="fLa"><input type="hidden" name="tok" value="<?php echo lt_h(lt_la_token()); ?>"><input type="hidden" name="mb_id" value=""></form>
+  <script>
+  document.querySelectorAll('[data-la]').forEach(function(a){ a.addEventListener('click', function(e){ e.preventDefault();
+    var id = a.getAttribute('data-la'); if (!confirm('['+id+'] 회원 아이디로 로그인할까요?\n왼쪽 아래 [↩ 관리자] 버튼으로 언제든 돌아올 수 있어요.')) return;
+    var f = document.getElementById('fLa'); f.mb_id.value = id; f.submit(); }); });
+  </script>
 
 <?php } elseif ($tab === 'orders') {
     $r = sql_query("select o.*, g.mb_name from lt_order o left join {$g5['member_table']} g on g.mb_id=o.mb_id order by (o.status='pending') desc, o.id desc limit 200"); ?>

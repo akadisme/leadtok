@@ -38,6 +38,20 @@ mkdir -p "$SETUP_DIR"
 rsync -a --exclude 'config.php' "$SRC/lt/" "$SETUP_DIR/lt/"
 cp "$SRC/install.sh" "$SETUP_DIR/install.sh"
 
+# 그누보드 쪽 파일 (리드톡 테마 · 로그인/가입 화면 · QR 로그인 · 10년 로그인 유지)
+if [ -d "$SRC/root" ]; then
+  echo "▶ 로그인·회원가입·QR 로그인 파일 덮어쓰기"
+  rsync -a "$SRC/root/" "$WEBROOT/"
+  # 휴대폰 화면도 같은 회원 스킨을 쓰게
+  mkdir -p "$WEBROOT/mobile/skin/member"
+  rsync -a --delete "$WEBROOT/skin/member/leadtok/" "$WEBROOT/mobile/skin/member/leadtok/"
+  for d in theme/leadtok skin/member/leadtok mobile/skin/member/leadtok qrlogin; do
+    chown -R ubuntu:www-data "$WEBROOT/$d"; find "$WEBROOT/$d" -type d -exec chmod 755 {} \; ; find "$WEBROOT/$d" -type f -exec chmod 644 {} \;
+  done
+  for f in a00_lt_keep.extend.php qrlogin_button.extend.php; do chown ubuntu:www-data "$WEBROOT/extend/$f"; chmod 644 "$WEBROOT/extend/$f"; done
+  mkdir -p "$WEBROOT/data/chat_faq" && chown www-data:www-data "$WEBROOT/data/chat_faq" && chmod 755 "$WEBROOT/data/chat_faq"
+fi
+
 # 그누보드 화면(로그인·회원가입)에서도 리드톡 파비콘이 보이게
 [ -f "$WEBROOT/lt/assets/icon/favicon.ico" ] && cp "$WEBROOT/lt/assets/icon/favicon.ico" "$WEBROOT/favicon.ico" && chown ubuntu:www-data "$WEBROOT/favicon.ico" && chmod 664 "$WEBROOT/favicon.ico"
 

@@ -30,4 +30,17 @@ foreach (['site_name' => '리드톡', 'company_name' => '(주)금와', 'trial_da
           'price_agency' => '49500', 'meta_graph_version' => 'v25.0', 'privacy_date' => date('Y-m-d')] as $k => $v) {
     if (lt_setting($k) === '') lt_setting_set($k, $v);
 }
+// 그누보드 화면 제목도 리드톡으로 (처음 한 번만)
+if (!lt_setting('g5_title_v1')) {
+    sql_query("update {$g5['config_table']} set cf_title = '".lt_esc(lt_setting('site_name', '리드톡'))."'");
+    lt_setting_set('g5_title_v1', date('Y-m-d H:i:s'));
+}
+// 채팅 고객센터 표 (코디야와 같은 구조)
+cd_chat_db();
+// 로그인·회원가입 화면을 리드톡 디자인으로 (리드톡 테마 · 리드톡 회원 스킨 · 휴대폰 번호 받기) — 처음 한 번만
+if (!lt_setting('g5_look_v1') && is_dir(G5_PATH.'/theme/leadtok') && is_dir(G5_PATH.'/skin/member/leadtok') && is_dir(G5_PATH.'/mobile/skin/member/leadtok')) {
+    sql_query("update {$g5['config_table']} set cf_theme = 'leadtok', cf_member_skin = 'leadtok', cf_mobile_member_skin = 'leadtok', cf_use_hp = 1, cf_req_hp = 1");
+    lt_setting_set('g5_look_v1', date('Y-m-d H:i:s'));
+    echo "로그인·회원가입 화면을 리드톡 디자인으로 바꿨어요\n";
+}
 echo "리드톡 테이블 준비 완료\n";

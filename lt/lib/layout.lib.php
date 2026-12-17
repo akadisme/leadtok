@@ -1,7 +1,35 @@
 <?php
 if (!defined('_GNUBOARD_')) exit;
 
+/** <head> 안에 들어갈 파비콘·CSS (그누보드 테마에서도 씀) */
+function lt_head_tags()
+{
+    return '<link rel="icon" href="'.LT_URL.'/assets/icon/favicon.ico" sizes="any">'
+        .'<link rel="icon" type="image/png" sizes="192x192" href="'.LT_URL.'/assets/icon/icon192.png">'
+        .'<link rel="apple-touch-icon" href="'.LT_URL.'/assets/icon/apple-touch-icon.png">'
+        .'<meta property="og:image" content="'.LT_URL.'/assets/icon/icon512.png">'
+        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=10">';
+}
+
 function lt_head($title = '', $active = '')
+{
+    $site = lt_setting('site_name', '리드톡');
+    ?><!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title><?php echo lt_h(($title ? $title.' · ' : '').$site); ?></title>
+<meta name="description" content="메타·당근 리드폼으로 들어온 소중한 고객 문의를 카카오 알림톡으로 바로 받아보는 리드톡">
+<?php echo lt_head_tags(); ?>
+<script src="<?php echo LT_URL; ?>/assets/lt.js?v=4"></script>
+</head><body>
+<?php
+    lt_top_nav($active);
+    echo '<main class="lt-main">';
+    lt_notice_bars($active);
+}
+
+/** 맨 위 로고·메뉴 */
+function lt_top_nav($active = '')
 {
     global $is_member, $is_admin, $member;
     $site = lt_setting('site_name', '리드톡');
@@ -16,18 +44,8 @@ function lt_head($title = '', $active = '')
         'my'     => ['내 정보', LT_URL.'/my.php'],
         'plan'   => ['나의 요금제', LT_URL.'/plan.php'],
     ];
-    ?><!doctype html>
-<html lang="ko"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title><?php echo lt_h(($title ? $title.' · ' : '').$site); ?></title>
-<meta name="description" content="메타·당근 리드폼으로 들어온 소중한 고객 문의를 카카오 알림톡으로 바로 받아보는 리드톡">
-<link rel="icon" href="<?php echo LT_URL; ?>/assets/icon/favicon.ico" sizes="any">
-<link rel="icon" type="image/png" sizes="192x192" href="<?php echo LT_URL; ?>/assets/icon/icon192.png">
-<link rel="apple-touch-icon" href="<?php echo LT_URL; ?>/assets/icon/apple-touch-icon.png">
-<meta property="og:image" content="<?php echo LT_URL; ?>/assets/icon/icon512.png">
-<link rel="stylesheet" href="<?php echo LT_URL; ?>/assets/lt.css?v=9">
-<script src="<?php echo LT_URL; ?>/assets/lt.js?v=4"></script>
-</head><body>
+    $need = ($is_admin === 'super' && function_exists('cd_chat_need_count')) ? cd_chat_need_count() : 0;
+    ?>
 <header class="lt-top">
   <div class="lt-wrap lt-top-in">
     <a class="lt-logo" href="<?php echo LT_URL; ?>/"><img class="lt-logo-img" src="<?php echo LT_URL; ?>/assets/icon/icon192.png" alt=""><?php echo lt_h($site); ?></a>
@@ -37,7 +55,8 @@ function lt_head($title = '', $active = '')
       <?php foreach ($menu as $k => $m) { ?>
         <a href="<?php echo $m[1]; ?>" class="<?php echo $active === $k ? 'on' : ''; ?>"><?php echo $m[0]; ?></a>
       <?php } ?>
-      <?php if ($is_admin === 'super') { ?><a href="<?php echo LT_URL; ?>/adm/" class="adm <?php echo $active === 'adm' ? 'on' : ''; ?>">관리자</a><?php } ?>
+      <?php if ($is_admin !== 'super' && function_exists('cd_chat_is_agent') && cd_chat_is_agent($member['mb_id'])) { ?><a href="<?php echo LT_URL; ?>/adm/chat.php" class="adm <?php echo $active === 'adm' ? 'on' : ''; ?>">💬 고객센터 답변</a><?php } ?>
+      <?php if ($is_admin === 'super') { ?><a href="<?php echo LT_URL; ?>/adm/<?php echo $need ? 'chat.php' : ''; ?>" class="adm <?php echo $active === 'adm' ? 'on' : ''; ?>">관리자<?php echo $need ? ' <span class="lt-badge red">💬 '.$need.'</span>' : ''; ?></a><?php } ?>
       <a href="<?php echo G5_BBS_URL; ?>/logout.php?url=<?php echo urlencode(LT_URL); ?>" class="out">로그아웃</a>
     </nav>
     <?php } else { ?>
@@ -50,8 +69,13 @@ function lt_head($title = '', $active = '')
     <?php } ?>
   </div>
 </header>
-<main class="lt-main">
 <?php
+}
+
+/** 체험·만료 안내 띠 + 저장 결과 알림 */
+function lt_notice_bars($active = '')
+{
+    global $is_member, $member;
     if ($is_member && $active !== 'landing') {
         $lm = lt_member($member['mb_id']);
         if (lt_is_super($lm['mb_id'])) {
@@ -72,9 +96,26 @@ function lt_head($title = '', $active = '')
 
 function lt_tail()
 {
+    echo '</main>';
+    lt_footer();
+    ?>
+<script>
+document.querySelectorAll('[data-confirm]').forEach(function(el){
+  el.addEventListener('click', function(e){ if(!confirm(el.getAttribute('data-confirm'))) e.preventDefault(); });
+});
+document.querySelectorAll('form[data-confirm-submit]').forEach(function(f){
+  f.addEventListener('submit', function(e){ if(!confirm(f.getAttribute('data-confirm-submit'))) e.preventDefault(); });
+});
+</script>
+</body></html>
+<?php
+}
+
+/** 아래 회사 정보 + 💬 고객센터 + [↩ 관리자] (그누보드 테마에서도 씀) */
+function lt_footer()
+{
     $site = lt_setting('site_name', '리드톡');
     ?>
-</main>
 <footer class="lt-foot">
   <div class="lt-wrap">
     <div class="lt-foot-links">
@@ -92,20 +133,30 @@ function lt_tail()
     <p class="cp">© <?php echo date('Y'); ?> <?php echo lt_h($site); ?></p>
   </div>
 </footer>
-<script>
-document.querySelectorAll('[data-confirm]').forEach(function(el){
-  el.addEventListener('click', function(e){ if(!confirm(el.getAttribute('data-confirm'))) e.preventDefault(); });
-});
-document.querySelectorAll('form[data-confirm-submit]').forEach(function(f){
-  f.addEventListener('submit', function(e){ if(!confirm(f.getAttribute('data-confirm-submit'))) e.preventDefault(); });
-});
-</script>
-</body></html>
 <?php
+    if (function_exists('cd_chat_widget')) echo cd_chat_widget();
+    if (function_exists('lt_la_back_button')) echo lt_la_back_button();
 }
 
 function lt_badge($status)
 {
     list($t, $c) = lt_status_label($status);
     return '<span class="lt-badge '.$c.'">'.lt_h($t).'</span>';
+}
+
+/** 관리자 → 회원 아이디로 로그인용 열쇠 */
+function lt_la_token()
+{
+    $t = get_session('lt_la_tok');
+    if (!$t) { $t = bin2hex(random_bytes(16)); set_session('lt_la_tok', $t); }
+    return $t;
+}
+
+/** 회원 아이디로 보는 중: 회원 화면 그대로 + 왼쪽 아래 작은 [↩ 관리자] 버튼만 (관리자 본인 브라우저에만 보여요) */
+function lt_la_back_button()
+{
+    global $member;
+    $back = get_session('lt_la_admin');
+    if (!$back || empty($member['mb_id'])) return '';
+    return '<a href="'.LT_URL.'/adm/login_as.php?back=1" title="관리자로 돌아가기" style="position:fixed;left:12px;bottom:12px;z-index:9998;background:rgba(31,51,84,.85);color:#fff;border-radius:999px;padding:7px 12px;font:700 12.5px/1 Pretendard,sans-serif;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.2)">↩ 관리자</a>';
 }
