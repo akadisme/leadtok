@@ -38,6 +38,9 @@ mkdir -p "$SETUP_DIR"
 rsync -a --exclude 'config.php' "$SRC/lt/" "$SETUP_DIR/lt/"
 cp "$SRC/install.sh" "$SETUP_DIR/install.sh"
 
+# 그누보드 화면(로그인·회원가입)에서도 리드톡 파비콘이 보이게
+[ -f "$WEBROOT/lt/assets/icon/favicon.ico" ] && cp "$WEBROOT/lt/assets/icon/favicon.ico" "$WEBROOT/favicon.ico" && chown ubuntu:www-data "$WEBROOT/favicon.ico" && chmod 664 "$WEBROOT/favicon.ico"
+
 echo "▶ 권한 맞추기"
 chown -R ubuntu:www-data "$WEBROOT/lt"
 find "$WEBROOT/lt" -type d -exec chmod 775 {} \;

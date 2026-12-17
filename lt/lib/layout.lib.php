@@ -20,12 +20,16 @@ function lt_head($title = '', $active = '')
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?php echo lt_h(($title ? $title.' · ' : '').$site); ?></title>
 <meta name="description" content="메타·당근 리드폼으로 들어온 소중한 고객 문의를 카카오 알림톡으로 바로 받아보는 리드톡">
-<link rel="stylesheet" href="<?php echo LT_URL; ?>/assets/lt.css?v=4">
+<link rel="icon" href="<?php echo LT_URL; ?>/assets/icon/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="192x192" href="<?php echo LT_URL; ?>/assets/icon/icon192.png">
+<link rel="apple-touch-icon" href="<?php echo LT_URL; ?>/assets/icon/apple-touch-icon.png">
+<meta property="og:image" content="<?php echo LT_URL; ?>/assets/icon/icon512.png">
+<link rel="stylesheet" href="<?php echo LT_URL; ?>/assets/lt.css?v=5">
 <script src="<?php echo LT_URL; ?>/assets/lt.js?v=3"></script>
 </head><body>
 <header class="lt-top">
   <div class="lt-wrap lt-top-in">
-    <a class="lt-logo" href="<?php echo LT_URL; ?>/"><span class="lt-logo-mark">톡</span><?php echo lt_h($site); ?></a>
+    <a class="lt-logo" href="<?php echo LT_URL; ?>/"><img class="lt-logo-img" src="<?php echo LT_URL; ?>/assets/icon/icon192.png" alt=""><?php echo lt_h($site); ?></a>
     <?php if ($is_member) { ?>
     <button class="lt-menu-btn" onclick="document.body.classList.toggle('lt-open')">메뉴</button>
     <nav class="lt-nav">

@@ -207,3 +207,4 @@ a:hover{text-decoration:underline}
 .tl-menu a,.tl-menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px 12px;font-size:14px;color:var(--ink);border-radius:8px;cursor:pointer;font-family:inherit}
 .tl-menu a:hover,.tl-menu button:hover{background:var(--pri-l);text-decoration:none}
 .tl-list{overflow:visible;max-height:none}
+.lt-logo-img{width:34px;height:34px;border-radius:9px;display:block}
