@@ -7,7 +7,7 @@ lt_head('', 'landing');
 <section class="lp-hero">
   <div class="lt-wrap lp-hero-in">
     <div>
-      <h1>메타(페이스북·인스타그램)와 당근 리드폼에 고객이 남긴 답변을 담당자 휴대폰으로 곧바로 전해 드려요. 빠른 연락이 계약으로 이어집니다.</h1>
+      <h1>메타(페이스북·인스타그램)와 당근 리드폼에 고객이 남긴 답변을 담당자 카카오톡으로 곧바로 전해 드려요. 빠른 연락이 계약으로 이어집니다.</h1>
       <p>광고로 들어온 소중한 고객 문의,<br>카카오 알림톡으로 바로 받아보세요</p>
       <div class="lt-row" style="gap:10px">
         <a class="lt-btn auto" href="<?php echo G5_BBS_URL; ?>/register.php"><?php echo $days; ?>일 무료로 시작하기</a>
