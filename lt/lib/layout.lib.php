@@ -6,6 +6,7 @@ function lt_head($title = '', $active = '')
     global $is_member, $is_admin, $member;
     $site = lt_setting('site_name', '리드톡');
     $menu = [
+        'landing'=> ['🏠 홈페이지', LT_URL.'/?home=1'],
         'dash'   => ['대시보드', LT_URL.'/'],
         'leads'  => ['리드 목록', LT_URL.'/leads.php'],
         'forms'  => ['폼·발송 설정', LT_URL.'/forms.php'],

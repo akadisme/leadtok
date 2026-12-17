@@ -1,7 +1,8 @@
 <?php
 include_once(__DIR__.'/_common.php');
 
-if (!$is_member) { include LT_PATH.'/landing.inc.php'; exit; }
+// 로그인 안 했거나 ?home=1 이면 홈페이지(소개 화면)
+if (!$is_member || lt_in('home')) { include LT_PATH.'/landing.inc.php'; exit; }
 
 $lm = lt_member($member['mb_id']);
 $mb = lt_esc($member['mb_id']);
