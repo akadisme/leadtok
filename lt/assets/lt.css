@@ -208,3 +208,8 @@ a:hover{text-decoration:underline}
 .tl-menu a:hover,.tl-menu button:hover{background:var(--pri-l);text-decoration:none}
 .tl-list{overflow:visible;max-height:none}
 .lt-logo-img{width:34px;height:34px;border-radius:9px;display:block}
+/* 페이스북 페이지 프로필 사진 */
+.lt-pg-av{border-radius:50%;object-fit:cover;background:#e9eef3;display:inline-block;vertical-align:middle;border:1px solid var(--line)}
+.lt-pg-pick{display:flex!important;align-items:center;gap:12px;margin:10px 0!important;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer;font-weight:400!important}
+.lt-pg-pick:hover{border-color:var(--pri)}
+.lt-pg-pick input{width:20px;height:20px}

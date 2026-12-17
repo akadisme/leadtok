@@ -67,8 +67,9 @@ lt_head('페이지 고르기', 'meta');
   <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?>
     <?php foreach ($keep as $p) {
       $on = sql_fetch("select id from lt_fb_page where mb_id='{$mb}' and page_id='".lt_esc($p['id'])."' and active=1"); ?>
-      <label class="lt-switch" style="margin:10px 0"><input type="checkbox" name="pages[]" value="<?php echo lt_h($p['id']); ?>" <?php echo $on ? 'checked' : ''; ?>>
-        <?php echo lt_h($p['name']); ?> <span class="lt-muted">(<?php echo lt_h($p['id']); ?>)</span></label>
+      <label class="lt-pg-pick"><input type="checkbox" name="pages[]" value="<?php echo lt_h($p['id']); ?>" <?php echo $on ? 'checked' : ''; ?>>
+        <?php echo meta_page_avatar($p['id'], 44); ?>
+        <span><b><?php echo lt_h($p['name']); ?></b><br><span class="lt-muted">페이지 ID <?php echo lt_h($p['id']); ?></span></span></label>
     <?php } ?>
     <div class="lt-actions"><button class="lt-btn">선택한 페이지 연결하기</button>
       <a class="lt-btn gray" href="<?php echo LT_URL; ?>/connect.php">취소</a></div>

@@ -31,6 +31,16 @@ function meta_delete($path, $params = [])
     return ['ok' => $res['code'] >= 200 && $res['code'] < 300, 'json' => $res['json']];
 }
 
+// 페이지 프로필 사진 (공개 페이지는 토큰 없이 보임)
+function meta_page_picture($page_id, $size = 'square')
+{
+    return 'https://graph.facebook.com/'.meta_ver().'/'.rawurlencode($page_id).'/picture?type='.$size;
+}
+function meta_page_avatar($page_id, $px = 40)
+{
+    return '<img src="'.lt_h(meta_page_picture($page_id, 'large')).'" alt="" class="lt-pg-av" style="width:'.(int)$px.'px;height:'.(int)$px.'px" onerror="this.style.visibility=\'hidden\'">';
+}
+
 // 페이스북 로그인 주소
 function meta_login_url($state)
 {

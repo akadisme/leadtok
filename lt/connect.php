@@ -34,7 +34,8 @@ lt_head('메타 연결', 'meta');
       while ($pg = sql_fetch_array($r)) { $n++;
         $cnt = sql_fetch("select count(*) c, sum(active) a from lt_source where mb_id='{$mb}' and type='meta' and page_id='".lt_esc($pg['page_id'])."'"); ?>
         <tr>
-          <td><b><?php echo lt_h($pg['page_name']); ?></b><div class="lt-muted">ID <?php echo lt_h($pg['page_id']); ?></div></td>
+          <td><div class="lt-row" style="gap:10px;flex-wrap:nowrap"><span class="auto"><?php echo meta_page_avatar($pg['page_id'], 40); ?></span>
+            <span><b><?php echo lt_h($pg['page_name']); ?></b><div class="lt-muted">ID <?php echo lt_h($pg['page_id']); ?></div></span></div></td>
           <td><?php echo (int)$cnt['c']; ?>개 (알림톡 켜짐 <?php echo (int)$cnt['a']; ?>)</td>
           <td><?php
             if (!$pg['active']) echo '<span class="lt-badge gray">연결 해제됨</span>';
