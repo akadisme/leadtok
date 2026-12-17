@@ -69,9 +69,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $has_key = !empty($lm['solapi_key']);
 $templates = $has_key ? sol_templates($lm, 'APPROVED') : [];
 $tpl_js = [];
+$chname = [];
+if ($has_key) foreach (sol_channels($lm) as $c) $chname[$c['channelId']] = $c['searchId'];
 foreach ($templates as $t) {
     $tpl_js[$t['templateId']] = ['name' => $t['name'], 'content' => $t['content'] ?? '', 'vars' => sol_template_all_vars($t),
-        'title' => $t['emphasizeTitle'] ?? '', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
+        'title' => $t['emphasizeTitle'] ?? '', 'sub' => $t['emphasizeSubtitle'] ?? '', 'emph' => ($t['emphasizeType'] ?? '') === 'TEXT',
+        'ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
 }
 $opts = lt_var_options($src);
 $map = (array)json_decode($src['var_map'], true);
@@ -133,9 +136,7 @@ lt_head('발송 설정', 'forms');
       <div>
         <div class="lt-card">
           <h2>미리보기</h2>
-          <div class="lt-kakao"><div class="bub"><div class="bub-h">알림톡 도착</div>
-            <div class="bub-b" id="pvTitle" style="font-weight:800;padding-bottom:0;display:none"></div>
-            <div class="bub-b" id="pvBody">템플릿을 골라 주세요.</div><div id="pvBtns"></div></div></div>
+          <div id="pvKK"><p class="lt-muted">템플릿을 골라 주세요.</p></div>
         </div>
         <div class="lt-card">
           <h2>이 폼의 질문</h2>
@@ -168,7 +169,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp
 function render(){
   var id = document.getElementById('tplSel').value, box = document.getElementById('varBox');
   box.innerHTML = '';
-  if(!id || !TPL[id]){ document.getElementById('pvBody').textContent='템플릿을 골라 주세요.'; document.getElementById('pvBtns').innerHTML=''; document.getElementById('pvTitle').style.display='none'; return; }
+  if(!id || !TPL[id]){ document.getElementById('pvKK').innerHTML='<p class="lt-muted">템플릿을 골라 주세요.</p>'; return; }
   var t = TPL[id];
   if(!t.vars.length) box.innerHTML = '<p class="lt-muted">이 템플릿에는 #{변수}가 없어요. 적힌 문구 그대로 보내요.</p>';
   t.vars.forEach(function(v){
@@ -193,9 +194,8 @@ function render2(){
     vals[n] = s==='fixed' ? (f.value||'-') : (SAMPLE[s] !== undefined ? SAMPLE[s] : (s.indexOf('q:')===0 ? '['+OPTS[s].replace('답변: ','')+' 답변]' : '-'));
   });
   var sub = function(x){ return String(x||'').replace(/#\{([^}]+)\}/g,function(m,n){return vals[n]!==undefined?vals[n]:m;}); };
-  var ti = document.getElementById('pvTitle'); ti.style.display = t.title ? '' : 'none'; ti.textContent = sub(t.title);
-  document.getElementById('pvBody').textContent = sub(t.content);
-  document.getElementById('pvBtns').innerHTML = t.buttons.map(function(b){return '<div class="bub-btn">'+esc(sub(b))+'</div>';}).join('');
+  ltKakaoRender(document.getElementById('pvKK'), { ch: t.ch, emph: t.emph, sub: sub(t.sub), title: sub(t.title),
+    content: sub(t.content), buttons: t.buttons.map(sub) });
 }
 document.getElementById('tplSel').addEventListener('change', render);
 render();

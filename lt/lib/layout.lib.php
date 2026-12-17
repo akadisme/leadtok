@@ -20,7 +20,8 @@ function lt_head($title = '', $active = '')
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?php echo lt_h(($title ? $title.' · ' : '').$site); ?></title>
 <meta name="description" content="메타·당근 리드폼으로 들어온 소중한 고객 문의를 카카오 알림톡으로 바로 받아보는 리드톡">
-<link rel="stylesheet" href="<?php echo LT_URL; ?>/assets/lt.css?v=1">
+<link rel="stylesheet" href="<?php echo LT_URL; ?>/assets/lt.css?v=3">
+<script src="<?php echo LT_URL; ?>/assets/lt.js?v=3"></script>
 </head><body>
 <header class="lt-top">
   <div class="lt-wrap lt-top-in">

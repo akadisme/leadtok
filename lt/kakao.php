@@ -198,8 +198,7 @@ lt_head('알림톡', 'kakao');
       </div>
       <div>
         <div class="lt-card"><h2>미리보기</h2>
-          <div class="lt-kakao"><div class="bub"><div class="bub-h">알림톡 도착</div>
-            <div class="bub-b" id="pvEm" style="padding-bottom:0"></div><div class="bub-b" id="pvC"></div><div id="pvB"></div></div></div></div>
+          <div id="pvKK"></div></div>
         <div class="lt-card"><h2>검수 잘 받는 팁</h2>
           <ul class="lt-qa">
             <li>• 알림톡은 <b>정보성 메시지</b>만 가능해요. 할인·이벤트 같은 광고 문구는 반려돼요.</li>
@@ -212,41 +211,94 @@ lt_head('알림톡', 'kakao');
   </form>
   <script>
   function e(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  var CHN = <?php $m = []; foreach ($chs as $c) $m[$c['channelId']] = $c['searchId']; echo json_encode((object)$m, JSON_UNESCAPED_UNICODE); ?>;
+  var CUR_CH = <?php echo json_encode($t['channelId'] ?? '', JSON_UNESCAPED_UNICODE); ?>;
   function pv(){
-    var em = document.getElementById('emph').value==='TEXT';
-    document.getElementById('pvEm').innerHTML = em ? '<div style="color:#888;font-size:12.5px">'+e(document.getElementById('emSub').value)+'</div><div style="font-weight:800;font-size:17px">'+e(document.getElementById('emTitle').value)+'</div>' : '';
-    document.getElementById('pvEm').style.display = em ? '' : 'none';
-    document.getElementById('pvC').textContent = document.getElementById('tc').value;
-    var h=''; document.querySelectorAll('[name="btn_type[]"]').forEach(function(s,i){ var n=document.querySelectorAll('[name="btn_name[]"]')[i].value; if(s.value&&n) h+='<div class="bub-btn">'+e(n)+'</div>'; });
-    document.getElementById('pvB').innerHTML = h;
+    var chSel = document.querySelector('[name=channelId]'), ch = chSel ? chSel.value : CUR_CH;
+    var btns = []; document.querySelectorAll('[name="btn_type[]"]').forEach(function(s,i){ var n=document.querySelectorAll('[name="btn_name[]"]')[i].value; if(s.value&&n) btns.push(n); });
+    ltKakaoRender(document.getElementById('pvKK'), { ch: CHN[ch] || '채널명', emph: document.getElementById('emph').value==='TEXT',
+      sub: document.getElementById('emSub').value, title: document.getElementById('emTitle').value,
+      content: document.getElementById('tc').value, buttons: btns });
   }
+  var cs = document.querySelector('[name=channelId]'); if (cs) cs.addEventListener('change', pv);
   pv();
   </script>
 <?php } else {
-        $list = sol_templates($lm); ?>
-  <div class="lt-card">
-    <div class="lt-row" style="justify-content:space-between"><h2 style="margin:0">내 템플릿</h2><a class="lt-btn sm auto" href="?tab=tpl&mode=new">+ 새 템플릿</a></div>
-    <div class="lt-scroll"><table class="lt-table" style="margin-top:10px"><tr><th>이름</th><th>내용</th><th>상태</th><th></th></tr>
-    <?php foreach ($list as $t) {
+        $list = sol_templates($lm);
+        $chname = [];
+        foreach (sol_channels($lm) as $c) $chname[$c['channelId']] = $c['searchId'];
+        $filter = lt_in('st'); ?>
+  <div class="tl-wrap">
+    <div class="lt-card tl-left">
+      <div class="lt-row" style="justify-content:space-between;margin-bottom:12px">
+        <h2 class="auto" style="margin:0">알림톡 템플릿</h2>
+        <a class="lt-btn sm auto" href="?tab=tpl&mode=new">+ 템플릿 등록</a>
+      </div>
+      <input type="text" class="lt-input" id="tlSearch" placeholder="🔍 템플릿 이름 검색" style="margin-bottom:10px">
+      <div class="lt-tabs" style="margin-bottom:10px">
+        <?php foreach (['' => '전체', 'APPROVED' => '승인', 'INSPECTING' => '검수 중', 'PENDING' => '등록됨', 'REJECTED' => '반려'] as $k => $v) { ?>
+          <a href="?tab=tpl&st=<?php echo $k; ?>" class="<?php echo $filter === $k ? 'on' : ''; ?>"><?php echo $v; ?></a>
+        <?php } ?>
+      </div>
+      <div class="tl-list" id="tlList">
+      <?php $n = 0; $acts = ''; $kks = [];
+      foreach ($list as $t) {
         $s = $t['status'] ?? '';
+        if ($filter && $s !== $filter) continue;
         $col = ['APPROVED' => 'green', 'REJECTED' => 'red', 'INSPECTING' => 'blue'][$s] ?? 'gray';
-        $last = ''; foreach (($t['comments'] ?? []) as $c) if (!empty($c['isAdmin']) && !empty($c['content'])) $last = $c['content']; ?>
-      <tr><td><b><?php echo lt_h($t['name']); ?></b><div class="lt-muted">변수: <?php echo lt_h(implode(', ', sol_template_all_vars($t)) ?: '없음'); ?></div></td>
-        <td><div class="lt-pre" style="max-height:130px;overflow:auto;max-width:420px"><?php echo lt_h($t['content'] ?? ''); ?></div></td>
-        <td><span class="lt-badge <?php echo $col; ?>"><?php echo lt_h(sol_status_label($s)); ?></span>
-          <?php if ($s === 'REJECTED' && $last) echo '<div class="lt-muted" style="color:var(--err);max-width:220px">반려 사유: '.lt_h($last).'</div>'; ?></td>
-        <td style="white-space:nowrap">
-          <?php if (in_array($s, ['PENDING', 'REJECTED'], true)) { ?>
-            <a class="lt-btn xs line" href="?tab=tpl&mode=edit&id=<?php echo urlencode($t['templateId']); ?>">수정</a>
-            <form method="post" style="display:inline"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_inspect"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs">검수 신청</button></form>
-          <?php } elseif ($s === 'INSPECTING') { ?>
-            <form method="post" style="display:inline"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_cancel"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs gray">검수 취소</button></form>
-          <?php } ?>
-          <form method="post" style="display:inline" data-confirm-submit="템플릿을 지울까요? 이 템플릿을 쓰는 폼은 발송이 멈춰요."><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_del"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs red">삭제</button></form>
-        </td></tr>
-    <?php } if (!$list) echo '<tr><td colspan="4" class="lt-muted">아직 템플릿이 없어요. [+ 새 템플릿]으로 만들어 보세요.</td></tr>'; ?>
-    </table></div>
+        $last = ''; foreach (($t['comments'] ?? []) as $c) if (!empty($c['isAdmin']) && !empty($c['content'])) $last = $c['content'];
+        $kks[] = ['ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'emph' => ($t['emphasizeType'] ?? '') === 'TEXT',
+                  'sub' => $t['emphasizeSubtitle'] ?? '', 'title' => $t['emphasizeTitle'] ?? '', 'content' => $t['content'] ?? '',
+                  'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
+        $date = str_replace('-', '.', substr((string)($t['dateCreated'] ?? ''), 0, 10)); ?>
+        <a href="#" class="tl-item" data-i="<?php echo $n; ?>" data-name="<?php echo lt_h(mb_strtolower($t['name'])); ?>">
+          <span class="tl-ic">📄</span>
+          <span class="tl-body"><b><?php echo lt_h($t['name']); ?></b>
+            <span class="lt-muted"><?php echo lt_h($date); ?> <span class="lt-badge <?php echo $col; ?>"><?php echo lt_h(sol_status_label($s)); ?></span></span></span>
+          <span class="tl-ch"><?php echo lt_h($chname[$t['channelId'] ?? ''] ?? ''); ?></span>
+        </a>
+        <?php
+        ob_start(); ?>
+        <div class="tl-act" id="tlAct<?php echo $n; ?>" style="display:none">
+          <div class="lt-muted" style="margin-bottom:8px">템플릿 ID <?php echo lt_h($t['templateId']); ?> · 변수: <?php echo lt_h(implode(', ', sol_template_all_vars($t)) ?: '없음'); ?></div>
+          <?php if ($s === 'REJECTED' && $last) echo '<div class="lt-alert err">반려 사유: '.lt_h($last).'</div>'; ?>
+          <div class="lt-row" style="gap:6px;justify-content:center">
+            <?php if (in_array($s, ['PENDING', 'REJECTED'], true)) { ?>
+              <a class="lt-btn xs line auto" href="?tab=tpl&mode=edit&id=<?php echo urlencode($t['templateId']); ?>">수정</a>
+              <form method="post" class="auto"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_inspect"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs">검수 신청</button></form>
+            <?php } elseif ($s === 'INSPECTING') { ?>
+              <form method="post" class="auto"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_cancel"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs gray">검수 취소</button></form>
+            <?php } ?>
+            <form method="post" class="auto" data-confirm-submit="템플릿을 지울까요? 이 템플릿을 쓰는 폼은 발송이 멈춰요."><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_del"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs red">삭제</button></form>
+          </div>
+        </div>
+        <?php $acts .= ob_get_clean(); $n++;
+      } ?>
+      <?php if (!$n) echo '<p class="lt-muted">'.($filter ? '이 상태의 템플릿이 없어요.' : '아직 템플릿이 없어요. [+ 템플릿 등록]으로 만들어 보세요.').'</p>'; ?>
+      </div>
+    </div>
+    <div class="tl-right">
+      <div class="lt-card" style="position:sticky;top:80px">
+        <h2>템플릿 미리보기</h2>
+        <div id="tlPv" style="display:flex;justify-content:center"><p class="lt-muted">왼쪽에서 템플릿을 골라 주세요.</p></div>
+        <div style="margin-top:14px"><?php echo $acts; ?></div>
+      </div>
+    </div>
   </div>
+  <script>
+  var TLKK = <?php echo json_encode($kks, JSON_UNESCAPED_UNICODE); ?>;
+  function tlPick(i){
+    document.querySelectorAll('.tl-item').forEach(function(x){ x.classList.toggle('on', +x.dataset.i===i); });
+    document.querySelectorAll('.tl-act').forEach(function(x){ x.style.display = x.id==='tlAct'+i ? '' : 'none'; });
+    if (TLKK[i]) ltKakaoRender(document.getElementById('tlPv'), TLKK[i]);
+  }
+  document.querySelectorAll('.tl-item').forEach(function(x){ x.addEventListener('click', function(e){ e.preventDefault(); tlPick(+x.dataset.i); }); });
+  document.getElementById('tlSearch').addEventListener('input', function(){
+    var q = this.value.trim().toLowerCase();
+    document.querySelectorAll('.tl-item').forEach(function(x){ x.style.display = !q || x.dataset.name.indexOf(q) !== -1 ? '' : 'none'; });
+  });
+  if (TLKK.length) tlPick(0);
+  </script>
 <?php }
 } elseif ($tab === 'log') {
     $r = sql_query("select g.*, l.name lname from lt_send_log g left join lt_lead l on l.id=g.lead_id where g.mb_id='{$mb}' order by g.id desc limit 200"); ?>
