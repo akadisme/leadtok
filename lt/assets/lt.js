@@ -19,7 +19,8 @@
       '<div class="kk-row"><div class="kk-av"></div><div class="kk-col">' +
         '<div class="kk-ch">' + esc(d.ch || '채널명') + '</div>' +
         '<div class="kk-line"><div class="kk-bub"><div class="kk-h">알림톡 도착</div><i class="kk-badge">kakao</i>' +
-          '<div class="kk-in">' + head + '<div class="kk-txt">' + esc(d.content || '') + '</div>' + btns + '</div>' +
+          '<div class="kk-in">' + head + '<div class="kk-txt">' + esc(d.content || '') + '</div>' +
+            (d.extra ? '<div class="kk-extra">' + esc(d.extra) + '</div>' : '') + btns + '</div>' +
         '</div><span class="kk-time">' + t.time + '</span></div>' +
       '</div></div>' +
       '<div class="kk-note">미리보기는 실제 단말기와 차이가 있을 수 있습니다.</div>' +

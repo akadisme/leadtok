@@ -133,7 +133,7 @@ function sol_template_vars($content)
 // 템플릿 전체에서 변수 (본문 + 강조제목 + 버튼 링크)
 function sol_template_all_vars($tpl)
 {
-    $txt = ($tpl['content'] ?? '').' '.($tpl['emphasizeTitle'] ?? '').' '.($tpl['emphasizeSubtitle'] ?? '');
+    $txt = ($tpl['content'] ?? '').' '.($tpl['emphasizeTitle'] ?? '').' '.($tpl['emphasizeSubtitle'] ?? '').' '.($tpl['extra'] ?? '');
     foreach (($tpl['buttons'] ?? []) as $b) {
         $txt .= ' '.($b['buttonName'] ?? '').' '.($b['linkMo'] ?? '').' '.($b['linkPc'] ?? '');
     }

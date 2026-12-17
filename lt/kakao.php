@@ -43,12 +43,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'name' => trim(lt_in('name')),
             'content' => str_replace("\r\n", "\n", lt_in('content')),
             'categoryCode' => trim(lt_in('categoryCode')),
-            'messageType' => 'BA',
+            'messageType' => trim(lt_in('extra')) !== '' ? 'EX' : 'BA',
             'emphasizeType' => $emph,
             'securityFlag' => false,
             'buttons' => $btns,
         ];
         if ($emph === 'TEXT') { $data['emphasizeTitle'] = trim(lt_in('emTitle')); $data['emphasizeSubtitle'] = trim(lt_in('emSub')); }
+        if (trim(lt_in('extra')) !== '') $data['extra'] = str_replace("\r\n", "\n", trim(lt_in('extra')));
         $tid = trim(lt_in('templateId'));
         if ($tid) $r = sol_template_update($lm, $tid, $data);
         else { $data['channelId'] = trim(lt_in('channelId')); $r = sol_template_create($lm, $data); $tid = $r['json']['templateId'] ?? ''; }
@@ -197,6 +198,8 @@ lt_head('알림톡', 'kakao');
         <label>본문 <span class="hint">· 바뀌는 곳은 #{이름}처럼 써요 (최대 1,000자)</span></label>
         <textarea name="content" id="tc" rows="12" required oninput="pv()" maxlength="1000"><?php echo lt_h($t['content'] ?? "📩 새 상담 문의가 도착했어요\n\n폼: #{폼이름}\n고객명: #{고객명}\n연락처: #{연락처}\n접수일시: #{접수일시}\n\n#{문의내용}"); ?></textarea>
         <p class="lt-muted">변수 이름은 자유롭게 정할 수 있어요. 폼 설정에서 각 변수에 어떤 값을 넣을지 고르게 돼요.</p>
+        <label>부가 정보 <span class="hint">(선택 · 본문 아래 회색 글씨로 나와요. 예: 문의 전화번호, 안내 문구)</span></label>
+        <textarea name="extra" id="tx" rows="3" oninput="pv()" maxlength="500"><?php echo lt_h($t['extra'] ?? ''); ?></textarea>
 
         <h3>버튼 <span class="lt-muted">(최대 5개)</span></h3>
         <?php foreach ($btns as $b) { ?>
@@ -235,7 +238,7 @@ lt_head('알림톡', 'kakao');
     var btns = []; document.querySelectorAll('[name="btn_type[]"]').forEach(function(s,i){ var n=document.querySelectorAll('[name="btn_name[]"]')[i].value; if(s.value&&n) btns.push(n); });
     ltKakaoRender(document.getElementById('pvKK'), { ch: CHN[ch] || '채널명', emph: document.getElementById('emph').value==='TEXT',
       sub: document.getElementById('emSub').value, title: document.getElementById('emTitle').value,
-      content: document.getElementById('tc').value, buttons: btns });
+      content: document.getElementById('tc').value, extra: document.getElementById('tx').value, buttons: btns });
   }
   var cs = document.querySelector('[name=channelId]'); if (cs) cs.addEventListener('change', pv);
   pv();
@@ -269,6 +272,7 @@ lt_head('알림톡', 'kakao');
         $last = ''; foreach (($t['comments'] ?? []) as $c) if (!empty($c['isAdmin']) && !empty($c['content'])) $last = $c['content'];
         $kks[] = ['ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'emph' => ($t['emphasizeType'] ?? '') === 'TEXT',
                   'sub' => $t['emphasizeSubtitle'] ?? '', 'title' => $t['emphasizeTitle'] ?? '', 'content' => $t['content'] ?? '',
+                  'extra' => $t['extra'] ?? '',
                   'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
         $date = str_replace('-', '.', substr((string)($t['dateCreated'] ?? ''), 0, 10)); ?>
         <div class="tl-item" data-i="<?php echo $n; ?>" data-name="<?php echo lt_h(mb_strtolower($t['name'])); ?>">

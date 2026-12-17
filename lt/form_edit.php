@@ -83,7 +83,7 @@ foreach ($templates as $t) {
     if (in_array($t['templateId'], $hidden_t, true) && $t['templateId'] !== $src['template_id']) continue; // 숨긴 템플릿은 빼기
     $tpl_js[$t['templateId']] = ['name' => $t['name'], 'content' => $t['content'] ?? '', 'vars' => sol_template_all_vars($t),
         'title' => $t['emphasizeTitle'] ?? '', 'sub' => $t['emphasizeSubtitle'] ?? '', 'emph' => ($t['emphasizeType'] ?? '') === 'TEXT',
-        'ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
+        'ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'extra' => $t['extra'] ?? '', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
 }
 // 최근 사용한 템플릿을 맨 위로
 $recent = (array)json_decode((string)($lm['tpl_recent'] ?? ''), true);
@@ -226,7 +226,7 @@ function render2(){
   });
   var sub = function(x){ return String(x||'').replace(/#\{([^}]+)\}/g,function(m,n){return vals[n]!==undefined?vals[n]:m;}); };
   ltKakaoRender(document.getElementById('pvKK'), { ch: t.ch, emph: t.emph, sub: sub(t.sub), title: sub(t.title),
-    content: sub(t.content), buttons: t.buttons.map(sub) });
+    content: sub(t.content), extra: sub(t.extra), buttons: t.buttons.map(sub) });
 }
 document.getElementById('tplSel').addEventListener('change', render);
 render();

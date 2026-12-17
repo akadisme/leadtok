@@ -214,3 +214,4 @@ a:hover{text-decoration:underline}
 .lt-pg-pick:hover{border-color:var(--pri)}
 .lt-pg-pick input{width:20px;height:20px}
 .lt-form .lt-toggle{display:inline-flex;font-weight:400;margin-bottom:0}
+.kk-extra{white-space:pre-wrap;word-break:break-all;color:#8a8a8a;font-size:13px;line-height:1.5;margin-top:10px}
