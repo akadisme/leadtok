@@ -125,6 +125,11 @@ lt_head('발송 설정', 'forms');
           <textarea name="staff" rows="6" placeholder="박팀장 010-1111-2222&#10;이실장 010-3333-4444"><?php echo lt_h($txt(json_decode($src['staff'], true))); ?></textarea>
           <?php if (!$plan['rr']) { ?><p class="lt-alert warn" style="margin-top:8px">지금 요금제는 맨 위 담당자 1명에게만 보내요. 순서대로 나눠 받기는 프로 요금제부터 돼요.</p><?php } ?>
           <label class="lt-toggle" style="margin-top:12px"><input type="checkbox" name="reset_rr" value="1"><span class="lt-toggle-ui"></span><span>순번을 처음(맨 위 담당자)부터 다시 시작</span></label>
+          <div class="lt-muted" style="margin-top:8px;line-height:1.7">
+            리드가 들어올 때마다 담당자1 → 2 → 3 → 다시 1 순서로 넘어갑니다.<br>
+            이 스위치는 저장할 때 딱 한 번 순서를 맨 위로 되돌리는 버튼이에요. 예를 들어 지금 3번 차례인데 담당자를 새로 바꿔서 1번부터 다시 시작하고 싶을 때만 켜고 저장하면 돼요. 저장한 뒤에는 저절로 꺼진 상태로 돌아와요.<br>
+            그래서 담당자가 1명이면 신경 쓰지 않아도 되고, 기본값도 꺼짐이 맞아요. 기본값을 켜 두면 설정을 저장할 때마다 순서가 처음으로 돌아가서 오히려 한 사람에게 몰릴 수 있어요.
+          </div>
         </div>
 
         <div class="lt-actions">
