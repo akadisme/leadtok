@@ -210,7 +210,7 @@ lt_head('알림톡', 'kakao');
           <input type="text" name="btn_pc[]" placeholder="PC 링크 (선택)" value="<?php echo lt_h($b['linkPc'] ?? ''); ?>">
         </div>
         <?php } ?>
-        <label class="lt-switch" style="font-weight:400"><input type="checkbox" name="inspect" value="1" checked> 저장하면서 바로 검수 신청하기</label>
+        <label class="lt-toggle" style="margin-top:14px"><input type="checkbox" name="inspect" value="1" checked><span class="lt-toggle-ui"></span><span>저장하면서 바로 검수 신청하기</span></label>
         <div class="lt-actions"><button class="lt-btn">저장</button><a class="lt-btn gray" href="?tab=tpl">목록으로</a></div>
       </div>
       <div>

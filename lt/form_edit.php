@@ -124,7 +124,7 @@ lt_head('발송 설정', 'forms');
           <label>담당자 <span class="hint">· 리드 1건마다 위에서부터 한 명씩 차례로 받아요</span></label>
           <textarea name="staff" rows="6" placeholder="박팀장 010-1111-2222&#10;이실장 010-3333-4444"><?php echo lt_h($txt(json_decode($src['staff'], true))); ?></textarea>
           <?php if (!$plan['rr']) { ?><p class="lt-alert warn" style="margin-top:8px">지금 요금제는 맨 위 담당자 1명에게만 보내요. 순서대로 나눠 받기는 프로 요금제부터 돼요.</p><?php } ?>
-          <label class="lt-switch" style="font-weight:400"><input type="checkbox" name="reset_rr" value="1"> 순번을 처음(맨 위 담당자)부터 다시 시작</label>
+          <label class="lt-toggle" style="margin-top:12px"><input type="checkbox" name="reset_rr" value="1"><span class="lt-toggle-ui"></span><span>순번을 처음(맨 위 담당자)부터 다시 시작</span></label>
         </div>
 
         <div class="lt-actions">

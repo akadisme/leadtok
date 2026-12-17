@@ -24,7 +24,7 @@ function lt_head($title = '', $active = '')
 <link rel="icon" type="image/png" sizes="192x192" href="<?php echo LT_URL; ?>/assets/icon/icon192.png">
 <link rel="apple-touch-icon" href="<?php echo LT_URL; ?>/assets/icon/apple-touch-icon.png">
 <meta property="og:image" content="<?php echo LT_URL; ?>/assets/icon/icon512.png">
-<link rel="stylesheet" href="<?php echo LT_URL; ?>/assets/lt.css?v=6">
+<link rel="stylesheet" href="<?php echo LT_URL; ?>/assets/lt.css?v=7">
 <script src="<?php echo LT_URL; ?>/assets/lt.js?v=3"></script>
 </head><body>
 <header class="lt-top">
