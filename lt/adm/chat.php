@@ -1,7 +1,7 @@
 <?php
 /** 리드톡 채팅 고객센터 - 상담원 화면 (코디야 상담원 화면을 그대로 옮김 · PC·휴대폰 공용) */
 include_once(dirname(__DIR__).'/_common.php');
-if (!$is_member) goto_url(G5_BBS_URL.'/login.php?url='.urlencode(LT_URL.'/adm/chat.php'));
+if (!$is_member) goto_url(G5_BBS_URL.'/login.php?url='.urlencode('/lt/adm/chat.php'));
 function cd_in($k) { $v = isset($_POST[$k]) ? $_POST[$k] : (isset($_GET[$k]) ? $_GET[$k] : ''); return is_array($v) ? '' : trim(stripslashes((string)$v)); }
 function cd_h($s) { return lt_h($s); }
 function cd_esc($s) { return lt_esc($s); }

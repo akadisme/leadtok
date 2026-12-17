@@ -228,7 +228,7 @@ function lt_require_member()
 {
     global $is_member, $member;
     if (!$is_member) {
-        header('Location: '.G5_BBS_URL.'/login.php?url='.urlencode($_SERVER['REQUEST_URI'] ?? LT_URL));
+        header('Location: '.G5_BBS_URL.'/login.php?url='.urlencode($_SERVER['REQUEST_URI'] ?? '/lt/'));
         exit;
     }
     return lt_member($member['mb_id']);
