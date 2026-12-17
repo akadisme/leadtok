@@ -29,6 +29,16 @@ $show_all = lt_in('all') ? 1 : 0;
 $where = "mb_id='{$mb}'".($filter === 'meta' || $filter === 'daangn' ? " and type='".lt_esc($filter)."'" : '');
 $hidden_cnt = (int)sql_fetch("select count(*) c from lt_source where {$where} and active=0 and form_status in ('ARCHIVED','DRAFT','DELETED')")['c'];
 if (!$show_all) $where .= " and (active=1 or form_status not in ('ARCHIVED','DRAFT','DELETED'))";
+$q = trim((string)lt_in('q'));
+if ($q !== '') {
+    $e = lt_esc($q);
+    $where .= " and (name like '%{$e}%' or form_id like '%{$e}%' or page_name like '%{$e}%' or sheet_tab like '%{$e}%')";
+}
+$limit = max(10, (int)lt_in('limit', 10));
+$total = (int)sql_fetch("select count(*) c from lt_source where {$where}")['c'];
+$qs = function ($extra = []) use ($filter, $show_all, $q) {
+    return '?'.http_build_query(array_merge(array_filter(['type' => $filter, 'all' => $show_all ?: '', 'q' => $q]), $extra));
+};
 lt_head('폼·발송 설정', 'forms');
 ?>
 <div class="lt-wrap">
@@ -39,17 +49,27 @@ lt_head('폼·발송 설정', 'forms');
     <a href="?type=meta" class="<?php echo $filter === 'meta' ? 'on' : ''; ?>">메타</a>
     <a href="?type=daangn" class="<?php echo $filter === 'daangn' ? 'on' : ''; ?>">당근</a>
   </div>
+  <form method="get" class="lt-form" style="margin:0 0 12px" id="fSearch">
+    <?php if ($filter) echo '<input type="hidden" name="type" value="'.lt_h($filter).'">'; ?>
+    <?php if ($show_all) echo '<input type="hidden" name="all" value="1">'; ?>
+    <div class="lt-row" style="gap:8px">
+      <input type="text" name="q" id="fq" value="<?php echo lt_h($q); ?>" placeholder="🔍 양식 이름, 양식 ID, 페이지 이름으로 찾기" autocomplete="off">
+      <button class="lt-btn sm auto">찾기</button>
+      <?php if ($q !== '') { ?><a class="lt-btn sm gray auto" href="<?php echo $qs(['q' => null]); ?>">지우기</a><?php } ?>
+    </div>
+  </form>
   <?php if ($hidden_cnt || $show_all) { ?>
   <p class="lt-muted" style="margin:-6px 0 12px">
-    <?php if ($show_all) { ?>보관됨·임시 저장 양식까지 모두 보고 있어요. <a class="lt-pill" href="?type=<?php echo lt_h($filter); ?>">사용 중인 양식만 보기</a>
-    <?php } else { ?>메타에서 보관됐거나 임시 저장된 양식 <?php echo $hidden_cnt; ?>개는 숨겨 두었어요. <a class="lt-pill" href="?type=<?php echo lt_h($filter); ?>&all=1">모두 보기</a><?php } ?>
+    <?php if ($show_all) { ?>보관됨·임시 저장 양식까지 모두 보고 있어요. <a class="lt-pill" href="<?php echo $qs(['all' => null]); ?>">사용 중인 양식만 보기</a>
+    <?php } else { ?>메타에서 보관됐거나 임시 저장된 양식 <?php echo $hidden_cnt; ?>개는 숨겨 두었어요. <a class="lt-pill" href="<?php echo $qs(['all' => 1]); ?>">모두 보기</a><?php } ?>
   </p>
   <?php } ?>
   <div class="lt-card">
     <div class="lt-scroll"><table class="lt-table">
       <tr><th>폼</th><th>템플릿</th><th>받는 사람</th><th>리드</th><th>알림톡</th><th></th></tr>
       <?php
-      $r = sql_query("select * from lt_source where {$where} order by active desc, (form_status in ('ARCHIVED','DRAFT','DELETED')) asc, id desc");
+      $r = sql_query("select s.*, (select max(coalesce(l.lead_time, l.received_at)) from lt_lead l where l.source_id = s.id) last_lead
+                      from lt_source s where {$where} order by coalesce(s.form_created, s.created_at) desc, s.id desc limit {$limit}");
       $n = 0;
       while ($s = sql_fetch_array($r)) { $n++;
         $cnt = sql_fetch("select count(*) c from lt_lead where source_id='".(int)$s['id']."'")['c'];
@@ -61,7 +81,8 @@ lt_head('폼·발송 설정', 'forms');
             <div class="lt-muted"><?php echo $s['type'] === 'meta' ? lt_h($s['page_name']).' · 양식 ID '.lt_h($s['form_id']).(!empty($s['form_created']) ? ' · 만든 날짜 '.date('Y.m.d H:i', strtotime($s['form_created'])) : '') : '시트 탭: '.lt_h($s['sheet_tab']); ?></div></td>
         <td><?php echo $s['template_name'] ? lt_h($s['template_name']) : '<span class="lt-muted">미설정</span>'; ?></td>
         <td class="lt-muted">관리자 <?php echo count($admins); ?> · 담당자 <?php echo count($staff); ?></td>
-        <td><a href="<?php echo LT_URL; ?>/leads.php?sid=<?php echo (int)$s['id']; ?>"><?php echo number_format($cnt); ?>건</a></td>
+        <td style="white-space:nowrap"><a href="<?php echo LT_URL; ?>/leads.php?sid=<?php echo (int)$s['id']; ?>"><?php echo number_format($cnt); ?>건</a>
+          <div class="lt-muted"><?php echo $s['last_lead'] ? '마지막 리드: '.date('m/d H:i', strtotime($s['last_lead'])) : '아직 리드 없음'; ?></div></td>
         <td><form method="post" style="display:inline"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="toggle"><input type="hidden" name="sid" value="<?php echo (int)$s['id']; ?>">
             <button class="lt-btn xs <?php echo $s['active'] ? '' : 'gray'; ?>"><?php echo $s['active'] ? '켜짐' : '꺼짐'; ?></button></form></td>
         <td style="white-space:nowrap"><a class="lt-btn xs line" href="<?php echo LT_URL; ?>/form_edit.php?id=<?php echo (int)$s['id']; ?>">설정</a>
@@ -70,8 +91,22 @@ lt_head('폼·발송 설정', 'forms');
             <input type="hidden" name="act" value="import"><input type="hidden" name="sid" value="<?php echo (int)$s['id']; ?>"><button class="lt-btn xs gray">지난 리드 가져오기</button></form>
           <?php } ?></td>
       </tr>
-      <?php } if (!$n) echo '<tr><td colspan="6" class="lt-muted">아직 연결된 폼이 없어요. <a href="'.LT_URL.'/connect.php">메타 연결</a> 또는 <a href="'.LT_URL.'/daangn.php">당근 연결</a>부터 해 주세요.</td></tr>'; ?>
+      <?php } if (!$n && $q !== '') echo '<tr><td colspan="6" class="lt-muted">"'.lt_h($q).'"(으)로 찾은 양식이 없어요.</td></tr>';
+      elseif (!$n) echo '<tr><td colspan="6" class="lt-muted">아직 연결된 폼이 없어요. <a href="'.LT_URL.'/connect.php">메타 연결</a> 또는 <a href="'.LT_URL.'/daangn.php">당근 연결</a>부터 해 주세요.</td></tr>'; ?>
     </table></div>
+    <?php if ($total > $limit) { ?>
+    <div style="text-align:center;margin-top:14px">
+      <a class="lt-btn line" href="<?php echo $qs(['limit' => $limit + 10]); ?>#more">더보기 (<?php echo number_format($total - $limit); ?>개 더)</a>
+    </div>
+    <?php } ?>
+    <p class="lt-muted" style="text-align:right;margin:8px 0 0" id="more">최근에 만든 양식부터 보여요 · 전체 <?php echo number_format($total); ?>개 중 <?php echo number_format(min($total, $limit)); ?>개</p>
   </div>
 </div>
+<script>
+// 검색어를 치다 멈추면 바로 찾기
+(function(){ var t, f=document.getElementById('fSearch'), q=document.getElementById('fq'), first=q.value;
+  q.addEventListener('input', function(){ clearTimeout(t); t=setTimeout(function(){ if (q.value!==first) f.submit(); }, 600); });
+  if (first) { q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
+})();
+</script>
 <?php lt_tail();
