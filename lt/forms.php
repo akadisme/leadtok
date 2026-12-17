@@ -25,7 +25,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $filter = lt_in('type');
+$show_all = lt_in('all') ? 1 : 0;
 $where = "mb_id='{$mb}'".($filter === 'meta' || $filter === 'daangn' ? " and type='".lt_esc($filter)."'" : '');
+$hidden_cnt = (int)sql_fetch("select count(*) c from lt_source where {$where} and active=0 and form_status in ('ARCHIVED','DRAFT','DELETED')")['c'];
+if (!$show_all) $where .= " and (active=1 or form_status not in ('ARCHIVED','DRAFT','DELETED'))";
 lt_head('폼·발송 설정', 'forms');
 ?>
 <div class="lt-wrap">
@@ -36,11 +39,17 @@ lt_head('폼·발송 설정', 'forms');
     <a href="?type=meta" class="<?php echo $filter === 'meta' ? 'on' : ''; ?>">메타</a>
     <a href="?type=daangn" class="<?php echo $filter === 'daangn' ? 'on' : ''; ?>">당근</a>
   </div>
+  <?php if ($hidden_cnt || $show_all) { ?>
+  <p class="lt-muted" style="margin:-6px 0 12px">
+    <?php if ($show_all) { ?>보관됨·임시 저장 양식까지 모두 보고 있어요. <a href="?type=<?php echo lt_h($filter); ?>">사용 중인 양식만 보기</a>
+    <?php } else { ?>메타에서 보관됐거나 임시 저장된 양식 <?php echo $hidden_cnt; ?>개는 숨겨 두었어요. <a href="?type=<?php echo lt_h($filter); ?>&all=1">모두 보기</a><?php } ?>
+  </p>
+  <?php } ?>
   <div class="lt-card">
     <div class="lt-scroll"><table class="lt-table">
       <tr><th>폼</th><th>템플릿</th><th>받는 사람</th><th>리드</th><th>알림톡</th><th></th></tr>
       <?php
-      $r = sql_query("select * from lt_source where {$where} order by active desc, id desc");
+      $r = sql_query("select * from lt_source where {$where} order by active desc, (form_status in ('ARCHIVED','DRAFT','DELETED')) asc, id desc");
       $n = 0;
       while ($s = sql_fetch_array($r)) { $n++;
         $cnt = sql_fetch("select count(*) c from lt_lead where source_id='".(int)$s['id']."'")['c'];
@@ -48,7 +57,8 @@ lt_head('폼·발송 설정', 'forms');
       <tr>
         <td><span class="lt-badge <?php echo $s['type'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $s['type'] === 'meta' ? '메타' : '당근'; ?></span>
             <b><?php echo lt_h($s['name']); ?></b>
-            <div class="lt-muted"><?php echo $s['type'] === 'meta' ? lt_h($s['page_name']) : '시트 탭: '.lt_h($s['sheet_tab']); ?></div></td>
+            <?php $fs = lt_form_status_label($s['form_status'] ?? ''); if ($fs) echo ' <span class="lt-badge '.$fs[1].'">'.$fs[0].'</span>'; ?>
+            <div class="lt-muted"><?php echo $s['type'] === 'meta' ? lt_h($s['page_name']).' · 양식 ID '.lt_h($s['form_id']) : '시트 탭: '.lt_h($s['sheet_tab']); ?></div></td>
         <td><?php echo $s['template_name'] ? lt_h($s['template_name']) : '<span class="lt-muted">미설정</span>'; ?></td>
         <td class="lt-muted">관리자 <?php echo count($admins); ?> · 담당자 <?php echo count($staff); ?></td>
         <td><a href="<?php echo LT_URL; ?>/leads.php?sid=<?php echo (int)$s['id']; ?>"><?php echo number_format($cnt); ?>건</a></td>

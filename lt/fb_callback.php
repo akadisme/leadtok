@@ -35,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $f = meta_page_forms($p['id'], $p['access_token']);
         $cnt = 0;
         foreach ($f['forms'] as $form) {
-            lt_source_add_meta($mb_id, $p['id'], $p['name'], $form['id'], $form['name'] ?? $form['id'], meta_questions_normalize($form['questions'] ?? []));
+            lt_source_add_meta($mb_id, $p['id'], $p['name'], $form['id'], $form['name'] ?? $form['id'], meta_questions_normalize($form['questions'] ?? []), $form['status'] ?? '');
             $cnt++;
         }
         $msgs[] = $p['name'].': 리드폼 '.$cnt.'개'.($sub['ok'] ? '' : ' (리드 알림 연결 실패 - '.$sub['msg'].')').(!$f['ok'] ? ' (폼 불러오기 실패 - '.$f['msg'].')' : '');

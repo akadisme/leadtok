@@ -10,6 +10,8 @@ foreach (array_filter(array_map('trim', explode(';', $sql))) as $q) {
 // 업데이트로 추가된 칸
 $col = sql_fetch("show columns from lt_member like 'auto_renew'");
 if (!$col) sql_query("alter table lt_member add `auto_renew` tinyint NOT NULL DEFAULT 1 after `sender_from`");
+$col = sql_fetch("show columns from lt_source like 'form_status'");
+if (!$col) sql_query("alter table lt_source add `form_status` varchar(20) NOT NULL DEFAULT '' after `form_id`");
 $col = sql_fetch("show columns from lt_member like 'hidden_tpls'");
 if (!$col) sql_query("alter table lt_member add `hidden_tpls` text after `auto_renew`");
 

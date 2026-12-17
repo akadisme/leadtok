@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS `lt_source` (
   `page_id` varchar(40) NOT NULL DEFAULT '',
   `page_name` varchar(255) NOT NULL DEFAULT '',
   `form_id` varchar(40) NOT NULL DEFAULT '',
+  `form_status` varchar(20) NOT NULL DEFAULT '',
   `sheet_id` varchar(100) NOT NULL DEFAULT '',
   `sheet_tab` varchar(255) NOT NULL DEFAULT '',
   `questions` mediumtext,

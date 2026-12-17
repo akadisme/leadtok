@@ -30,7 +30,7 @@ if ($act === 'sync') {
     $f = meta_page_forms($pg['page_id'], $token);
     if (!$f['ok']) lt_go(LT_URL.'/connect.php', '폼을 불러오지 못했어요: '.$f['msg']."\n권한이 바뀌었다면 [페이스북으로 연결하기]를 다시 눌러 주세요.", 'err');
     foreach ($f['forms'] as $form) {
-        lt_source_add_meta($member['mb_id'], $pg['page_id'], $pg['page_name'], $form['id'], $form['name'] ?? $form['id'], meta_questions_normalize($form['questions'] ?? []));
+        lt_source_add_meta($member['mb_id'], $pg['page_id'], $pg['page_name'], $form['id'], $form['name'] ?? $form['id'], meta_questions_normalize($form['questions'] ?? []), $form['status'] ?? '');
     }
     lt_go(LT_URL.'/connect.php', $pg['page_name'].' 리드폼 '.count($f['forms']).'개를 새로 불러왔어요.');
 }

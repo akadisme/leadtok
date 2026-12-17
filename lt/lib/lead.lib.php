@@ -204,7 +204,7 @@ function lt_handle_meta_lead($page_id, $form_id, $leadgen_id)
             $f = meta_form($form_id, $token);
             $name = $f['ok'] ? ($f['json']['name'] ?? $form_id) : $form_id;
             $qs = $f['ok'] ? meta_questions_normalize($f['json']['questions'] ?? []) : [];
-            $sid = lt_source_add_meta($pg['mb_id'], $page_id, $pg['page_name'], $form_id, $name, $qs);
+            $sid = lt_source_add_meta($pg['mb_id'], $page_id, $pg['page_name'], $form_id, $name, $qs, $f['ok'] ? ($f['json']['status'] ?? '') : '');
             $src = sql_fetch("select * from lt_source where id = '{$sid}'");
         }
         $r = meta_lead($leadgen_id, $token);
@@ -221,18 +221,19 @@ function lt_handle_meta_lead($page_id, $form_id, $leadgen_id)
     return $done;
 }
 
-function lt_source_add_meta($mb_id, $page_id, $page_name, $form_id, $name, $questions)
+function lt_source_add_meta($mb_id, $page_id, $page_name, $form_id, $name, $questions, $status = '')
 {
+    $st = lt_esc(strtoupper((string)$status));
     $exist = sql_fetch("select id from lt_source where mb_id = '".lt_esc($mb_id)."' and type = 'meta' and form_id = '".lt_esc($form_id)."'");
     $qjson = lt_esc(json_encode($questions, JSON_UNESCAPED_UNICODE));
     if ($exist) {
         sql_query("update lt_source set name = '".lt_esc($name)."', page_id = '".lt_esc($page_id)."', page_name = '".lt_esc($page_name)."',
-                   questions = '{$qjson}' where id = '".(int)$exist['id']."'");
+                   questions = '{$qjson}'".($st !== '' ? ", form_status = '{$st}'" : '')." where id = '".(int)$exist['id']."'");
         return (int)$exist['id'];
     }
     sql_query("insert into lt_source set mb_id = '".lt_esc($mb_id)."', type = 'meta', page_id = '".lt_esc($page_id)."',
                page_name = '".lt_esc($page_name)."', form_id = '".lt_esc($form_id)."', name = '".lt_esc($name)."',
-               questions = '{$qjson}', active = 0, var_map = '{}', admins = '[]', staff = '[]', created_at = '".lt_now()."'");
+               questions = '{$qjson}', form_status = '{$st}', active = 0, var_map = '{}', admins = '[]', staff = '[]', created_at = '".lt_now()."'");
     return (int)sql_insert_id();
 }
 
@@ -281,6 +282,12 @@ function lt_check_daangn_source($src, $send = true)
     }
     sql_query("update lt_source set last_row = '{$total}', last_checked = '".lt_now()."', last_error = '' where id = '".(int)$src['id']."'");
     return ['ok' => true, 'new' => $new];
+}
+
+// 메타 양식 상태
+function lt_form_status_label($s)
+{
+    return ['ACTIVE' => ['사용 중', 'green'], 'ARCHIVED' => ['보관됨', 'gray'], 'DRAFT' => ['임시 저장', 'orange'], 'DELETED' => ['삭제됨', 'red']][strtoupper((string)$s)] ?? null;
 }
 
 function lt_status_label($s)
