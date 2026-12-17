@@ -109,9 +109,12 @@ function lt_build_vars($src, $lead, $assignee = '')
     foreach ($answers as $a) {
         if (lt_is_name_field($a['key'], $a['label'], $a['type'] ?? '') || lt_is_phone_field($a['key'], $a['label'], $a['type'] ?? '')) continue;
         if (lt_skip_field($a['label']) || trim((string)$a['value']) === '') continue;
-        $all[] = '✅ '.$a['label'].': '.$a['value'];
+        $q = lt_strip_emoji($a['label']);
+        $v = lt_strip_emoji($a['value']);
+        $all[] = '· '.($q !== '' ? $q.' : ' : '').($v !== '' ? $v : $a['value']);
     }
-    $all_txt = $all ? implode("\n", $all) : '-';
+    // 질문마다 한 줄씩 · 템플릿의 "문의내용 :" 다음 줄부터 보이게 맨 앞에 줄바꿈
+    $all_txt = $all ? "\n".implode("\n", $all) : '-';
     if (mb_strlen($all_txt) > 700) $all_txt = mb_substr($all_txt, 0, 700).'…';
 
     foreach ($map as $var => $m) {
@@ -315,4 +318,12 @@ function lt_status_label($s)
         'none' => ['대기', 'gray'], 'sent' => ['발송', 'green'], 'partial' => ['일부 실패', 'orange'], 'fail' => ['실패', 'red'],
         'off' => ['알림톡 꺼짐', 'gray'], 'limit' => ['한도 초과', 'orange'], 'expired' => ['기간 만료', 'orange'], 'import' => ['가져옴', 'gray'],
     ][$s] ?? [$s, 'gray'];
+}
+
+/** 질문·답변 속 이모티콘 빼기 (알림톡에서 글자만 깔끔하게) */
+function lt_strip_emoji($s)
+{
+    $s = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{2300}-\x{23FF}\x{FE0F}\x{200D}\x{20E3}\x{3030}\x{303D}\x{3297}\x{3299}\x{E0020}-\x{E007F}]/u', '', (string)$s);
+    $s = preg_replace('/\s*:\s*$/u', '', $s);
+    return trim(preg_replace('/[ \t]{2,}/u', ' ', $s));
 }
