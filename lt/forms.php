@@ -58,7 +58,7 @@ lt_head('폼·발송 설정', 'forms');
         <td><span class="lt-badge <?php echo $s['type'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $s['type'] === 'meta' ? '메타' : '당근'; ?></span>
             <b><?php echo lt_h($s['name']); ?></b>
             <?php $fs = lt_form_status_label($s['form_status'] ?? ''); if ($fs) echo ' <span class="lt-badge '.$fs[1].'">'.$fs[0].'</span>'; ?>
-            <div class="lt-muted"><?php echo $s['type'] === 'meta' ? lt_h($s['page_name']).' · 양식 ID '.lt_h($s['form_id']) : '시트 탭: '.lt_h($s['sheet_tab']); ?></div></td>
+            <div class="lt-muted"><?php echo $s['type'] === 'meta' ? lt_h($s['page_name']).' · 양식 ID '.lt_h($s['form_id']).(!empty($s['form_created']) ? ' · 만든 날짜 '.date('Y.m.d H:i', strtotime($s['form_created'])) : '') : '시트 탭: '.lt_h($s['sheet_tab']); ?></div></td>
         <td><?php echo $s['template_name'] ? lt_h($s['template_name']) : '<span class="lt-muted">미설정</span>'; ?></td>
         <td class="lt-muted">관리자 <?php echo count($admins); ?> · 담당자 <?php echo count($staff); ?></td>
         <td><a href="<?php echo LT_URL; ?>/leads.php?sid=<?php echo (int)$s['id']; ?>"><?php echo number_format($cnt); ?>건</a></td>

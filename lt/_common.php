@@ -12,6 +12,8 @@ if (PHP_SAPI === 'cli') {
     $_SERVER['PHP_SELF']    = $_SERVER['PHP_SELF']    ?? '/lt/cron/run.php';
 }
 include_once(dirname(__DIR__).'/common.php');
+// 이모티콘(4바이트 글자)이 ???? 로 깨지지 않도록 리드톡은 utf8mb4 로 DB 연결
+if (function_exists('sql_set_charset') && !empty($g5['connect_db'])) sql_set_charset('utf8mb4', $g5['connect_db']);
 
 define('LT_PATH', __DIR__);
 define('LT_URL', G5_URL.'/lt');

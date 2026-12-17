@@ -121,7 +121,7 @@ function meta_page_forms($page_id, $page_token)
 }
 function meta_form($form_id, $page_token)
 {
-    return meta_get($form_id, ['fields' => 'id,name,status,questions,page', 'access_token' => $page_token]);
+    return meta_get($form_id, ['fields' => 'id,name,status,questions,created_time,page', 'access_token' => $page_token]);
 }
 
 // 리드 1건 상세
