@@ -1,0 +1,116 @@
+<?php
+include_once(__DIR__.'/_common.php');
+$lm = lt_require_member();
+$mb = lt_esc($member['mb_id']);
+$plan = lt_member_plan($lm);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    lt_check_token();
+    $lid = (int)lt_in('lid');
+    $lead = sql_fetch("select * from lt_lead where id='{$lid}' and mb_id='{$mb}'");
+    if (!$lead) lt_go(LT_URL.'/leads.php', '리드를 찾을 수 없어요.', 'err');
+    if (lt_in('act') === 'resend') {
+        $r = lt_process_lead($lid, true);
+        lt_go($_SERVER['HTTP_REFERER'] ?? LT_URL.'/leads.php', $r['ok'] ? '알림톡을 다시 보냈어요.' : '보내지 못했어요: '.$r['msg'], $r['ok'] ? 'ok' : 'err');
+    }
+    if (lt_in('act') === 'memo') {
+        sql_query("update lt_lead set memo='".lt_esc(mb_substr(lt_in('memo'), 0, 500))."' where id='{$lid}'");
+        lt_go($_SERVER['HTTP_REFERER'] ?? LT_URL.'/leads.php', '메모를 저장했어요.');
+    }
+}
+
+$sid = (int)lt_in('sid');
+$st = lt_in('st');
+$q = trim(lt_in('q'));
+$d1 = lt_in('d1'); $d2 = lt_in('d2');
+$where = "l.mb_id='{$mb}'";
+if ($sid) $where .= " and l.source_id='{$sid}'";
+if ($st === 'fail') $where .= " and l.send_status in ('fail','partial')";
+elseif ($st) $where .= " and l.send_status='".lt_esc($st)."'";
+if ($q !== '') { $e = lt_esc($q); $where .= " and (l.name like '%{$e}%' or l.phone like '%".lt_esc(preg_replace('/[^0-9]/', '', $q) ?: $q)."%' or l.answers like '%{$e}%' or l.assigned like '%{$e}%')"; }
+if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d1)) $where .= " and l.received_at >= '{$d1} 00:00:00'";
+if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d2)) $where .= " and l.received_at <= '{$d2} 23:59:59'";
+
+/* 엑셀(CSV) 받기 */
+if (lt_in('excel')) {
+    if (!$plan || !$plan['excel']) lt_go(LT_URL.'/leads.php', '엑셀 받기는 프로 요금제부터 쓸 수 있어요.', 'err');
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="leads_'.date('Ymd_His').'.csv"');
+    $out = fopen('php://output', 'w');
+    fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, ['받은시간', '매체', '폼', '고객명', '전화번호', '질문·답변', '배정 담당자', '알림톡', '메모']);
+    $r = sql_query("select l.*, s.name sname, s.type stype from lt_lead l left join lt_source s on s.id=l.source_id where {$where} order by l.id desc limit 20000");
+    while ($row = sql_fetch_array($r)) {
+        $qa = [];
+        foreach ((array)json_decode($row['answers'], true) as $a) $qa[] = $a['label'].': '.$a['value'];
+        fputcsv($out, [$row['received_at'], $row['stype'] === 'meta' ? '메타' : '당근', $row['sname'], $row['name'], lt_phone_fmt($row['phone']),
+            implode("\n", $qa), $row['assigned'], lt_status_label($row['send_status'])[0], $row['memo']]);
+    }
+    fclose($out);
+    exit;
+}
+
+$page = max(1, (int)lt_in('page'));
+$rows = 30;
+$total = (int)sql_fetch("select count(*) c from lt_lead l where {$where}")['c'];
+$pages = max(1, (int)ceil($total / $rows));
+$r = sql_query("select l.*, s.name sname, s.type stype from lt_lead l left join lt_source s on s.id=l.source_id
+                where {$where} order by l.id desc limit ".(($page - 1) * $rows).", {$rows}");
+$srcs = sql_query("select id, name, type from lt_source where mb_id='{$mb}' order by name");
+$qs = function ($extra = []) { return '?'.http_build_query(array_merge(['sid' => lt_in('sid'), 'st' => lt_in('st'), 'q' => lt_in('q'), 'd1' => lt_in('d1'), 'd2' => lt_in('d2')], $extra)); };
+
+lt_head('리드 목록', 'leads');
+?>
+<div class="lt-wrap">
+  <h1 class="lt-h1">리드 목록</h1>
+  <p class="lt-desc">메타·당근 리드폼에 고객이 남긴 답변이 그대로 쌓여요. 총 <?php echo number_format($total); ?>건</p>
+
+  <form class="lt-card lt-form" method="get" style="padding:14px 16px">
+    <div class="lt-row">
+      <select name="sid"><option value="">모든 폼</option>
+        <?php while ($s = sql_fetch_array($srcs)) { ?><option value="<?php echo (int)$s['id']; ?>" <?php echo $sid === (int)$s['id'] ? 'selected' : ''; ?>><?php echo ($s['type'] === 'meta' ? '[메타] ' : '[당근] ').lt_h($s['name']); ?></option><?php } ?>
+      </select>
+      <select name="st"><option value="">알림톡 전체</option>
+        <?php foreach (['sent' => '발송', 'fail' => '실패', 'off' => '꺼짐', 'limit' => '한도 초과', 'expired' => '기간 만료', 'import' => '가져옴'] as $k => $v) { ?>
+          <option value="<?php echo $k; ?>" <?php echo $st === $k ? 'selected' : ''; ?>><?php echo $v; ?></option><?php } ?>
+      </select>
+      <input type="text" name="q" value="<?php echo lt_h($q); ?>" placeholder="이름·전화·답변 검색">
+      <input type="date" name="d1" value="<?php echo lt_h($d1); ?>" class="lt-input"><input type="date" name="d2" value="<?php echo lt_h($d2); ?>" class="lt-input">
+      <button class="lt-btn sm auto">찾기</button>
+      <a class="lt-btn sm line auto" href="<?php echo $qs(['excel' => 1]); ?>">엑셀 받기</a>
+    </div>
+  </form>
+
+  <div class="lt-card">
+    <div class="lt-scroll"><table class="lt-table">
+      <tr><th>받은 시간</th><th>폼</th><th>고객</th><th>질문·답변</th><th>배정</th><th>알림톡</th></tr>
+      <?php $n = 0; while ($row = sql_fetch_array($r)) { $n++; $ans = (array)json_decode($row['answers'], true); ?>
+      <tr>
+        <td style="white-space:nowrap"><?php echo substr($row['received_at'], 0, 16); ?>
+          <?php if ($row['lead_time'] && substr($row['lead_time'], 0, 16) !== substr($row['received_at'], 0, 16)) echo '<div class="lt-muted">접수 '.substr($row['lead_time'], 5, 11).'</div>'; ?></td>
+        <td><span class="lt-badge <?php echo $row['stype'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $row['stype'] === 'meta' ? '메타' : '당근'; ?></span>
+          <div><?php echo lt_h($row['sname']); ?></div></td>
+        <td style="white-space:nowrap"><b><?php echo lt_h($row['name'] ?: '-'); ?></b>
+          <div><a href="tel:<?php echo lt_h($row['phone']); ?>"><?php echo lt_phone_fmt($row['phone']); ?></a></div></td>
+        <td><ul class="lt-qa">
+          <?php foreach ($ans as $a) { if (trim((string)$a['value']) === '' || lt_skip_field($a['label'])) continue;
+            if (lt_is_name_field($a['key'], $a['label'], $a['type'] ?? '') || lt_is_phone_field($a['key'], $a['label'], $a['type'] ?? '')) continue; ?>
+            <li><b><?php echo lt_h($a['label']); ?></b> <?php echo lt_h($a['value']); ?></li>
+          <?php } ?></ul>
+          <form method="post" class="lt-row" style="margin-top:6px"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="memo"><input type="hidden" name="lid" value="<?php echo (int)$row['id']; ?>">
+            <input class="lt-input" type="text" name="memo" value="<?php echo lt_h($row['memo']); ?>" placeholder="메모 (상담 결과 등)" style="padding:6px 10px;font-size:13.5px">
+            <button class="lt-btn xs gray auto">저장</button></form></td>
+        <td><?php echo lt_h($row['assigned']); ?></td>
+        <td style="white-space:nowrap"><?php echo lt_badge($row['send_status']); ?>
+          <?php if ($row['send_msg']) echo '<div class="lt-muted" style="max-width:200px;white-space:normal">'.lt_h($row['send_msg']).'</div>'; ?>
+          <form method="post" style="margin-top:4px" data-confirm-submit="이 리드 알림톡을 다시 보낼까요? (담당자 순번도 다음 차례로 넘어가요)"><?php echo lt_token_field(); ?>
+            <input type="hidden" name="act" value="resend"><input type="hidden" name="lid" value="<?php echo (int)$row['id']; ?>"><button class="lt-btn xs line">다시 보내기</button></form></td>
+      </tr>
+      <?php } if (!$n) echo '<tr><td colspan="6" class="lt-muted">조건에 맞는 리드가 없어요.</td></tr>'; ?>
+    </table></div>
+    <?php if ($pages > 1) { ?><div class="lt-pager">
+      <?php for ($p = max(1, $page - 5); $p <= min($pages, $page + 5); $p++) echo $p === $page ? '<b>'.$p.'</b>' : '<a href="'.$qs(['page' => $p]).'">'.$p.'</a>'; ?>
+    </div><?php } ?>
+  </div>
+</div>
+<?php lt_tail();

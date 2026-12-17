@@ -1,0 +1,103 @@
+<?php
+if (!defined('_GNUBOARD_')) exit;
+$plans = lt_plans();
+$days = (int)lt_setting('trial_days', 14);
+lt_head('', 'landing');
+?>
+<section class="lp-hero">
+  <div class="lt-wrap lp-hero-in">
+    <div>
+      <h1>광고로 들어온 소중한 고객 문의,<br>카카오 알림톡으로 바로 받아보세요</h1>
+      <p>메타(페이스북·인스타그램)와 당근 리드폼에 고객이 남긴 답변을<br>담당자 휴대폰으로 곧바로 전해 드려요. 빠른 연락이 계약으로 이어집니다.</p>
+      <div class="lt-row" style="gap:10px">
+        <a class="lt-btn auto" href="<?php echo G5_BBS_URL; ?>/register.php"><?php echo $days; ?>일 무료로 시작하기</a>
+        <a class="lt-btn line auto" href="<?php echo LT_URL; ?>/guide.php">연결 방법 보기</a>
+      </div>
+    </div>
+    <div class="lt-kakao" style="margin:0 auto">
+      <div class="bub"><div class="bub-h">알림톡 도착</div>
+        <div class="bub-b">📩 새 상담 문의가 도착했어요
+
+폼: 봄맞이 피부관리 이벤트
+고객명: 김하늘
+연락처: 010-1234-5678
+접수일시: 2026-03-02 14:05
+
+✅ 관심 시술: 수분 관리
+✅ 방문 희망일: 이번 주 토요일</div>
+        <div class="bub-btn">리드 목록 보기</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="lp-sec">
+  <div class="lt-wrap">
+    <h2>버튼 몇 번이면 연결이 끝나요</h2>
+    <p class="sub">어려운 설정 없이, 누구나 쉽게 쓰는 리드 알림 서비스</p>
+    <div class="lt-grid c3">
+      <div class="lp-feat"><div class="lp-shot">
+          <div class="ms-fb">f&nbsp; 페이스북으로 연결하기</div>
+          <div class="ms-list"><div><i class="on"></i>우리동네 피부과</div><div><i class="on"></i>봄맞이 이벤트 페이지</div><div><i></i>테스트 페이지</div></div></div><h3>페이스북 연결 버튼 한 번</h3>
+        <p>페이지를 고르기만 하면 그 페이지의 모든 리드폼이 자동으로 불러와져요. 새로 만든 폼도 저절로 추가돼요.</p></div>
+      <div class="lp-feat"><div class="lp-shot">
+          <div class="ms-sheet"><div class="h"><span>응답 일시</span><span>이름</span><span>연락처</span></div>
+            <div><span>03-02 14:05</span><span>김하늘</span><span>010-****</span></div><div class="new"><span>03-02 14:31</span><span>이바다</span><span>010-****</span></div></div>
+          <div class="ms-tag">🥕 새 문의 1건 확인 → 알림톡 발송</div></div><h3>당근 리드도 함께</h3>
+        <p>당근 리드폼이 쌓이는 구글 시트를 공유하고 주소만 붙여넣으면, 새 문의가 생길 때마다 알려 드려요.</p></div>
+      <div class="lp-feat"><div class="lp-shot">
+          <div class="ms-qa"><b>관심 시술은?</b><span class="chip on">수분 관리</span><span class="chip">리프팅</span>
+            <b>방문 희망일</b><span class="txt">이번 주 토요일 오후</span></div></div><h3>질문·답변 그대로</h3>
+        <p>선택형·단답형 질문과 고객의 답변이 폼에 적힌 그대로 보여요. 알림톡에도 원하는 항목만 골라 넣을 수 있어요.</p></div>
+      <div class="lp-feat"><div class="lp-shot">
+          <div class="ms-rr"><div class="p">1<br><small>박팀장</small></div><span>→</span><div class="p">2<br><small>이실장</small></div><span>→</span><div class="p">3<br><small>최대리</small></div></div>
+          <div class="ms-tag">👑 관리자에게는 매번 함께</div></div><h3>담당자 순서대로 배정</h3>
+        <p>문의가 몰려도 걱정 없어요. 담당자 1 → 2 → 3 순서로 공평하게 나눠 보내고, 관리자에게는 매번 함께 알려요.</p></div>
+      <div class="lp-feat"><div class="lp-shot">
+          <div class="ms-tpl">예약 문의가 도착했어요<br>고객명: <em>#{고객명}</em><br>연락처: <em>#{연락처}</em><br>희망일: <em>#{방문희망일}</em></div></div><h3>어떤 업종이든 내 문구로</h3>
+        <p>병원 예약, 학원 상담, 매장 방문, 분양 상담까지. 내 카카오 채널로 직접 만든 템플릿을 그대로 써요.</p></div>
+      <div class="lp-feat"><div class="lp-shot">
+          <div class="ms-st"><div>상담 문의 알림 <span class="lt-badge green">승인</span></div><div>예약 안내 <span class="lt-badge blue">검수 중</span></div><div>방문 감사 <span class="lt-badge gray">등록됨</span></div></div></div><h3>템플릿 등록·검수도 여기서</h3>
+        <p>카카오 채널 연결, 템플릿 작성, 검수 신청, 승인 확인까지 리드톡 화면 안에서 한 번에 할 수 있어요.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="lp-sec" id="price" style="background:#fff">
+  <div class="lt-wrap">
+    <h2>부담 없는 요금</h2>
+    <p class="sub"><?php echo $days; ?>일 무료 체험 후 필요한 요금제를 골라 주세요 · 알림톡 발송비는 연결한 발송 서비스에서 따로 결제돼요</p>
+    <div class="lt-grid c3">
+      <?php foreach ($plans as $k => $p) { ?>
+      <div class="lp-price <?php echo $k === 'pro' ? 'best' : ''; ?>">
+        <?php if ($k === 'pro') echo '<span class="lt-badge green">가장 많이 골라요</span>'; ?>
+        <h3><?php echo lt_h($p['name']); ?></h3>
+        <div class="won"><?php echo number_format($p['price']); ?>원<span class="lt-muted"> / 월</span></div>
+        <ul>
+          <li><?php echo $p['forms'] ? '리드폼 '.$p['forms'].'개' : '리드폼 무제한'; ?></li>
+          <li><?php echo $p['leads'] ? '월 리드 '.number_format($p['leads']).'건' : '리드 수 무제한'; ?></li>
+          <li><?php echo $p['rr'] ? '담당자 순번 배정' : '담당자 1명 + 관리자'; ?></li>
+          <li><?php echo $p['pages'] ? '페이스북 페이지 '.$p['pages'].'개' : '여러 광고주 페이지 관리'; ?></li>
+          <li><?php echo $p['excel'] ? '엑셀 받기' : '리드 목록 보기'; ?></li>
+        </ul>
+        <a class="lt-btn <?php echo $k === 'pro' ? '' : 'line'; ?>" href="<?php echo G5_BBS_URL; ?>/register.php">무료로 시작하기</a>
+      </div>
+      <?php } ?>
+    </div>
+  </div>
+</section>
+
+<section class="lp-sec lp-faq">
+  <div class="lt-wrap" style="max-width:820px">
+    <h2>자주 묻는 질문</h2>
+    <p class="sub">궁금한 점을 미리 정리했어요</p>
+    <details><summary>카카오 알림톡을 쓰려면 무엇이 필요한가요?</summary>
+      <p>내 카카오톡 채널과 알림톡 발송 API 키가 필요해요. [내 정보]에 API 키를 넣으면 채널 연결과 템플릿 등록은 리드톡 화면에서 바로 할 수 있어요.</p></details>
+    <details><summary>메타 리드폼은 어떻게 연결하나요?</summary>
+      <p>[페이스북 연결] 버튼을 눌러 로그인하고 페이지를 고르면 끝이에요. 메타 화면에서 따로 설정할 것이 없어요.</p></details>
+    <details><summary>당근 리드폼도 되나요?</summary>
+      <p>당근 리드폼은 구글 시트로 쌓이기 때문에, 그 시트를 리드톡 안내 이메일로 공유하고 주소를 붙여넣으면 몇 분마다 새 문의를 확인해 알림톡을 보내요.</p></details>
+    <details><summary>이용 기간이 끝나면 리드가 사라지나요?</summary>
+      <p>아니요. 리드는 계속 안전하게 저장되고, 알림톡 발송만 멈춰요. 요금제를 다시 고르면 바로 이어서 쓸 수 있어요.</p></details>
+  </div>
+</section>
+<?php lt_tail();

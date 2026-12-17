@@ -1,0 +1,201 @@
+<?php
+if (!defined('_GNUBOARD_')) exit;
+
+/* 메타(페이스북) 리드 광고 연결 */
+
+function meta_ver() { return lt_setting('meta_graph_version', 'v25.0'); }
+function meta_graph_url($path) { return 'https://graph.facebook.com/'.meta_ver().'/'.ltrim($path, '/'); }
+function meta_redirect_uri() { return LT_URL.'/fb_callback.php'; }
+function meta_default_scope()
+{
+    return 'pages_show_list,pages_read_engagement,pages_manage_metadata,pages_manage_ads,leads_retrieval,business_management';
+}
+
+function meta_get($path, $params = [])
+{
+    $res = lt_http('GET', meta_graph_url($path).'?'.http_build_query($params));
+    $j = $res['json'];
+    if ($res['code'] >= 200 && $res['code'] < 300 && $j && !isset($j['error'])) return ['ok' => true, 'json' => $j, 'msg' => ''];
+    return ['ok' => false, 'json' => $j, 'msg' => $j['error']['message'] ?? ($res['error'] ?: 'HTTP '.$res['code'])];
+}
+function meta_post($path, $params = [])
+{
+    $res = lt_http('POST', meta_graph_url($path), [], http_build_query($params));
+    $j = $res['json'];
+    if ($res['code'] >= 200 && $res['code'] < 300 && $j && !isset($j['error'])) return ['ok' => true, 'json' => $j, 'msg' => ''];
+    return ['ok' => false, 'json' => $j, 'msg' => $j['error']['message'] ?? ($res['error'] ?: 'HTTP '.$res['code'])];
+}
+function meta_delete($path, $params = [])
+{
+    $res = lt_http('DELETE', meta_graph_url($path).'?'.http_build_query($params));
+    return ['ok' => $res['code'] >= 200 && $res['code'] < 300, 'json' => $res['json']];
+}
+
+// 페이스북 로그인 주소
+function meta_login_url($state)
+{
+    $q = [
+        'client_id' => lt_setting('meta_app_id'),
+        'redirect_uri' => meta_redirect_uri(),
+        'state' => $state,
+        'response_type' => 'code',
+    ];
+    $config = lt_setting('meta_config_id');
+    if ($config) $q['config_id'] = $config;            // 비즈니스용 페이스북 로그인 구성 ID
+    else $q['scope'] = lt_setting('meta_scope', meta_default_scope());
+    return 'https://www.facebook.com/'.meta_ver().'/dialog/oauth?'.http_build_query($q);
+}
+
+// code → 장기 사용자 토큰
+function meta_exchange_code($code)
+{
+    $r = meta_get('oauth/access_token', [
+        'client_id' => lt_setting('meta_app_id'),
+        'client_secret' => lt_setting('meta_app_secret'),
+        'redirect_uri' => meta_redirect_uri(),
+        'code' => $code,
+    ]);
+    if (!$r['ok']) return $r;
+    $short = $r['json']['access_token'] ?? '';
+    $r2 = meta_get('oauth/access_token', [
+        'grant_type' => 'fb_exchange_token',
+        'client_id' => lt_setting('meta_app_id'),
+        'client_secret' => lt_setting('meta_app_secret'),
+        'fb_exchange_token' => $short,
+    ]);
+    $token = ($r2['ok'] && !empty($r2['json']['access_token'])) ? $r2['json']['access_token'] : $short;
+    return ['ok' => (bool)$token, 'token' => $token, 'msg' => $r2['msg'] ?? ''];
+}
+
+// 사용자가 관리하는 페이지 목록 (페이지 토큰 포함)
+function meta_user_pages($user_token)
+{
+    $pages = [];
+    $params = ['fields' => 'id,name,access_token,tasks', 'limit' => 100, 'access_token' => $user_token];
+    $path = 'me/accounts';
+    for ($i = 0; $i < 10; $i++) {
+        $r = meta_get($path, $params);
+        if (!$r['ok']) return ['ok' => false, 'msg' => $r['msg'], 'pages' => $pages];
+        $pages = array_merge($pages, $r['json']['data'] ?? []);
+        $after = $r['json']['paging']['cursors']['after'] ?? null;
+        if (empty($r['json']['paging']['next']) || !$after) break;
+        $params['after'] = $after;
+    }
+    return ['ok' => true, 'pages' => $pages];
+}
+
+// 페이지에 리드 알림(웹훅) 구독
+function meta_subscribe_page($page_id, $page_token)
+{
+    return meta_post($page_id.'/subscribed_apps', ['subscribed_fields' => 'leadgen', 'access_token' => $page_token]);
+}
+function meta_unsubscribe_page($page_id, $page_token)
+{
+    return meta_delete($page_id.'/subscribed_apps', ['access_token' => $page_token]);
+}
+
+// 페이지의 리드폼 목록 (질문 포함)
+function meta_page_forms($page_id, $page_token)
+{
+    $forms = [];
+    $params = ['fields' => 'id,name,status,questions,created_time', 'limit' => 100, 'access_token' => $page_token];
+    for ($i = 0; $i < 20; $i++) {
+        $r = meta_get($page_id.'/leadgen_forms', $params);
+        if (!$r['ok']) return ['ok' => false, 'msg' => $r['msg'], 'forms' => $forms];
+        $forms = array_merge($forms, $r['json']['data'] ?? []);
+        $after = $r['json']['paging']['cursors']['after'] ?? null;
+        if (empty($r['json']['paging']['next']) || !$after) break;
+        $params['after'] = $after;
+    }
+    return ['ok' => true, 'forms' => $forms];
+}
+function meta_form($form_id, $page_token)
+{
+    return meta_get($form_id, ['fields' => 'id,name,status,questions,page', 'access_token' => $page_token]);
+}
+
+// 리드 1건 상세
+function meta_lead($leadgen_id, $page_token)
+{
+    $r = meta_get($leadgen_id, ['fields' => 'id,created_time,form_id,field_data,ad_name,campaign_name,platform,is_organic', 'access_token' => $page_token]);
+    if (!$r['ok']) { // 광고 이름 권한이 없으면 기본 항목만 다시 조회
+        $r = meta_get($leadgen_id, ['fields' => 'id,created_time,form_id,field_data', 'access_token' => $page_token]);
+    }
+    return $r;
+}
+// 폼의 지난 리드 (메타는 90일 보관)
+function meta_form_leads($form_id, $page_token, $max = 2000)
+{
+    $leads = [];
+    $params = ['fields' => 'id,created_time,form_id,field_data', 'limit' => 100, 'access_token' => $page_token];
+    for ($i = 0; $i < 40 && count($leads) < $max; $i++) {
+        $r = meta_get($form_id.'/leads', $params);
+        if (!$r['ok']) return ['ok' => false, 'msg' => $r['msg'], 'leads' => $leads];
+        $leads = array_merge($leads, $r['json']['data'] ?? []);
+        $after = $r['json']['paging']['cursors']['after'] ?? null;
+        if (empty($r['json']['paging']['next']) || !$after) break;
+        $params['after'] = $after;
+    }
+    return ['ok' => true, 'leads' => $leads];
+}
+
+// 기본 질문 유형 → 한글 이름
+function meta_type_label($type)
+{
+    $map = [
+        'FULL_NAME' => '이름', 'FIRST_NAME' => '이름', 'LAST_NAME' => '성', 'PHONE' => '전화번호', 'EMAIL' => '이메일',
+        'CITY' => '도시', 'STATE' => '시/도', 'ZIP' => '우편번호', 'STREET_ADDRESS' => '주소', 'POST_CODE' => '우편번호',
+        'COMPANY_NAME' => '회사명', 'JOB_TITLE' => '직책', 'WORK_EMAIL' => '회사 이메일', 'WORK_PHONE_NUMBER' => '회사 전화',
+        'DOB' => '생년월일', 'GENDER' => '성별', 'MARITIAL_STATUS' => '결혼 여부', 'MILITARY_STATUS' => '병역',
+        'DATE_TIME' => '날짜·시간', 'APPOINTMENT_REQUEST' => '예약 희망',
+    ];
+    return $map[strtoupper((string)$type)] ?? '';
+}
+
+// 폼 질문 목록 정리: [{key,label,type,options:{key=>value}}]
+function meta_questions_normalize($questions)
+{
+    $out = [];
+    foreach ((array)$questions as $q) {
+        $key = $q['key'] ?? ($q['id'] ?? '');
+        if ($key === '') continue;
+        $label = trim((string)($q['label'] ?? ''));
+        if ($label === '') $label = meta_type_label($q['type'] ?? '') ?: $key;
+        $opts = [];
+        foreach (($q['options'] ?? []) as $o) {
+            if (isset($o['key'])) $opts[$o['key']] = $o['value'] ?? $o['key'];
+        }
+        $out[] = ['key' => $key, 'label' => $label, 'type' => strtoupper((string)($q['type'] ?? 'CUSTOM')), 'options' => $opts];
+    }
+    return $out;
+}
+
+// 리드 field_data → 답변 목록 [{key,label,value}]
+function meta_answers($field_data, $questions)
+{
+    $qmap = [];
+    foreach ((array)$questions as $q) $qmap[$q['key']] = $q;
+    $out = [];
+    foreach ((array)$field_data as $f) {
+        $key = $f['name'] ?? '';
+        $vals = (array)($f['values'] ?? []);
+        $q = $qmap[$key] ?? null;
+        if ($q && !empty($q['options'])) {
+            foreach ($vals as $i => $v) if (isset($q['options'][$v])) $vals[$i] = $q['options'][$v];
+        }
+        $label = $q['label'] ?? (meta_type_label($key) ?: str_replace('_', ' ', $key));
+        $value = implode(', ', array_map(function ($v) { return str_replace('_', ' ', (string)$v); }, $vals));
+        $out[] = ['key' => $key, 'label' => $label, 'value' => $value, 'type' => $q['type'] ?? ''];
+    }
+    return $out;
+}
+
+// 웹훅 서명 확인
+function meta_verify_signature($raw)
+{
+    $secret = lt_setting('meta_app_secret');
+    $sig = $_SERVER['HTTP_X_HUB_SIGNATURE_256'] ?? '';
+    if (!$secret || !$sig) return false;
+    $calc = 'sha256='.hash_hmac('sha256', $raw, $secret);
+    return hash_equals($calc, $sig);
+}

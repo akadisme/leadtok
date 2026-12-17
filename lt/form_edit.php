@@ -1,0 +1,203 @@
+<?php
+include_once(__DIR__.'/_common.php');
+$lm = lt_require_member();
+$mb = lt_esc($member['mb_id']);
+$plan = lt_member_plan($lm) ?: lt_plan_info('basic');
+$id = (int)lt_in('id');
+$src = sql_fetch("select * from lt_source where id='{$id}' and mb_id='{$mb}'");
+if (!$src) lt_go(LT_URL.'/forms.php', '폼을 찾을 수 없어요.', 'err');
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    lt_check_token();
+    $act = lt_in('act');
+
+    // 저장
+    $tpl_id = trim(lt_in('template_id'));
+    $pf_id = ''; $tpl_name = '';
+    if ($tpl_id) {
+        $t = sol_template($lm, $tpl_id);
+        if (!$t) lt_go(LT_URL.'/form_edit.php?id='.$id, '템플릿을 불러오지 못했어요. [내 정보]의 알림톡 API 연결을 확인해 주세요.', 'err');
+        $pf_id = $t['channelId'] ?? '';
+        $tpl_name = $t['name'] ?? '';
+    }
+    $map = [];
+    $names = (array)lt_in('var_name', []); $types = (array)lt_in('var_type', []); $fixed = (array)lt_in('var_fixed', []);
+    foreach ($names as $i => $v) {
+        $v = trim($v); if ($v === '') continue;
+        $map[$v] = ['type' => $types[$i] ?? 'form', 'value' => $fixed[$i] ?? ''];
+    }
+    $admins = lt_contacts_from_text(lt_in('admins'));
+    $staff = lt_contacts_from_text(lt_in('staff'));
+    $name = trim(lt_in('name')) ?: $src['name'];
+    sql_query("update lt_source set name='".lt_esc($name)."', template_id='".lt_esc($tpl_id)."', template_name='".lt_esc($tpl_name)."',
+               pf_id='".lt_esc($pf_id)."', var_map='".lt_esc(json_encode($map, JSON_UNESCAPED_UNICODE))."',
+               admins='".lt_esc(json_encode($admins, JSON_UNESCAPED_UNICODE))."', staff='".lt_esc(json_encode($staff, JSON_UNESCAPED_UNICODE))."'
+               where id='{$id}'");
+    if (lt_in('reset_rr')) sql_query("update lt_source set rr_last=-1 where id='{$id}'");
+    $src = sql_fetch("select * from lt_source where id='{$id}'");
+
+    if ($act === 'test') {
+        $to = $admins[0]['phone'] ?? ($staff[0]['phone'] ?? '');
+        if (!$to || !$tpl_id) lt_go(LT_URL.'/form_edit.php?id='.$id, '템플릿과 받을 번호를 먼저 넣어 주세요.', 'err');
+        $answers = [];
+        foreach ((array)json_decode($src['questions'], true) as $q) {
+            $val = '예시 답변';
+            if (lt_is_name_field($q['key'], $q['label'], $q['type'])) $val = '홍길동';
+            elseif (lt_is_phone_field($q['key'], $q['label'], $q['type'])) $val = '010-1234-5678';
+            elseif (!empty($q['options'])) $val = reset($q['options']);
+            $answers[] = ['key' => $q['key'], 'label' => $q['label'], 'value' => $val, 'type' => $q['type']];
+        }
+        $fake = ['name' => '홍길동', 'phone' => '01012345678', 'answers' => json_encode($answers, JSON_UNESCAPED_UNICODE), 'lead_time' => lt_now(), 'received_at' => lt_now()];
+        $vars = lt_build_vars($src, $fake, $staff[0]['name'] ?? '담당자');
+        $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, $vars);
+        lt_go(LT_URL.'/form_edit.php?id='.$id, $r['ok'] ? lt_phone_fmt($to).' 로 테스트 알림톡을 보냈어요. 카톡을 확인해 주세요!' : '테스트 발송 실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err');
+    }
+    if ($act === 'save_on') {
+        $lim = (int)$plan['forms'];
+        if ($lim > 0 && !$src['active']) {
+            $c = sql_fetch("select count(*) c from lt_source where mb_id='{$mb}' and active=1")['c'];
+            if ($c >= $lim) lt_go(LT_URL.'/form_edit.php?id='.$id, '저장했어요. 다만 지금 요금제는 알림톡을 폼 '.$lim.'개까지 켤 수 있어요.', 'err');
+        }
+        if (!$tpl_id || (!$admins && !$staff)) lt_go(LT_URL.'/form_edit.php?id='.$id, '저장했어요. 알림톡을 켜려면 템플릿과 받을 번호가 필요해요.', 'err');
+        sql_query("update lt_source set active=1 where id='{$id}'");
+        lt_go(LT_URL.'/forms.php', '저장하고 알림톡을 켰어요. 이제 새 리드가 들어오면 바로 알려 드려요!');
+    }
+    lt_go(LT_URL.'/form_edit.php?id='.$id, '저장했어요.');
+}
+
+// 화면
+$has_key = !empty($lm['solapi_key']);
+$templates = $has_key ? sol_templates($lm, 'APPROVED') : [];
+$tpl_js = [];
+foreach ($templates as $t) {
+    $tpl_js[$t['templateId']] = ['name' => $t['name'], 'content' => $t['content'] ?? '', 'vars' => sol_template_all_vars($t),
+        'title' => $t['emphasizeTitle'] ?? '', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
+}
+$opts = lt_var_options($src);
+$map = (array)json_decode($src['var_map'], true);
+$guess = [];
+foreach ($tpl_js as $tid => $t) foreach ($t['vars'] as $v) $guess[$v] = lt_guess_var($v, $src);
+$qs = (array)json_decode($src['questions'], true);
+$txt = function ($list) { return implode("\n", array_map(function ($c) { return trim($c['name'].' '.lt_phone_fmt($c['phone'])); }, (array)$list)); };
+
+lt_head('발송 설정', 'forms');
+?>
+<div class="lt-wrap">
+  <p><a href="<?php echo LT_URL; ?>/forms.php">← 폼 목록</a></p>
+  <h1 class="lt-h1"><?php echo lt_h($src['name']); ?></h1>
+  <p class="lt-desc"><?php echo $src['type'] === 'meta' ? '메타 · '.lt_h($src['page_name']) : '당근 · 시트 탭 '.lt_h($src['sheet_tab']); ?>
+    · 알림톡 <?php echo $src['active'] ? '<span class="lt-badge green">켜짐</span>' : '<span class="lt-badge gray">꺼짐</span>'; ?></p>
+
+  <?php if (!$has_key) { ?><div class="lt-alert warn">먼저 <a href="<?php echo LT_URL; ?>/my.php">내 정보</a>에서 알림톡 API 키를 넣어 주세요.</div><?php } ?>
+
+  <form method="post" class="lt-form" id="fForm"><?php echo lt_token_field(); ?>
+    <input type="hidden" name="id" value="<?php echo $id; ?>"><input type="hidden" name="act" id="fAct" value="save">
+    <div class="lt-grid c2">
+      <div>
+        <div class="lt-card">
+          <h2>① 알림톡 템플릿</h2>
+          <label>이름 <span class="hint">(알림톡의 '폼 이름' 항목에 들어가요)</span></label>
+          <input type="text" name="name" value="<?php echo lt_h($src['name']); ?>">
+          <label>사용할 템플릿 <span class="hint">(승인된 템플릿만 보여요)</span></label>
+          <select name="template_id" id="tplSel">
+            <option value="">선택해 주세요</option>
+            <?php foreach ($tpl_js as $tid => $t) { ?>
+              <option value="<?php echo lt_h($tid); ?>" <?php echo $src['template_id'] === $tid ? 'selected' : ''; ?>><?php echo lt_h($t['name']); ?></option>
+            <?php } ?>
+          </select>
+          <?php if ($has_key && !$tpl_js) { ?><p class="lt-muted">승인된 템플릿이 없어요. <a href="<?php echo LT_URL; ?>/kakao.php?tab=tpl">템플릿 만들기 →</a></p><?php } ?>
+
+          <h3>템플릿 칸에 넣을 내용</h3>
+          <p class="lt-muted">템플릿의 #{변수}마다 리드폼의 어떤 값을 넣을지 골라 주세요.</p>
+          <div id="varBox"></div>
+        </div>
+
+        <div class="lt-card">
+          <h2>② 받을 사람</h2>
+          <label>관리자 <span class="hint">· 모든 리드를 항상 함께 받아요. 한 줄에 한 명 (예: 김본부장 010-1234-5678)</span></label>
+          <textarea name="admins" placeholder="김본부장 010-1234-5678"><?php echo lt_h($txt(json_decode($src['admins'], true))); ?></textarea>
+          <label>담당자 <span class="hint">· 리드 1건마다 위에서부터 한 명씩 차례로 받아요</span></label>
+          <textarea name="staff" rows="6" placeholder="박팀장 010-1111-2222&#10;이실장 010-3333-4444"><?php echo lt_h($txt(json_decode($src['staff'], true))); ?></textarea>
+          <?php if (!$plan['rr']) { ?><p class="lt-alert warn" style="margin-top:8px">지금 요금제는 맨 위 담당자 1명에게만 보내요. 순서대로 나눠 받기는 프로 요금제부터 돼요.</p><?php } ?>
+          <label class="lt-switch" style="font-weight:400"><input type="checkbox" name="reset_rr" value="1"> 순번을 처음(맨 위 담당자)부터 다시 시작</label>
+        </div>
+
+        <div class="lt-actions">
+          <button class="lt-btn" onclick="document.getElementById('fAct').value='save_on'">저장하고 알림톡 켜기</button>
+          <button class="lt-btn line" onclick="document.getElementById('fAct').value='save'">저장만</button>
+          <button class="lt-btn gray" onclick="document.getElementById('fAct').value='test'">테스트 발송</button>
+        </div>
+        <p class="lt-muted">테스트 발송은 맨 위 관리자(없으면 맨 위 담당자)에게 예시 내용으로 1건 보내요.</p>
+      </div>
+
+      <div>
+        <div class="lt-card">
+          <h2>미리보기</h2>
+          <div class="lt-kakao"><div class="bub"><div class="bub-h">알림톡 도착</div>
+            <div class="bub-b" id="pvTitle" style="font-weight:800;padding-bottom:0;display:none"></div>
+            <div class="bub-b" id="pvBody">템플릿을 골라 주세요.</div><div id="pvBtns"></div></div></div>
+        </div>
+        <div class="lt-card">
+          <h2>이 폼의 질문</h2>
+          <?php if ($qs) { ?><ul class="lt-qa">
+            <?php foreach ($qs as $q) { ?><li><b><?php echo lt_h($q['label']); ?></b>
+              <?php if (!empty($q['options'])) echo '<span class="lt-muted">('.lt_h(implode(' / ', $q['options'])).')</span>'; ?></li><?php } ?>
+          </ul><?php } else { ?><p class="lt-muted">질문 정보가 아직 없어요. 첫 리드가 들어오면 채워져요.</p><?php } ?>
+        </div>
+      </div>
+    </div>
+  </form>
+</div>
+<script>
+var TPL = <?php echo json_encode($tpl_js, JSON_UNESCAPED_UNICODE); ?>;
+var OPTS = <?php echo json_encode($opts, JSON_UNESCAPED_UNICODE); ?>;
+var MAP = <?php echo json_encode((object)$map, JSON_UNESCAPED_UNICODE); ?>;
+var GUESS = <?php echo json_encode((object)$guess, JSON_UNESCAPED_UNICODE); ?>;
+var SAMPLE = {name:'홍길동', phone:'010-1234-5678', time:'<?php echo date('Y-m-d H:i'); ?>', form:<?php echo json_encode($src['name'], JSON_UNESCAPED_UNICODE); ?>, all:'✅ 질문1: 답변\n✅ 질문2: 답변', assignee:'담당자'};
+function guess(v){
+  var s = String(v).toLowerCase();
+  if (/(고객명|이름|성명|성함|name)/.test(s)) return 'name';
+  if (/(연락처|전화|휴대폰|핸드폰|phone)/.test(s)) return 'phone';
+  if (/(일시|시간|날짜|접수)/.test(s)) return 'time';
+  if (/(담당)/.test(s)) return 'assignee';
+  if (/(문의|내용|답변|질문|요청)/.test(s)) return 'all';
+  for (var k in OPTS) if (k.indexOf('q:')===0 && OPTS[k].toLowerCase().indexOf(s) !== -1) return k;
+  return 'form';
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function render(){
+  var id = document.getElementById('tplSel').value, box = document.getElementById('varBox');
+  box.innerHTML = '';
+  if(!id || !TPL[id]){ document.getElementById('pvBody').textContent='템플릿을 골라 주세요.'; document.getElementById('pvBtns').innerHTML=''; document.getElementById('pvTitle').style.display='none'; return; }
+  var t = TPL[id];
+  if(!t.vars.length) box.innerHTML = '<p class="lt-muted">이 템플릿에는 #{변수}가 없어요. 적힌 문구 그대로 보내요.</p>';
+  t.vars.forEach(function(v){
+    var cur = MAP[v] ? MAP[v].type : (GUESS[v] || guess(v)), fx = MAP[v] ? (MAP[v].value||'') : '';
+    if (!(cur in OPTS) && cur !== 'fixed') cur = 'form';
+    var sel = '<select name="var_type[]" onchange="render2()">';
+    for(var k in OPTS) sel += '<option value="'+esc(k)+'"'+(k===cur?' selected':'')+'>'+esc(OPTS[k])+'</option>';
+    sel += '<option value="fixed"'+(cur==='fixed'?' selected':'')+'>직접 입력한 문구</option></select>';
+    var row = document.createElement('div'); row.className='lt-row'; row.style.margin='8px 0';
+    row.innerHTML = '<input type="hidden" name="var_name[]" value="'+esc(v)+'"><b class="auto" style="min-width:110px">#{'+esc(v)+'}</b>'+sel+
+      '<input type="text" name="var_fixed[]" placeholder="직접 입력" value="'+esc(fx)+'" oninput="render2()" style="'+(cur==='fixed'?'':'display:none')+'">';
+    box.appendChild(row);
+  });
+  render2();
+}
+function render2(){
+  var id = document.getElementById('tplSel').value; if(!TPL[id]) return;
+  var t = TPL[id], vals = {};
+  document.querySelectorAll('#varBox .lt-row').forEach(function(r){
+    var n = r.querySelector('[name="var_name[]"]').value, s = r.querySelector('select').value, f = r.querySelector('[name="var_fixed[]"]');
+    f.style.display = s==='fixed' ? '' : 'none';
+    vals[n] = s==='fixed' ? (f.value||'-') : (SAMPLE[s] !== undefined ? SAMPLE[s] : (s.indexOf('q:')===0 ? '['+OPTS[s].replace('답변: ','')+' 답변]' : '-'));
+  });
+  var sub = function(x){ return String(x||'').replace(/#\{([^}]+)\}/g,function(m,n){return vals[n]!==undefined?vals[n]:m;}); };
+  var ti = document.getElementById('pvTitle'); ti.style.display = t.title ? '' : 'none'; ti.textContent = sub(t.title);
+  document.getElementById('pvBody').textContent = sub(t.content);
+  document.getElementById('pvBtns').innerHTML = t.buttons.map(function(b){return '<div class="bub-btn">'+esc(sub(b))+'</div>';}).join('');
+}
+document.getElementById('tplSel').addEventListener('change', render);
+render();
+</script>
+<?php lt_tail();

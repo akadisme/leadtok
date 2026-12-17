@@ -1,0 +1,231 @@
+<?php
+include_once(__DIR__.'/_common.php');
+$lm = lt_require_member();
+$mb = lt_esc($member['mb_id']);
+$tab = lt_in('tab', 'ch');
+if (!in_array($tab, ['ch', 'tpl', 'log'], true)) $tab = 'ch';
+$back = function ($t, $extra = '') { return LT_URL.'/kakao.php?tab='.$t.$extra; };
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    lt_check_token();
+    $act = lt_in('act');
+
+    if ($act === 'ch_token') {
+        $sid = trim(lt_in('searchId')); $ph = preg_replace('/[^0-9]/', '', lt_in('phone'));
+        $r = sol_channel_token($lm, $sid, $ph);
+        if (!$r['ok']) lt_go($back('ch'), '인증번호 요청 실패: '.$r['msg'], 'err');
+        set_session('lt_ch_req', json_encode(['s' => $sid, 'p' => $ph]));
+        lt_go($back('ch'), '카카오톡 채널 관리자 휴대폰으로 인증번호를 보냈어요. 아래에 입력해 주세요.');
+    }
+    if ($act === 'ch_create') {
+        $req = json_decode((string)get_session('lt_ch_req'), true);
+        if (!$req) lt_go($back('ch'), '인증번호부터 요청해 주세요.', 'err');
+        $r = sol_channel_create($lm, $req['s'], $req['p'], trim(lt_in('categoryCode')), trim(lt_in('token')));
+        if (!$r['ok']) lt_go($back('ch'), '채널 연결 실패: '.$r['msg'], 'err');
+        set_session('lt_ch_req', '');
+        lt_go($back('ch'), '카카오톡 채널을 연결했어요! 이제 템플릿을 만들어 보세요.');
+    }
+    if ($act === 'ch_del') {
+        $r = sol_channel_remove($lm, lt_in('channelId'));
+        lt_go($back('ch'), $r['ok'] ? '채널 연결을 해제했어요.' : '실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err');
+    }
+    if ($act === 'tpl_save') {
+        $btns = [];
+        $bt = (array)lt_in('btn_type', []); $bn = (array)lt_in('btn_name', []); $bm = (array)lt_in('btn_mo', []); $bp = (array)lt_in('btn_pc', []);
+        foreach ($bt as $i => $t) {
+            $name = trim($bn[$i] ?? ''); if (!$t || $name === '') continue;
+            $b = ['buttonType' => $t, 'buttonName' => $name];
+            if ($t === 'WL') { $b['linkMo'] = trim($bm[$i] ?? ''); if (trim($bp[$i] ?? '') !== '') $b['linkPc'] = trim($bp[$i]); }
+            $btns[] = $b;
+        }
+        $emph = lt_in('emph') === 'TEXT' ? 'TEXT' : 'NONE';
+        $data = [
+            'name' => trim(lt_in('name')),
+            'content' => str_replace("\r\n", "\n", lt_in('content')),
+            'categoryCode' => trim(lt_in('categoryCode')),
+            'messageType' => 'BA',
+            'emphasizeType' => $emph,
+            'securityFlag' => false,
+            'buttons' => $btns,
+        ];
+        if ($emph === 'TEXT') { $data['emphasizeTitle'] = trim(lt_in('emTitle')); $data['emphasizeSubtitle'] = trim(lt_in('emSub')); }
+        $tid = trim(lt_in('templateId'));
+        if ($tid) $r = sol_template_update($lm, $tid, $data);
+        else { $data['channelId'] = trim(lt_in('channelId')); $r = sol_template_create($lm, $data); $tid = $r['json']['templateId'] ?? ''; }
+        if (!$r['ok']) lt_go($back('tpl', '&mode=edit&id='.urlencode((string)lt_in('templateId'))), '템플릿 저장 실패: '.$r['msg'], 'err');
+        if (lt_in('inspect') && $tid) {
+            $r2 = sol_template_inspect($lm, $tid);
+            lt_go($back('tpl'), $r2['ok'] ? '저장하고 검수를 신청했어요. 보통 1~2 영업일 안에 결과가 나와요.' : '저장했지만 검수 신청 실패: '.$r2['msg'], $r2['ok'] ? 'ok' : 'err');
+        }
+        lt_go($back('tpl'), '템플릿을 저장했어요. 내용을 확인하고 [검수 신청]을 눌러 주세요.');
+    }
+    $tid = trim(lt_in('templateId'));
+    if ($act === 'tpl_inspect') { $r = sol_template_inspect($lm, $tid); lt_go($back('tpl'), $r['ok'] ? '검수를 신청했어요.' : '실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err'); }
+    if ($act === 'tpl_cancel')  { $r = sol_template_inspect_cancel($lm, $tid); lt_go($back('tpl'), $r['ok'] ? '검수를 취소했어요. 이제 수정할 수 있어요.' : '실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err'); }
+    if ($act === 'tpl_del')     { $r = sol_template_delete($lm, $tid); lt_go($back('tpl'), $r['ok'] ? '템플릿을 지웠어요.' : '실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err'); }
+}
+
+$has_key = !empty($lm['solapi_key']) && !empty($lm['solapi_secret']);
+lt_head('알림톡', 'kakao');
+?>
+<div class="lt-wrap">
+  <h1 class="lt-h1">알림톡</h1>
+  <p class="lt-desc">카카오톡 채널 연결과 템플릿 등록·검수, 발송 내역까지 여기서 한 번에 해요.</p>
+  <div class="lt-tabs">
+    <a href="?tab=ch" class="<?php echo $tab === 'ch' ? 'on' : ''; ?>">① 카카오 채널</a>
+    <a href="?tab=tpl" class="<?php echo $tab === 'tpl' ? 'on' : ''; ?>">② 템플릿</a>
+    <a href="?tab=log" class="<?php echo $tab === 'log' ? 'on' : ''; ?>">발송 내역</a>
+  </div>
+
+<?php if (!$has_key) { ?>
+  <div class="lt-alert warn">먼저 <a href="<?php echo LT_URL; ?>/my.php">내 정보</a>에서 알림톡 API 키를 넣어 주세요.</div>
+
+<?php } elseif ($tab === 'ch') {
+    $chs = sol_channels($lm);
+    $cats = sol_channel_categories($lm);
+    $req = json_decode((string)get_session('lt_ch_req'), true); ?>
+  <div class="lt-card">
+    <h2>연결된 카카오톡 채널</h2>
+    <div class="lt-scroll"><table class="lt-table"><tr><th>검색용 아이디</th><th>채널 ID (pfId)</th><th>연결일</th><th></th></tr>
+      <?php foreach ($chs as $c) { ?><tr><td><b><?php echo lt_h($c['searchId']); ?></b></td><td class="lt-muted"><?php echo lt_h($c['channelId']); ?></td>
+        <td class="lt-muted"><?php echo lt_h(substr((string)($c['dateCreated'] ?? ''), 0, 10)); ?></td>
+        <td><form method="post" data-confirm-submit="이 채널 연결을 해제할까요? 이 채널의 템플릿으로는 보낼 수 없게 돼요."><?php echo lt_token_field(); ?><input type="hidden" name="act" value="ch_del">
+          <input type="hidden" name="channelId" value="<?php echo lt_h($c['channelId']); ?>"><button class="lt-btn xs red">연결 해제</button></form></td></tr>
+      <?php } if (!$chs) echo '<tr><td colspan="4" class="lt-muted">연결된 채널이 없어요.</td></tr>'; ?>
+    </table></div>
+  </div>
+  <div class="lt-grid c2">
+    <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="ch_token">
+      <h2>새 채널 연결 · 1단계</h2>
+      <label>채널 검색용 아이디 <span class="hint">(카카오톡 채널 관리자센터에 보이는 @아이디)</span></label>
+      <input type="text" name="searchId" placeholder="@내채널" value="<?php echo lt_h($req['s'] ?? ''); ?>" required>
+      <label>채널 관리자 휴대폰 번호</label>
+      <input type="text" name="phone" placeholder="010-0000-0000" value="<?php echo lt_h($req['p'] ?? ''); ?>" required>
+      <div class="lt-actions"><button class="lt-btn">인증번호 받기</button></div>
+    </form>
+    <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="ch_create">
+      <h2>2단계 · 인증하고 연결</h2>
+      <label>카카오톡으로 받은 인증번호</label><input type="text" name="token" required <?php echo $req ? '' : 'disabled'; ?>>
+      <label>업종(카테고리)</label>
+      <select name="categoryCode" required <?php echo $req ? '' : 'disabled'; ?>><option value="">선택해 주세요</option>
+        <?php foreach ($cats as $c) echo '<option value="'.lt_h($c['code']).'">'.lt_h($c['name']).'</option>'; ?></select>
+      <div class="lt-actions"><button class="lt-btn" <?php echo $req ? '' : 'disabled'; ?>>채널 연결하기</button></div>
+      <?php if (!$req) echo '<p class="lt-muted">1단계에서 인증번호를 먼저 받아 주세요.</p>'; ?>
+    </form>
+  </div>
+
+<?php } elseif ($tab === 'tpl') {
+    $mode = lt_in('mode');
+    if ($mode === 'new' || $mode === 'edit') {
+        $t = $mode === 'edit' ? sol_template($lm, lt_in('id')) : null;
+        $chs = sol_channels($lm);
+        $cats = sol_template_categories($lm);
+        $btns = $t['buttons'] ?? [];
+        while (count($btns) < 5) $btns[] = ['buttonType' => '', 'buttonName' => '', 'linkMo' => '', 'linkPc' => '']; ?>
+  <form method="post" class="lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_save">
+    <input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId'] ?? ''); ?>">
+    <div class="lt-grid c2">
+      <div class="lt-card">
+        <h2><?php echo $t ? '템플릿 수정' : '새 템플릿 만들기'; ?></h2>
+        <?php if (!$t) { ?>
+        <label>보낼 카카오톡 채널</label>
+        <select name="channelId" required><?php foreach ($chs as $c) echo '<option value="'.lt_h($c['channelId']).'">'.lt_h($c['searchId']).'</option>'; ?></select>
+        <?php if (!$chs) echo '<p class="lt-alert warn">먼저 <a href="?tab=ch">① 카카오 채널</a>을 연결해 주세요.</p>'; ?>
+        <?php } ?>
+        <label>템플릿 이름 <span class="hint">(나만 보는 이름)</span></label>
+        <input type="text" name="name" required value="<?php echo lt_h($t['name'] ?? ''); ?>" placeholder="예: 상담 문의 알림">
+        <label>카테고리</label>
+        <select name="categoryCode" required><option value="">선택해 주세요</option>
+          <?php foreach ($cats as $c) echo '<option value="'.lt_h($c['code']).'" '.(($t['categoryCode'] ?? '') === $c['code'] ? 'selected' : '').'>'.lt_h($c['name']).'</option>'; ?></select>
+        <label>강조 제목</label>
+        <select name="emph" id="emph" onchange="document.getElementById('emBox').style.display=this.value==='TEXT'?'':'none';pv()">
+          <option value="NONE">사용 안 함</option><option value="TEXT" <?php echo ($t['emphasizeType'] ?? '') === 'TEXT' ? 'selected' : ''; ?>>강조 제목 사용</option></select>
+        <div id="emBox" style="<?php echo ($t['emphasizeType'] ?? '') === 'TEXT' ? '' : 'display:none'; ?>">
+          <label>보조 문구 <span class="hint">(제목 위 작은 글씨)</span></label><input type="text" name="emSub" id="emSub" oninput="pv()" value="<?php echo lt_h($t['emphasizeSubtitle'] ?? ''); ?>">
+          <label>강조 제목</label><input type="text" name="emTitle" id="emTitle" oninput="pv()" value="<?php echo lt_h($t['emphasizeTitle'] ?? ''); ?>">
+        </div>
+        <label>본문 <span class="hint">· 바뀌는 곳은 #{이름}처럼 써요 (최대 1,000자)</span></label>
+        <textarea name="content" id="tc" rows="12" required oninput="pv()" maxlength="1000"><?php echo lt_h($t['content'] ?? "📩 새 상담 문의가 도착했어요\n\n폼: #{폼이름}\n고객명: #{고객명}\n연락처: #{연락처}\n접수일시: #{접수일시}\n\n#{문의내용}"); ?></textarea>
+        <p class="lt-muted">변수 이름은 자유롭게 정할 수 있어요. 폼 설정에서 각 변수에 어떤 값을 넣을지 고르게 돼요.</p>
+
+        <h3>버튼 <span class="lt-muted">(최대 5개)</span></h3>
+        <?php foreach ($btns as $b) { ?>
+        <div class="lt-row" style="margin-bottom:8px">
+          <select name="btn_type[]" class="auto" style="width:130px" onchange="pv()">
+            <option value="">없음</option>
+            <?php foreach (['WL' => '웹링크', 'AC' => '채널 추가', 'BK' => '봇키워드', 'MD' => '메시지전달', 'DS' => '배송조회'] as $k => $v)
+              echo '<option value="'.$k.'" '.(($b['buttonType'] ?? '') === $k ? 'selected' : '').'>'.$v.'</option>'; ?></select>
+          <input type="text" name="btn_name[]" placeholder="버튼 이름" value="<?php echo lt_h($b['buttonName'] ?? ''); ?>" oninput="pv()">
+          <input type="text" name="btn_mo[]" placeholder="모바일 링크 (웹링크만)" value="<?php echo lt_h($b['linkMo'] ?? ''); ?>">
+          <input type="text" name="btn_pc[]" placeholder="PC 링크 (선택)" value="<?php echo lt_h($b['linkPc'] ?? ''); ?>">
+        </div>
+        <?php } ?>
+        <label class="lt-switch" style="font-weight:400"><input type="checkbox" name="inspect" value="1" checked> 저장하면서 바로 검수 신청하기</label>
+        <div class="lt-actions"><button class="lt-btn">저장</button><a class="lt-btn gray" href="?tab=tpl">목록으로</a></div>
+      </div>
+      <div>
+        <div class="lt-card"><h2>미리보기</h2>
+          <div class="lt-kakao"><div class="bub"><div class="bub-h">알림톡 도착</div>
+            <div class="bub-b" id="pvEm" style="padding-bottom:0"></div><div class="bub-b" id="pvC"></div><div id="pvB"></div></div></div></div>
+        <div class="lt-card"><h2>검수 잘 받는 팁</h2>
+          <ul class="lt-qa">
+            <li>• 알림톡은 <b>정보성 메시지</b>만 가능해요. 할인·이벤트 같은 광고 문구는 반려돼요.</li>
+            <li>• 문의를 남긴 고객 정보를 <b>담당자에게 알리는 용도</b>라고 분명히 써 주세요.</li>
+            <li>• 변수만 있는 줄보다 "고객명: #{고객명}"처럼 설명을 붙이면 잘 통과돼요.</li>
+            <li>• 반려되면 사유를 확인해 고친 뒤 다시 검수 신청하면 돼요.</li>
+          </ul></div>
+      </div>
+    </div>
+  </form>
+  <script>
+  function e(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function pv(){
+    var em = document.getElementById('emph').value==='TEXT';
+    document.getElementById('pvEm').innerHTML = em ? '<div style="color:#888;font-size:12.5px">'+e(document.getElementById('emSub').value)+'</div><div style="font-weight:800;font-size:17px">'+e(document.getElementById('emTitle').value)+'</div>' : '';
+    document.getElementById('pvEm').style.display = em ? '' : 'none';
+    document.getElementById('pvC').textContent = document.getElementById('tc').value;
+    var h=''; document.querySelectorAll('[name="btn_type[]"]').forEach(function(s,i){ var n=document.querySelectorAll('[name="btn_name[]"]')[i].value; if(s.value&&n) h+='<div class="bub-btn">'+e(n)+'</div>'; });
+    document.getElementById('pvB').innerHTML = h;
+  }
+  pv();
+  </script>
+<?php } else {
+        $list = sol_templates($lm); ?>
+  <div class="lt-card">
+    <div class="lt-row" style="justify-content:space-between"><h2 style="margin:0">내 템플릿</h2><a class="lt-btn sm auto" href="?tab=tpl&mode=new">+ 새 템플릿</a></div>
+    <div class="lt-scroll"><table class="lt-table" style="margin-top:10px"><tr><th>이름</th><th>내용</th><th>상태</th><th></th></tr>
+    <?php foreach ($list as $t) {
+        $s = $t['status'] ?? '';
+        $col = ['APPROVED' => 'green', 'REJECTED' => 'red', 'INSPECTING' => 'blue'][$s] ?? 'gray';
+        $last = ''; foreach (($t['comments'] ?? []) as $c) if (!empty($c['isAdmin']) && !empty($c['content'])) $last = $c['content']; ?>
+      <tr><td><b><?php echo lt_h($t['name']); ?></b><div class="lt-muted">변수: <?php echo lt_h(implode(', ', sol_template_all_vars($t)) ?: '없음'); ?></div></td>
+        <td><div class="lt-pre" style="max-height:130px;overflow:auto;max-width:420px"><?php echo lt_h($t['content'] ?? ''); ?></div></td>
+        <td><span class="lt-badge <?php echo $col; ?>"><?php echo lt_h(sol_status_label($s)); ?></span>
+          <?php if ($s === 'REJECTED' && $last) echo '<div class="lt-muted" style="color:var(--err);max-width:220px">반려 사유: '.lt_h($last).'</div>'; ?></td>
+        <td style="white-space:nowrap">
+          <?php if (in_array($s, ['PENDING', 'REJECTED'], true)) { ?>
+            <a class="lt-btn xs line" href="?tab=tpl&mode=edit&id=<?php echo urlencode($t['templateId']); ?>">수정</a>
+            <form method="post" style="display:inline"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_inspect"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs">검수 신청</button></form>
+          <?php } elseif ($s === 'INSPECTING') { ?>
+            <form method="post" style="display:inline"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_cancel"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs gray">검수 취소</button></form>
+          <?php } ?>
+          <form method="post" style="display:inline" data-confirm-submit="템플릿을 지울까요? 이 템플릿을 쓰는 폼은 발송이 멈춰요."><?php echo lt_token_field(); ?><input type="hidden" name="act" value="tpl_del"><input type="hidden" name="templateId" value="<?php echo lt_h($t['templateId']); ?>"><button class="lt-btn xs red">삭제</button></form>
+        </td></tr>
+    <?php } if (!$list) echo '<tr><td colspan="4" class="lt-muted">아직 템플릿이 없어요. [+ 새 템플릿]으로 만들어 보세요.</td></tr>'; ?>
+    </table></div>
+  </div>
+<?php }
+} elseif ($tab === 'log') {
+    $r = sql_query("select g.*, l.name lname from lt_send_log g left join lt_lead l on l.id=g.lead_id where g.mb_id='{$mb}' order by g.id desc limit 200"); ?>
+  <div class="lt-card"><h2>최근 발송 내역 <span class="lt-muted">(200건)</span></h2>
+    <p class="lt-muted">여기서 '접수'는 발송 서비스가 알림톡을 받았다는 뜻이에요. 최종 도착 결과는 사용 중인 발송 서비스의 메시지 기록에서 볼 수 있어요.</p>
+    <div class="lt-scroll"><table class="lt-table"><tr><th>시간</th><th>고객</th><th>받는 사람</th><th>결과</th></tr>
+    <?php $n = 0; while ($g = sql_fetch_array($r)) { $n++; ?>
+      <tr><td><?php echo substr($g['created_at'], 5, 11); ?></td><td><?php echo lt_h($g['lname']); ?></td>
+        <td><?php echo lt_h($g['who']); ?> <span class="lt-muted"><?php echo lt_phone_fmt($g['to_phone']); ?></span></td>
+        <td><?php echo $g['ok'] ? '<span class="lt-badge green">접수</span>' : '<span class="lt-badge red">실패</span> <span class="lt-muted">'.lt_h($g['message']).'</span>'; ?></td></tr>
+    <?php } if (!$n) echo '<tr><td colspan="4" class="lt-muted">발송 내역이 없어요.</td></tr>'; ?>
+    </table></div></div>
+<?php } ?>
+</div>
+<?php lt_tail();

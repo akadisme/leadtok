@@ -1,0 +1,292 @@
+<?php
+if (!defined('_GNUBOARD_')) exit;
+
+/* 리드 저장 · 알림톡 발송 핵심 로직 */
+
+// 이름/전화로 쓰는 항목 찾기용
+function lt_is_name_field($key, $label, $type = '')
+{
+    $t = strtoupper((string)$type);
+    if (in_array($t, ['FULL_NAME', 'FIRST_NAME'], true)) return true;
+    $s = mb_strtolower(trim($key.' '.$label));
+    return (bool)preg_match('/(^|\s)(full_name|first_name|이름|성명|고객명|성함|name)(\s|$)/u', $s);
+}
+function lt_is_phone_field($key, $label, $type = '')
+{
+    $t = strtoupper((string)$type);
+    if (in_array($t, ['PHONE', 'WORK_PHONE_NUMBER'], true)) return true;
+    $s = mb_strtolower(trim($key.' '.$label));
+    return (bool)preg_match('/(phone_number|phone|전화번호|연락처|휴대폰|핸드폰|휴대전화)/u', $s);
+}
+// 당근 시트에서 문의내용에 넣지 않을 열
+function lt_skip_field($label)
+{
+    $s = mb_strtolower(trim((string)$label));
+    return in_array($s, ['응답 일시', '캠페인 id', '광고그룹 id', '소재 id', 'id', 'created_time', 'ad_id', 'adset_id', 'campaign_id',
+                         'form_id', 'is_organic', 'platform', 'lead_status'], true);
+}
+
+// 답변 목록에서 이름·전화 뽑기
+function lt_pick_name_phone($answers)
+{
+    $name = ''; $phone = '';
+    foreach ($answers as $a) {
+        if (!$name && lt_is_name_field($a['key'], $a['label'], $a['type'] ?? '')) $name = $a['value'];
+        if (!$phone && lt_is_phone_field($a['key'], $a['label'], $a['type'] ?? '')) $phone = lt_phone($a['value']);
+    }
+    if (!$name) { // 성 + 이름이 따로 있는 경우
+        $first = ''; $last = '';
+        foreach ($answers as $a) {
+            if (strtolower($a['key']) === 'last_name') $last = $a['value'];
+            if (strtolower($a['key']) === 'first_name') $first = $a['value'];
+        }
+        $name = trim($last.$first);
+    }
+    return [$name, $phone];
+}
+
+// 리드 저장 (중복이면 false)
+function lt_lead_save($src, $ext_id, $answers, $lead_time = null, $mark_status = 'none')
+{
+    $ext_id = (string)$ext_id;
+    $dup = sql_fetch("select id from lt_lead where source_id = '".(int)$src['id']."' and ext_id = '".lt_esc($ext_id)."'");
+    if ($dup) return false;
+    list($name, $phone) = lt_pick_name_phone($answers);
+    $lead_time = $lead_time ?: lt_now();
+    sql_query("insert into lt_lead set
+        mb_id = '".lt_esc($src['mb_id'])."',
+        source_id = '".(int)$src['id']."',
+        ext_id = '".lt_esc($ext_id)."',
+        name = '".lt_esc(mb_substr($name, 0, 100))."',
+        phone = '".lt_esc($phone)."',
+        answers = '".lt_esc(json_encode($answers, JSON_UNESCAPED_UNICODE))."',
+        lead_time = '".lt_esc($lead_time)."',
+        received_at = '".lt_now()."',
+        send_status = '".lt_esc($mark_status)."'", false);
+    $id = (int)sql_insert_id();
+    return $id ?: false;
+}
+
+// 템플릿 변수 값 만들기
+function lt_var_options($src)
+{
+    $opts = [
+        'name' => '고객명', 'phone' => '고객 전화번호', 'time' => '접수일시',
+        'form' => '폼 이름', 'all' => '질문·답변 전체', 'assignee' => '배정된 담당자 이름',
+    ];
+    foreach ((array)json_decode($src['questions'] ?? '[]', true) as $q) {
+        $opts['q:'.$q['key']] = '답변: '.$q['label'];
+    }
+    return $opts;
+}
+function lt_guess_var($var, $src)
+{
+    $v = mb_strtolower($var);
+    if (preg_match('/(고객명|이름|성명|성함|name)/u', $v)) return 'name';
+    if (preg_match('/(연락처|전화|휴대폰|핸드폰|phone)/u', $v)) return 'phone';
+    if (preg_match('/(일시|시간|날짜|접수)/u', $v)) return 'time';
+    if (preg_match('/(담당)/u', $v)) return 'assignee';
+    if (preg_match('/(문의|내용|답변|질문|요청)/u', $v)) return 'all';
+    foreach ((array)json_decode($src['questions'] ?? '[]', true) as $q) {
+        if (mb_strpos(mb_strtolower($q['label']), $v) !== false) return 'q:'.$q['key'];
+    }
+    return 'form';
+}
+
+function lt_build_vars($src, $lead, $assignee = '')
+{
+    $map = (array)json_decode($src['var_map'] ?? '{}', true);
+    $answers = (array)json_decode($lead['answers'] ?? '[]', true);
+    $vars = [];
+
+    $all = [];
+    foreach ($answers as $a) {
+        if (lt_is_name_field($a['key'], $a['label'], $a['type'] ?? '') || lt_is_phone_field($a['key'], $a['label'], $a['type'] ?? '')) continue;
+        if (lt_skip_field($a['label']) || trim((string)$a['value']) === '') continue;
+        $all[] = '✅ '.$a['label'].': '.$a['value'];
+    }
+    $all_txt = $all ? implode("\n", $all) : '-';
+    if (mb_strlen($all_txt) > 700) $all_txt = mb_substr($all_txt, 0, 700).'…';
+
+    foreach ($map as $var => $m) {
+        $type = $m['type'] ?? 'form';
+        $val = '';
+        if ($type === 'name') $val = $lead['name'];
+        elseif ($type === 'phone') $val = lt_phone_fmt($lead['phone']);
+        elseif ($type === 'time') $val = date('Y-m-d H:i', strtotime($lead['lead_time'] ?: $lead['received_at']));
+        elseif ($type === 'form') $val = $src['name'];
+        elseif ($type === 'all') $val = $all_txt;
+        elseif ($type === 'assignee') $val = $assignee;
+        elseif ($type === 'fixed') $val = $m['value'] ?? '';
+        elseif (strpos($type, 'q:') === 0) {
+            $k = substr($type, 2);
+            foreach ($answers as $a) if ($a['key'] === $k) { $val = $a['value']; break; }
+        }
+        $val = trim((string)$val);
+        $vars['#{'.$var.'}'] = $val === '' ? '-' : $val;
+    }
+    return $vars;
+}
+
+// 담당자 순번 뽑기 (동시에 여러 건 들어와도 겹치지 않게 DB 잠금)
+function lt_pick_staff($src, $rr)
+{
+    $staff = (array)json_decode($src['staff'] ?? '[]', true);
+    $staff = array_values(array_filter($staff, function ($s) { return !empty($s['phone']); }));
+    if (!$staff) return null;
+    if (!$rr) return $staff[0];
+
+    $lock = 'lt_rr_'.(int)$src['id'];
+    sql_fetch("select GET_LOCK('{$lock}', 10) as l");
+    $row = sql_fetch("select rr_last from lt_source where id = '".(int)$src['id']."'");
+    $next = ((int)$row['rr_last'] + 1) % count($staff);
+    sql_query("update lt_source set rr_last = '{$next}' where id = '".(int)$src['id']."'");
+    sql_fetch("select RELEASE_LOCK('{$lock}') as l");
+    return $staff[$next];
+}
+
+// 리드 1건 알림톡 처리
+function lt_process_lead($lead_id, $force = false)
+{
+    $lead = sql_fetch("select * from lt_lead where id = '".(int)$lead_id."'");
+    if (!$lead) return ['ok' => false, 'msg' => '리드 없음'];
+    if (!$force && $lead['send_status'] !== 'none') return ['ok' => true, 'msg' => '이미 처리됨'];
+    $src = sql_fetch("select * from lt_source where id = '".(int)$lead['source_id']."'");
+    $lm = lt_member($lead['mb_id'], false);
+
+    $set = function ($status, $msg, $assigned = '') use ($lead) {
+        sql_query("update lt_lead set send_status = '".lt_esc($status)."', send_msg = '".lt_esc(mb_substr($msg, 0, 500))."',
+                   assigned = '".lt_esc($assigned)."', sent_at = '".lt_now()."' where id = '".(int)$lead['id']."'");
+        return ['ok' => in_array($status, ['sent', 'partial'], true), 'msg' => $msg, 'status' => $status];
+    };
+
+    if (!$src || !$src['active']) return $set('off', '알림톡 꺼짐');
+    $plan = lt_member_plan($lm);
+    if (!$plan) return $set('expired', '이용 기간이 끝나 알림톡을 보내지 않았어요');
+    if ($plan['leads'] > 0 && lt_month_lead_count($lead['mb_id']) >= $plan['leads']) {
+        return $set('limit', '이번 달 리드 한도('.$plan['leads'].'건)를 넘었어요');
+    }
+    if (!$src['template_id'] || !$src['pf_id']) return $set('off', '템플릿이 연결되지 않았어요');
+
+    // 받는 사람: 관리자(항상) + 담당자(순번)
+    $targets = [];
+    foreach ((array)json_decode($src['admins'] ?? '[]', true) as $a) if (!empty($a['phone'])) $targets[$a['phone']] = '관리자'.($a['name'] ? ' '.$a['name'] : '');
+    $staff = lt_pick_staff($src, $plan['rr']);
+    $assignee = '';
+    if ($staff) {
+        $assignee = $staff['name'] ?: lt_phone_fmt($staff['phone']);
+        if (!isset($targets[$staff['phone']])) $targets[$staff['phone']] = '담당자 '.$assignee;
+    }
+    if (!$targets) return $set('fail', '받을 번호가 없어요 (관리자·담당자 번호를 넣어 주세요)');
+
+    $vars = lt_build_vars($src, $lead, $assignee);
+    $ok = 0; $fails = [];
+    foreach ($targets as $phone => $who) {
+        $r = sol_send_alimtalk($lm, $phone, $src['pf_id'], $src['template_id'], $vars);
+        sql_query("insert into lt_send_log set mb_id = '".lt_esc($lead['mb_id'])."', lead_id = '".(int)$lead['id']."',
+                   to_phone = '".lt_esc($phone)."', who = '".lt_esc($who)."', ok = '".($r['ok'] ? 1 : 0)."',
+                   message = '".lt_esc(mb_substr($r['msg'], 0, 300))."', created_at = '".lt_now()."'");
+        if ($r['ok']) $ok++; else $fails[] = $who.': '.$r['msg'];
+    }
+    $status = $fails ? ($ok ? 'partial' : 'fail') : 'sent';
+    return $set($status, implode(' / ', $fails), $assignee);
+}
+
+// 메타 웹훅으로 들어온 리드 처리
+function lt_handle_meta_lead($page_id, $form_id, $leadgen_id)
+{
+    $pages = sql_query("select * from lt_fb_page where page_id = '".lt_esc($page_id)."' and active = 1");
+    $done = 0;
+    while ($pg = sql_fetch_array($pages)) {
+        $token = lt_dec($pg['page_token']);
+        $src = sql_fetch("select * from lt_source where mb_id = '".lt_esc($pg['mb_id'])."' and type = 'meta' and form_id = '".lt_esc($form_id)."'");
+        if (!$src) { // 새로 만든 폼이면 자동 등록
+            $f = meta_form($form_id, $token);
+            $name = $f['ok'] ? ($f['json']['name'] ?? $form_id) : $form_id;
+            $qs = $f['ok'] ? meta_questions_normalize($f['json']['questions'] ?? []) : [];
+            $sid = lt_source_add_meta($pg['mb_id'], $page_id, $pg['page_name'], $form_id, $name, $qs);
+            $src = sql_fetch("select * from lt_source where id = '{$sid}'");
+        }
+        $r = meta_lead($leadgen_id, $token);
+        if (!$r['ok']) {
+            sql_query("insert into lt_error set mb_id = '".lt_esc($pg['mb_id'])."', kind = 'meta_lead', message = '".lt_esc($leadgen_id.' : '.$r['msg'])."', created_at = '".lt_now()."'");
+            continue;
+        }
+        $qs = (array)json_decode($src['questions'], true);
+        $answers = meta_answers($r['json']['field_data'] ?? [], $qs);
+        $t = !empty($r['json']['created_time']) ? date('Y-m-d H:i:s', strtotime($r['json']['created_time'])) : null;
+        $lead_id = lt_lead_save($src, $leadgen_id, $answers, $t);
+        if ($lead_id) { lt_process_lead($lead_id); $done++; }
+    }
+    return $done;
+}
+
+function lt_source_add_meta($mb_id, $page_id, $page_name, $form_id, $name, $questions)
+{
+    $exist = sql_fetch("select id from lt_source where mb_id = '".lt_esc($mb_id)."' and type = 'meta' and form_id = '".lt_esc($form_id)."'");
+    $qjson = lt_esc(json_encode($questions, JSON_UNESCAPED_UNICODE));
+    if ($exist) {
+        sql_query("update lt_source set name = '".lt_esc($name)."', page_id = '".lt_esc($page_id)."', page_name = '".lt_esc($page_name)."',
+                   questions = '{$qjson}' where id = '".(int)$exist['id']."'");
+        return (int)$exist['id'];
+    }
+    sql_query("insert into lt_source set mb_id = '".lt_esc($mb_id)."', type = 'meta', page_id = '".lt_esc($page_id)."',
+               page_name = '".lt_esc($page_name)."', form_id = '".lt_esc($form_id)."', name = '".lt_esc($name)."',
+               questions = '{$qjson}', active = 0, var_map = '{}', admins = '[]', staff = '[]', created_at = '".lt_now()."'");
+    return (int)sql_insert_id();
+}
+
+// 당근 시트 한 개 확인
+function lt_check_daangn_source($src, $send = true)
+{
+    $v = gs_values($src['sheet_id'], $src['sheet_tab']);
+    if (!$v['ok']) {
+        sql_query("update lt_source set last_error = '".lt_esc($v['msg'])."' where id = '".(int)$src['id']."'");
+        return ['ok' => false, 'msg' => $v['msg'], 'new' => 0];
+    }
+    $rows = $v['rows'];
+    if (count($rows) < 1) return ['ok' => true, 'new' => 0];
+    $head = array_map('trim', $rows[0]);
+
+    // 질문 목록(제목줄) 갱신
+    $qs = [];
+    foreach ($head as $i => $h) if ($h !== '') $qs[] = ['key' => 'c'.$i, 'label' => $h, 'type' => '', 'options' => []];
+    $qjson = json_encode($qs, JSON_UNESCAPED_UNICODE);
+    if ($qjson !== $src['questions']) {
+        sql_query("update lt_source set questions = '".lt_esc($qjson)."' where id = '".(int)$src['id']."'");
+        $src['questions'] = $qjson;
+    }
+
+    $total = count($rows) - 1;
+    $start = (int)$src['last_row'];
+    if ($total < $start) $start = 0; // 행이 지워졌으면 처음부터 다시 (중복은 자동으로 걸러짐)
+    $new = 0;
+    for ($i = $start + 1; $i <= $total; $i++) {
+        $row = $rows[$i];
+        if (!array_filter($row, function ($c) { return trim((string)$c) !== ''; })) continue;
+        $answers = [];
+        $lead_time = null;
+        foreach ($head as $c => $h) {
+            if ($h === '') continue;
+            $val = trim((string)($row[$c] ?? ''));
+            $answers[] = ['key' => 'c'.$c, 'label' => $h, 'value' => $val, 'type' => ''];
+            if (!$lead_time && $val && preg_match('/(응답 일시|접수|일시|created_time)/u', $h)) {
+                $ts = strtotime(str_replace(['. ', '.'], ['-', '-'], $val));
+                if ($ts) $lead_time = date('Y-m-d H:i:s', $ts);
+            }
+        }
+        $ext = md5(json_encode($row, JSON_UNESCAPED_UNICODE));
+        $lead_id = lt_lead_save($src, $ext, $answers, $lead_time, $send ? 'none' : 'import');
+        if ($lead_id) { $new++; if ($send) lt_process_lead($lead_id); }
+    }
+    sql_query("update lt_source set last_row = '{$total}', last_checked = '".lt_now()."', last_error = '' where id = '".(int)$src['id']."'");
+    return ['ok' => true, 'new' => $new];
+}
+
+function lt_status_label($s)
+{
+    return [
+        'none' => ['대기', 'gray'], 'sent' => ['발송', 'green'], 'partial' => ['일부 실패', 'orange'], 'fail' => ['실패', 'red'],
+        'off' => ['알림톡 꺼짐', 'gray'], 'limit' => ['한도 초과', 'orange'], 'expired' => ['기간 만료', 'orange'], 'import' => ['가져옴', 'gray'],
+    ][$s] ?? [$s, 'gray'];
+}

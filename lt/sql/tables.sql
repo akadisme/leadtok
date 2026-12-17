@@ -1,0 +1,117 @@
+CREATE TABLE IF NOT EXISTS `lt_setting` (
+  `k` varchar(64) NOT NULL,
+  `v` mediumtext,
+  PRIMARY KEY (`k`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_member` (
+  `mb_id` varchar(20) NOT NULL,
+  `plan` varchar(10) NOT NULL DEFAULT 'trial',
+  `expire_date` date DEFAULT NULL,
+  `solapi_key` varchar(100) NOT NULL DEFAULT '',
+  `solapi_secret` text,
+  `sender_from` varchar(20) NOT NULL DEFAULT '',
+  `auto_renew` tinyint NOT NULL DEFAULT 1,
+  `memo` varchar(255) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`mb_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_fb_page` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `mb_id` varchar(20) NOT NULL,
+  `page_id` varchar(40) NOT NULL,
+  `page_name` varchar(255) NOT NULL DEFAULT '',
+  `page_token` text,
+  `active` tinyint NOT NULL DEFAULT 1,
+  `subscribed` tinyint NOT NULL DEFAULT 0,
+  `last_error` varchar(500) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `mb_page` (`mb_id`, `page_id`),
+  KEY `page_id` (`page_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_source` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `mb_id` varchar(20) NOT NULL,
+  `type` varchar(10) NOT NULL,
+  `name` varchar(255) NOT NULL DEFAULT '',
+  `page_id` varchar(40) NOT NULL DEFAULT '',
+  `page_name` varchar(255) NOT NULL DEFAULT '',
+  `form_id` varchar(40) NOT NULL DEFAULT '',
+  `sheet_id` varchar(100) NOT NULL DEFAULT '',
+  `sheet_tab` varchar(255) NOT NULL DEFAULT '',
+  `questions` mediumtext,
+  `active` tinyint NOT NULL DEFAULT 0,
+  `pf_id` varchar(100) NOT NULL DEFAULT '',
+  `template_id` varchar(100) NOT NULL DEFAULT '',
+  `template_name` varchar(255) NOT NULL DEFAULT '',
+  `var_map` text,
+  `admins` text,
+  `staff` text,
+  `rr_last` int NOT NULL DEFAULT -1,
+  `last_row` int NOT NULL DEFAULT 0,
+  `last_checked` datetime DEFAULT NULL,
+  `last_error` varchar(500) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mb_id` (`mb_id`),
+  KEY `form_id` (`form_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_lead` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `mb_id` varchar(20) NOT NULL,
+  `source_id` int NOT NULL,
+  `ext_id` varchar(100) NOT NULL,
+  `name` varchar(100) NOT NULL DEFAULT '',
+  `phone` varchar(20) NOT NULL DEFAULT '',
+  `answers` mediumtext,
+  `lead_time` datetime DEFAULT NULL,
+  `received_at` datetime NOT NULL,
+  `send_status` varchar(10) NOT NULL DEFAULT 'none',
+  `send_msg` varchar(500) NOT NULL DEFAULT '',
+  `assigned` varchar(100) NOT NULL DEFAULT '',
+  `sent_at` datetime DEFAULT NULL,
+  `memo` varchar(500) NOT NULL DEFAULT '',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `src_ext` (`source_id`, `ext_id`),
+  KEY `mb_time` (`mb_id`, `received_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_send_log` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `mb_id` varchar(20) NOT NULL,
+  `lead_id` int NOT NULL DEFAULT 0,
+  `to_phone` varchar(20) NOT NULL DEFAULT '',
+  `who` varchar(100) NOT NULL DEFAULT '',
+  `ok` tinyint NOT NULL DEFAULT 0,
+  `message` varchar(300) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mb_id` (`mb_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_order` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `mb_id` varchar(20) NOT NULL,
+  `plan` varchar(10) NOT NULL,
+  `months` int NOT NULL DEFAULT 1,
+  `amount` int NOT NULL DEFAULT 0,
+  `depositor` varchar(50) NOT NULL DEFAULT '',
+  `status` varchar(10) NOT NULL DEFAULT 'pending',
+  `created_at` datetime NOT NULL,
+  `done_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  KEY `status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_error` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `mb_id` varchar(20) NOT NULL DEFAULT '',
+  `kind` varchar(30) NOT NULL DEFAULT '',
+  `message` varchar(1000) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
