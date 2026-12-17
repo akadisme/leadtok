@@ -8,7 +8,7 @@ function lt_head_tags()
         .'<link rel="icon" type="image/png" sizes="192x192" href="'.LT_URL.'/assets/icon/icon192.png">'
         .'<link rel="apple-touch-icon" href="'.LT_URL.'/assets/icon/apple-touch-icon.png">'
         .'<meta property="og:image" content="'.LT_URL.'/assets/icon/icon512.png">'
-        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=10">';
+        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=12">';
 }
 
 function lt_head($title = '', $active = '')
@@ -20,7 +20,7 @@ function lt_head($title = '', $active = '')
 <title><?php echo lt_h(($title ? $title.' · ' : '').$site); ?></title>
 <meta name="description" content="메타·당근 리드폼으로 들어온 소중한 고객 문의를 카카오 알림톡으로 바로 받아보는 리드톡">
 <?php echo lt_head_tags(); ?>
-<script src="<?php echo LT_URL; ?>/assets/lt.js?v=4"></script>
+<script src="<?php echo LT_URL; ?>/assets/lt.js?v=6"></script>
 </head><body>
 <?php
     lt_top_nav($active);

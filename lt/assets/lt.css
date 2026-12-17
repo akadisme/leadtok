@@ -217,3 +217,42 @@ a:hover{text-decoration:underline}
 .kk-extra{white-space:pre-wrap;word-break:break-all;color:#8a8a8a;font-size:13px;line-height:1.5;margin-top:10px}
 .lt-pill{display:inline-block;border:1px solid var(--pri);color:var(--pri-d);border-radius:20px;padding:3px 12px;margin-left:6px;font-weight:600;font-size:13.5px;background:#fff}
 .lt-pill:hover{background:var(--pri-l);text-decoration:none}
+/* ===== 휴대폰 화면 ===== */
+.lt-grid>*,.tl-wrap>*{min-width:0}
+@media(max-width:960px){.tl-wrap{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){
+ .lt-wrap{padding:0 14px}
+ .lt-main{padding:16px 0 70px}
+ .lt-h1{font-size:21px}
+ .lt-card{padding:16px 14px}
+ .lt-grid.c3{grid-template-columns:1fr}
+ .lp-price{padding:20px 16px}
+ .lp-price .won{font-size:26px;white-space:nowrap}
+ .won{white-space:nowrap}
+ /* 검색·필터 줄: 두 칸씩 */
+ .lt-row>*{flex:1 1 calc(50% - 10px);min-width:0}
+ .lt-row>input[type=text]{flex-basis:100%}
+ .lt-row>.auto{flex:1 1 auto}
+ .lt-tabs a{padding:9px 10px;font-size:14px}
+ /* 표 → 한 건씩 카드 (lt.js 가 칸 이름을 붙여 줌) */
+ .lt-scroll{overflow:visible}
+ table.lt-cards,table.lt-cards tbody,table.lt-cards tr,table.lt-cards td{display:block;width:auto!important}
+ table.lt-cards tr.lt-hrow{display:none}
+ table.lt-cards tr{border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin:0 0 10px;background:#fff}
+ table.lt-cards tr:hover td{background:none}
+ table.lt-cards td{border:0;padding:7px 0;display:grid;grid-template-columns:78px minmax(0,1fr);gap:10px;align-items:start;word-break:break-word}
+ table.lt-cards td+td{border-top:1px dashed #edf0f3}
+ table.lt-cards td::before{content:attr(data-label);color:var(--sub);font-size:12.5px;font-weight:600;padding-top:2px}
+ table.lt-cards td.lt-nolabel{grid-template-columns:1fr}
+ table.lt-cards td.lt-nolabel::before{display:none}
+ table.lt-cards td>*{min-width:0}
+ .lt-card>.lt-scroll>table.lt-cards,.lt-card>table.lt-cards{margin:0}
+ table.lt-cards td>.lt-cv{min-width:0}
+ /* 알림톡 템플릿 목록·미리보기 */
+ .tl-item{padding:12px;gap:8px}
+ .tl-item.on{padding:11px}
+ .tl-ch{display:none}
+ .kk-line{min-width:0}
+ .kk-bub{min-width:0;flex:1}
+ .kk-time{font-size:10px}
+}

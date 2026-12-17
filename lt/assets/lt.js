@@ -33,3 +33,34 @@
     });
   });
 })();
+
+/* 휴대폰: 표를 한 건씩 카드로 보이게 (맨 위 제목 줄의 칸 이름을 각 칸에 붙여 둠) */
+(function () {
+  function prep(tb) {
+    if (tb.classList.contains('lt-nocard') || tb.dataset.cards) return;
+    var rows = tb.rows, labels = null;
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      if (r.querySelector('th') && !r.querySelector('td')) {   // 제목 줄
+        labels = []; r.classList.add('lt-hrow');
+        Array.prototype.forEach.call(r.cells, function (c) { var n = c.colSpan || 1; for (var k = 0; k < n; k++) labels.push(c.textContent.trim()); });
+        continue;
+      }
+      if (!labels) continue;
+      var idx = 0;
+      Array.prototype.forEach.call(r.cells, function (c) {
+        var lb = labels[idx] || ''; idx += c.colSpan || 1;
+        if (c.tagName !== 'TD') return;
+        if (lb && (c.colSpan || 1) < labels.length) c.setAttribute('data-label', lb); else c.classList.add('lt-nolabel');
+        // 칸 안 내용을 한 덩어리로 묶어 카드에서 이름 옆에 가지런히 놓이게
+        var w = document.createElement('div'); w.className = 'lt-cv';
+        while (c.firstChild) w.appendChild(c.firstChild);
+        c.appendChild(w);
+      });
+    }
+    if (labels) { tb.classList.add('lt-cards'); tb.dataset.cards = '1'; }
+  }
+  function run() { document.querySelectorAll('table.lt-table').forEach(prep); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  window.ltCards = run;
+})();
