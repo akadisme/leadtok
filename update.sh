@@ -3,8 +3,11 @@
 #  리드톡 업데이트  —  코디야 서버에서:  sudo leadtok-update
 #  GitHub(akadisme/leadtok) 최신 파일을 받아 /var/www/leadtok/lt 에 덮어쓰고
 #  권한 맞추기 + 테이블 점검까지 자동으로 해요. (config.php·DB·설정은 그대로)
+#  자동 모드(--auto): 5분마다 새 버전이 있는지 보고, 있을 때만 업데이트
 # =====================================================================
 set -e
+AUTO=0; [ "$1" = "--auto" ] && AUTO=1
+VER_FILE="/var/lib/leadtok/version"
 REPO="akadisme/leadtok"
 WEBROOT="/var/www/leadtok"
 SETUP_DIR="/home/ubuntu/leadtok_setup"
@@ -12,6 +15,14 @@ SETUP_DIR="/home/ubuntu/leadtok_setup"
 if [ "$(id -u)" -ne 0 ]; then echo "sudo 를 붙여서 실행해 주세요: sudo leadtok-update"; exit 1; fi
 if [ ! -f "$WEBROOT/data/dbconfig.php" ]; then
   echo "리드톡이 아직 설치되지 않았어요. 먼저 설치를 끝내 주세요: sudo bash $SETUP_DIR/install.sh"; exit 1
+fi
+
+if [ $AUTO -eq 1 ]; then
+  NEW=$(curl -fsSL "https://api.github.com/repos/${REPO}/contents/VERSION?ref=main" -H "Accept: application/vnd.github.raw" 2>/dev/null | tr -d '[:space:]')
+  OLD=$(cat "$VER_FILE" 2>/dev/null | tr -d '[:space:]')
+  [ -z "$NEW" ] && exit 0
+  [ "$NEW" = "$OLD" ] && exit 0
+  echo "$(date '+%F %T') 새 버전 $NEW 발견 (지금 $OLD)"
 fi
 
 echo "▶ GitHub에서 최신 파일 받는 중..."
@@ -39,7 +50,15 @@ sudo -u www-data php "$WEBROOT/lt/install_tables.php"
 
 # 업데이트 명령 자체도 최신으로
 install -m 755 "$SRC/update.sh" /usr/local/bin/leadtok-update
-VER=$(cat "$SRC/VERSION" 2>/dev/null || echo "-")
+VER=$(cat "$SRC/VERSION" 2>/dev/null | tr -d '[:space:]')
+mkdir -p /var/lib/leadtok && echo "$VER" > "$VER_FILE"
+
+# 5분마다 새 버전 자동 확인 (처음 한 번 등록되면 그 뒤로는 터미널 없이 자동 업데이트)
+if [ ! -f /etc/cron.d/leadtok-update ]; then
+  echo "*/5 * * * * root /usr/local/bin/leadtok-update --auto >> /var/log/leadtok_update.log 2>&1" > /etc/cron.d/leadtok-update
+  chmod 644 /etc/cron.d/leadtok-update
+  echo "▶ 자동 업데이트 등록 완료 (5분마다 확인)"
+fi
 rm -rf "$TMP"
 echo ""
 echo "================================================"
