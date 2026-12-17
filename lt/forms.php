@@ -40,10 +40,11 @@ lt_head('폼·발송 설정', 'forms');
     <a href="?type=daangn" class="<?php echo $filter === 'daangn' ? 'on' : ''; ?>">당근</a>
   </div>
   <?php if ($hidden_cnt || $show_all) { ?>
-  <p class="lt-muted" style="margin:-6px 0 12px">
-    <?php if ($show_all) { ?>보관됨·임시 저장 양식까지 모두 보고 있어요. <a href="?type=<?php echo lt_h($filter); ?>">사용 중인 양식만 보기</a>
-    <?php } else { ?>메타에서 보관됐거나 임시 저장된 양식 <?php echo $hidden_cnt; ?>개는 숨겨 두었어요. <a href="?type=<?php echo lt_h($filter); ?>&all=1">모두 보기</a><?php } ?>
-  </p>
+  <div class="lt-row" style="gap:10px;margin:-4px 0 14px;flex-wrap:wrap">
+    <a class="lt-btn sm auto <?php echo $show_all ? 'line' : ''; ?>" href="?type=<?php echo lt_h($filter); ?>">사용 중인 양식만 보기</a>
+    <a class="lt-btn sm auto <?php echo $show_all ? '' : 'line'; ?>" href="?type=<?php echo lt_h($filter); ?>&all=1">모두 보기<?php echo $hidden_cnt ? ' ('.$hidden_cnt.'개 더)' : ''; ?></a>
+    <span class="lt-muted auto"><?php echo $show_all ? '보관됨·임시 저장 양식까지 모두 보고 있어요.' : '메타에서 보관됐거나 임시 저장된 양식은 숨겨 두었어요.'; ?></span>
+  </div>
   <?php } ?>
   <div class="lt-card">
     <div class="lt-scroll"><table class="lt-table">
