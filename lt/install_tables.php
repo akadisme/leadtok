@@ -37,6 +37,11 @@ if (!lt_setting('g5_title_v1')) {
 }
 // 채팅 고객센터 표 (코디야와 같은 구조)
 cd_chat_db();
+// 고객센터 자주 묻는 질문은 일단 숨김 (지우지 않음 · 관리자 > 고객센터 채팅 > 자주 묻는 질문에서 다시 켤 수 있어요) — 한 번만
+if (!lt_setting('chat_faq_hide_v1')) {
+    sql_query("update lt_chat_faq set fq_use = 0");
+    lt_setting_set('chat_faq_hide_v1', date('Y-m-d H:i:s'));
+}
 // 로그인·회원가입 화면을 리드톡 디자인으로 (리드톡 테마 · 리드톡 회원 스킨 · 휴대폰 번호 받기) — 처음 한 번만
 if (!lt_setting('g5_look_v1') && is_dir(G5_PATH.'/theme/leadtok') && is_dir(G5_PATH.'/skin/member/leadtok') && is_dir(G5_PATH.'/mobile/skin/member/leadtok')) {
     sql_query("update {$g5['config_table']} set cf_theme = 'leadtok', cf_member_skin = 'leadtok', cf_mobile_member_skin = 'leadtok', cf_use_hp = 1, cf_req_hp = 1");
