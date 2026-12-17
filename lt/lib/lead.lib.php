@@ -133,8 +133,8 @@ function lt_build_vars($src, $lead, $assignee = '')
             $k = substr($type, 2);
             foreach ($answers as $a) if ($a['key'] === $k) { $val = $a['value']; break; }
         }
-        $val = trim((string)$val);
-        $vars['#{'.$var.'}'] = $val === '' ? '-' : $val;
+        $val = ($type === 'all') ? rtrim((string)$val) : trim((string)$val); // 문의내용은 맨 앞 줄바꿈을 살려 둠
+        $vars['#{'.$var.'}'] = trim($val) === '' ? '-' : $val;
     }
     return $vars;
 }
