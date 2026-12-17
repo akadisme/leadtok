@@ -8,7 +8,7 @@ function meta_graph_url($path) { return 'https://graph.facebook.com/'.meta_ver()
 function meta_redirect_uri() { return LT_URL.'/fb_callback.php'; }
 function meta_default_scope()
 {
-    return 'pages_show_list,pages_read_engagement,pages_manage_metadata,pages_manage_ads,leads_retrieval,business_management';
+    return 'pages_show_list,pages_read_engagement,pages_manage_metadata,pages_manage_ads,leads_retrieval,ads_management,ads_read,business_management';
 }
 
 function meta_get($path, $params = [])
