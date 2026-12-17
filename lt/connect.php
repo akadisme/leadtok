@@ -15,6 +15,11 @@ lt_head('메타 연결', 'meta');
       <div class="lt-alert warn">관리자가 아직 메타 앱 설정을 마치지 않았어요. 잠시 후 다시 시도해 주세요.</div>
     <?php } else { ?>
       <a class="lt-btn fb" href="<?php echo LT_URL; ?>/fb_login.php">페이스북으로 연결하기</a>
+      <div class="lt-alert info" style="margin:14px 0 0">
+        💡 페이스북 화면에서 <b>"모든 현재 및 향후 페이지에 옵트 인"</b>을 그대로 두고 <b>[계속]</b>을 누르세요.
+        나중에 새 페이지를 만들어도 다시 연결할 필요가 없어서 편해요.<br>
+        다음 화면에 나오는 권한은 모두 그대로 두고 <b>[저장]</b>을 누르면 리드톡으로 돌아와요.
+      </div>
       <p class="lt-muted" style="margin-top:10px">페이지를 추가하거나 권한을 다시 받을 때도 이 버튼을 누르면 돼요.</p>
     <?php } ?>
   </div>
