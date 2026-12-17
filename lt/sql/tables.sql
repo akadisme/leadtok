@@ -75,6 +75,8 @@ CREATE TABLE IF NOT EXISTS `lt_lead` (
   `send_status` varchar(10) NOT NULL DEFAULT 'none',
   `send_msg` varchar(500) NOT NULL DEFAULT '',
   `assigned` varchar(100) NOT NULL DEFAULT '',
+  `campaign_name` varchar(255) NOT NULL DEFAULT '',
+  `adset_name` varchar(255) NOT NULL DEFAULT '',
   `sent_at` datetime DEFAULT NULL,
   `memo` varchar(500) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),

@@ -38,12 +38,12 @@ if (lt_in('excel')) {
     header('Content-Disposition: attachment; filename="leads_'.date('Ymd_His').'.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['받은시간', '매체', '폼', '고객명', '전화번호', '질문·답변', '배정 담당자', '알림톡', '메모']);
+    fputcsv($out, ['받은시간', '매체', '폼', '캠페인', '광고 세트', '고객명', '전화번호', '질문·답변', '배정 담당자', '알림톡', '메모']);
     $r = sql_query("select l.*, s.name sname, s.type stype from lt_lead l left join lt_source s on s.id=l.source_id where {$where} order by l.id desc limit 20000");
     while ($row = sql_fetch_array($r)) {
         $qa = [];
         foreach ((array)json_decode($row['answers'], true) as $a) $qa[] = $a['label'].': '.$a['value'];
-        fputcsv($out, [$row['received_at'], $row['stype'] === 'meta' ? '메타' : '당근', $row['sname'], $row['name'], lt_phone_fmt($row['phone']),
+        fputcsv($out, [$row['received_at'], $row['stype'] === 'meta' ? '메타' : '당근', $row['sname'], $row['campaign_name'] ?? '', $row['adset_name'] ?? '', $row['name'], lt_phone_fmt($row['phone']),
             implode("\n", $qa), $row['assigned'], lt_status_label($row['send_status'])[0], $row['memo']]);
     }
     fclose($out);
@@ -89,7 +89,8 @@ lt_head('리드 목록', 'leads');
         <td style="white-space:nowrap"><?php echo substr($row['received_at'], 0, 16); ?>
           <?php if ($row['lead_time'] && substr($row['lead_time'], 0, 16) !== substr($row['received_at'], 0, 16)) echo '<div class="lt-muted">접수 '.substr($row['lead_time'], 5, 11).'</div>'; ?></td>
         <td><span class="lt-badge <?php echo $row['stype'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $row['stype'] === 'meta' ? '메타' : '당근'; ?></span>
-          <div><?php echo lt_h($row['sname']); ?></div></td>
+          <div><?php echo lt_h($row['sname']); ?></div>
+          <?php if (!empty($row['campaign_name']) || !empty($row['adset_name'])) echo '<div class="lt-muted">'.lt_h(trim($row['campaign_name'].' · '.$row['adset_name'], ' ·')).'</div>'; ?></td>
         <td style="white-space:nowrap"><b><?php echo lt_h($row['name'] ?: '-'); ?></b>
           <div><a href="tel:<?php echo lt_h($row['phone']); ?>"><?php echo lt_phone_fmt($row['phone']); ?></a></div></td>
         <td><ul class="lt-qa">

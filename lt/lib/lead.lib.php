@@ -46,7 +46,8 @@ function lt_pick_name_phone($answers)
 }
 
 // 리드 저장 (중복이면 false)
-function lt_lead_save($src, $ext_id, $answers, $lead_time = null, $mark_status = 'none')
+// $extra = ['campaign' => 캠페인 이름, 'adset' => 광고 세트 이름] (메타만)
+function lt_lead_save($src, $ext_id, $answers, $lead_time = null, $mark_status = 'none', $extra = [])
 {
     $ext_id = (string)$ext_id;
     $dup = sql_fetch("select id from lt_lead where source_id = '".(int)$src['id']."' and ext_id = '".lt_esc($ext_id)."'");
@@ -62,6 +63,8 @@ function lt_lead_save($src, $ext_id, $answers, $lead_time = null, $mark_status =
         answers = '".lt_esc(json_encode($answers, JSON_UNESCAPED_UNICODE))."',
         lead_time = '".lt_esc($lead_time)."',
         received_at = '".lt_now()."',
+        campaign_name = '".lt_esc(mb_substr((string)($extra['campaign'] ?? ''), 0, 255))."',
+        adset_name = '".lt_esc(mb_substr((string)($extra['adset'] ?? ''), 0, 255))."',
         send_status = '".lt_esc($mark_status)."'", false);
     $id = (int)sql_insert_id();
     return $id ?: false;
@@ -74,6 +77,7 @@ function lt_var_options($src)
         'name' => '고객명', 'phone' => '고객 전화번호', 'time' => '접수일시',
         'form' => '폼 이름', 'all' => '질문·답변 전체', 'assignee' => '배정된 담당자 이름',
     ];
+    if (($src['type'] ?? '') === 'meta') { $opts['campaign'] = '캠페인 이름'; $opts['adset'] = '광고 세트 이름'; }
     foreach ((array)json_decode($src['questions'] ?? '[]', true) as $q) {
         $opts['q:'.$q['key']] = '답변: '.$q['label'];
     }
@@ -86,6 +90,8 @@ function lt_guess_var($var, $src)
     if (preg_match('/(연락처|전화|휴대폰|핸드폰|phone)/u', $v)) return 'phone';
     if (preg_match('/(일시|시간|날짜|접수)/u', $v)) return 'time';
     if (preg_match('/(담당)/u', $v)) return 'assignee';
+    if (($src['type'] ?? '') === 'meta' && preg_match('/(세트|adset)/u', $v)) return 'adset';
+    if (($src['type'] ?? '') === 'meta' && preg_match('/(캠페인|campaign)/u', $v)) return 'campaign';
     if (preg_match('/(문의|내용|답변|질문|요청)/u', $v)) return 'all';
     foreach ((array)json_decode($src['questions'] ?? '[]', true) as $q) {
         if (mb_strpos(mb_strtolower($q['label']), $v) !== false) return 'q:'.$q['key'];
@@ -117,6 +123,8 @@ function lt_build_vars($src, $lead, $assignee = '')
         elseif ($type === 'form') $val = $src['name'];
         elseif ($type === 'all') $val = $all_txt;
         elseif ($type === 'assignee') $val = $assignee;
+        elseif ($type === 'campaign') $val = $lead['campaign_name'] ?? '';
+        elseif ($type === 'adset') $val = $lead['adset_name'] ?? '';
         elseif ($type === 'fixed') $val = $m['value'] ?? '';
         elseif (strpos($type, 'q:') === 0) {
             $k = substr($type, 2);
@@ -215,7 +223,8 @@ function lt_handle_meta_lead($page_id, $form_id, $leadgen_id)
         $qs = (array)json_decode($src['questions'], true);
         $answers = meta_answers($r['json']['field_data'] ?? [], $qs);
         $t = !empty($r['json']['created_time']) ? date('Y-m-d H:i:s', strtotime($r['json']['created_time'])) : null;
-        $lead_id = lt_lead_save($src, $leadgen_id, $answers, $t);
+        $lead_id = lt_lead_save($src, $leadgen_id, $answers, $t, 'none',
+            ['campaign' => $r['json']['campaign_name'] ?? '', 'adset' => $r['json']['adset_name'] ?? '']);
         if ($lead_id) { lt_process_lead($lead_id); $done++; }
     }
     return $done;

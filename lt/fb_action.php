@@ -15,7 +15,8 @@ if ($act === 'import') { // 폼의 지난 리드 가져오기 (알림톡은 안 
     $n = 0;
     foreach ($r['leads'] as $L) {
         $t = !empty($L['created_time']) ? date('Y-m-d H:i:s', strtotime($L['created_time'])) : null;
-        if (lt_lead_save($src, $L['id'], meta_answers($L['field_data'] ?? [], $qs), $t, 'import')) $n++;
+        if (lt_lead_save($src, $L['id'], meta_answers($L['field_data'] ?? [], $qs), $t, 'import',
+            ['campaign' => $L['campaign_name'] ?? '', 'adset' => $L['adset_name'] ?? ''])) $n++;
     }
     lt_go(LT_URL.'/leads.php?sid='.(int)$src['id'], '지난 리드 '.$n.'건을 가져왔어요. (알림톡은 보내지 않았어요)'.(!$r['ok'] ? "\n일부 실패: ".$r['msg'] : ''), $r['ok'] ? 'ok' : 'err');
 }

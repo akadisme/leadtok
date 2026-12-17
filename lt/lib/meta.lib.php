@@ -127,7 +127,7 @@ function meta_form($form_id, $page_token)
 // 리드 1건 상세
 function meta_lead($leadgen_id, $page_token)
 {
-    $r = meta_get($leadgen_id, ['fields' => 'id,created_time,form_id,field_data,ad_name,campaign_name,platform,is_organic', 'access_token' => $page_token]);
+    $r = meta_get($leadgen_id, ['fields' => 'id,created_time,form_id,field_data,campaign_name,adset_name,ad_name,platform,is_organic', 'access_token' => $page_token]);
     if (!$r['ok']) { // 광고 이름 권한이 없으면 기본 항목만 다시 조회
         $r = meta_get($leadgen_id, ['fields' => 'id,created_time,form_id,field_data', 'access_token' => $page_token]);
     }
@@ -137,9 +137,13 @@ function meta_lead($leadgen_id, $page_token)
 function meta_form_leads($form_id, $page_token, $max = 2000)
 {
     $leads = [];
-    $params = ['fields' => 'id,created_time,form_id,field_data', 'limit' => 100, 'access_token' => $page_token];
+    $params = ['fields' => 'id,created_time,form_id,field_data,campaign_name,adset_name', 'limit' => 100, 'access_token' => $page_token];
     for ($i = 0; $i < 40 && count($leads) < $max; $i++) {
         $r = meta_get($form_id.'/leads', $params);
+        if (!$r['ok'] && $i === 0) { // 광고 이름 권한이 없으면 기본 항목만
+            $params['fields'] = 'id,created_time,form_id,field_data';
+            $r = meta_get($form_id.'/leads', $params);
+        }
         if (!$r['ok']) return ['ok' => false, 'msg' => $r['msg'], 'leads' => $leads];
         $leads = array_merge($leads, $r['json']['data'] ?? []);
         $after = $r['json']['paging']['cursors']['after'] ?? null;
