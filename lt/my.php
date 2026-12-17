@@ -12,7 +12,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         sql_query("update lt_member set {$set} where mb_id='{$mb}'");
         $lm = lt_member($member['mb_id']);
         $r = sol_request($lm, 'GET', 'kakao/v2/channels', null, ['limit' => 1]);
-        lt_go(LT_URL.'/my.php', $r['ok'] ? '알림톡 API가 연결됐어요! 이제 [알림톡] 메뉴에서 채널과 템플릿을 등록해 보세요.' : '저장했지만 연결 확인에 실패했어요: '.$r['msg'], $r['ok'] ? 'ok' : 'err');
+        if ($r['ok']) lt_go(LT_URL.'/my.php', '알림톡 API가 연결됐어요! 이제 카카오 채널과 템플릿을 확인해 보세요.', 'ok', ['알림톡 메뉴로 가기' => LT_URL.'/kakao.php']);
+        lt_go(LT_URL.'/my.php', '저장했지만 연결 확인에 실패했어요: '.$r['msg'], 'err');
     }
     if (lt_in('act') === 'key_del') {
         sql_query("update lt_member set solapi_key='', solapi_secret='' where mb_id='{$mb}'");

@@ -57,7 +57,11 @@ function lt_head($title = '', $active = '')
         }
     }
     $f = lt_flash();
-    if ($f) echo '<div class="lt-wrap"><div class="lt-alert '.($f['t'] === 'err' ? 'err' : 'ok').'">'.nl2br(lt_h($f['m'])).'</div></div>';
+    if ($f) {
+        $btns = '';
+        foreach ((array)($f['l'] ?? []) as $txt => $url) $btns .= ' <a class="lt-btn xs" href="'.lt_h($url).'">'.lt_h($txt).' →</a>';
+        echo '<div class="lt-wrap"><div class="lt-alert '.($f['t'] === 'err' ? 'err' : 'ok').'">'.nl2br(lt_h($f['m'])).$btns.'</div></div>';
+    }
 }
 
 function lt_tail()

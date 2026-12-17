@@ -22,17 +22,18 @@ function lt_json($data, $code = 200)
     exit;
 }
 
-function lt_flash($msg = null, $type = 'ok')
+// $links = ['버튼 글자' => '주소', ...] 를 주면 안내창 안에 바로가기 버튼이 붙어요
+function lt_flash($msg = null, $type = 'ok', $links = [])
 {
-    if ($msg !== null) { set_session('lt_flash', json_encode(['m' => $msg, 't' => $type], JSON_UNESCAPED_UNICODE)); return null; }
+    if ($msg !== null) { set_session('lt_flash', json_encode(['m' => $msg, 't' => $type, 'l' => $links], JSON_UNESCAPED_UNICODE)); return null; }
     $f = get_session('lt_flash');
     if ($f) { set_session('lt_flash', ''); return json_decode($f, true); }
     return null;
 }
 
-function lt_go($url, $msg = null, $type = 'ok')
+function lt_go($url, $msg = null, $type = 'ok', $links = [])
 {
-    if ($msg !== null) lt_flash($msg, $type);
+    if ($msg !== null) lt_flash($msg, $type, $links);
     header('Location: '.$url);
     exit;
 }

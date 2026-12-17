@@ -94,6 +94,13 @@ lt_head('알림톡', 'kakao');
       <?php } if (!$chs) echo '<tr><td colspan="4" class="lt-muted">연결된 채널이 없어요.</td></tr>'; ?>
     </table></div>
   </div>
+  <?php if ($chs) { ?>
+  <div class="lt-alert info">카카오 채널이 연결되어 있어요. 이 채널로 알림톡을 보낼 수 있어요.
+    다음은 <b>② 템플릿</b>에서 승인된 템플릿을 확인하고, <b>폼·발송 설정</b>에서 폼마다 템플릿과 받을 번호를 정하면 돼요.
+    <a class="lt-btn xs" href="?tab=tpl">② 템플릿 보기 →</a> <a class="lt-btn xs line" href="<?php echo LT_URL; ?>/forms.php">폼·발송 설정 →</a></div>
+  <details class="lt-card" <?php echo $req ? 'open' : ''; ?>>
+    <summary style="cursor:pointer;font-weight:700">+ 다른 카카오 채널 추가하기 <span class="lt-muted">(채널이 하나 더 필요할 때만)</span></summary>
+    <div style="margin-top:14px">
   <div class="lt-grid c2">
     <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="ch_token">
       <h2>새 채널 연결 · 1단계</h2>
@@ -113,6 +120,32 @@ lt_head('알림톡', 'kakao');
       <?php if (!$req) echo '<p class="lt-muted">1단계에서 인증번호를 먼저 받아 주세요.</p>'; ?>
     </form>
   </div>
+
+    </div>
+  </details>
+  <?php } else { ?>
+  <p class="lt-muted">아직 연결된 채널이 없어요. 아래 두 단계로 내 카카오톡 채널을 연결해 주세요.</p>
+  <div class="lt-grid c2">
+    <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="ch_token">
+      <h2>새 채널 연결 · 1단계</h2>
+      <label>채널 검색용 아이디 <span class="hint">(카카오톡 채널 관리자센터에 보이는 @아이디)</span></label>
+      <input type="text" name="searchId" placeholder="@내채널" value="<?php echo lt_h($req['s'] ?? ''); ?>" required>
+      <label>채널 관리자 휴대폰 번호</label>
+      <input type="text" name="phone" placeholder="010-0000-0000" value="<?php echo lt_h($req['p'] ?? ''); ?>" required>
+      <div class="lt-actions"><button class="lt-btn">인증번호 받기</button></div>
+    </form>
+    <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="ch_create">
+      <h2>2단계 · 인증하고 연결</h2>
+      <label>카카오톡으로 받은 인증번호</label><input type="text" name="token" required <?php echo $req ? '' : 'disabled'; ?>>
+      <label>업종(카테고리)</label>
+      <select name="categoryCode" required <?php echo $req ? '' : 'disabled'; ?>><option value="">선택해 주세요</option>
+        <?php foreach ($cats as $c) echo '<option value="'.lt_h($c['code']).'">'.lt_h($c['name']).'</option>'; ?></select>
+      <div class="lt-actions"><button class="lt-btn" <?php echo $req ? '' : 'disabled'; ?>>채널 연결하기</button></div>
+      <?php if (!$req) echo '<p class="lt-muted">1단계에서 인증번호를 먼저 받아 주세요.</p>'; ?>
+    </form>
+  </div>
+
+  <?php } ?>
 
 <?php } elseif ($tab === 'tpl') {
     $mode = lt_in('mode');
