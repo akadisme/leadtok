@@ -19,7 +19,7 @@ lt_head('연결 안내', '');
       <li><b>[메타 광고 세팅] → [리드톡 로그인] → [메타 연결] → [페이스북으로 연결하기]</b>를 눌러요.</li>
       <li>페이스북 화면에서 <b>"모든 현재 및 향후 페이지에 옵트 인"</b>을 그대로 두고 <b>[계속]</b>, 권한 화면에서 <b>[저장]</b>을 눌러요. 나중에 새 페이지를 만들어도 다시 연결할 필요가 없어요.</li>
       <li>리드톡으로 돌아와 페이지를 체크하면 그 페이지의 리드폼이 모두 불러와져요.</li>
-      <li>리드가 안 들어오면 메타 비즈니스 설정 → 연동 → <a href="https://business.facebook.com/settings/leads-accesses" target="_blank" rel="noopener"><b>리드 액세스 ↗</b></a>에서 리드톡 앱이 허용됐는지 확인해 주세요.</li>
+      <li>리드가 안 들어오면 메타 비즈니스 설정 → 통합 → <a href="https://business.facebook.com/latest/settings/leads_access" target="_blank" rel="noopener"><b>잠재 고객 액세스 ↗</b></a>를 확인해 주세요. "잠재 고객 액세스 관리" 안내와 [액세스 권한 맞춤 설정] 버튼만 보이면 정상이에요(기본으로 모든 앱이 리드를 받을 수 있어요). 맞춤 설정을 켜 둔 경우에만 CRM 목록에서 리드톡을 체크해 주세요.</li>
     </ol></div>
 
   <div class="lt-card"><h2>3. 당근 리드폼 연결</h2>
