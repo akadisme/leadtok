@@ -139,3 +139,19 @@ function sol_template_all_vars($tpl)
     }
     return sol_template_vars($txt);
 }
+
+/** 리드톡 운영자(최고관리자) 계정으로 문자 보내기 — 카카오 승인 없이 쓰는 안내용 (회원 연결 끊김 알림 등) */
+function lt_ops_sms($to, $text)
+{
+    global $config;
+    $lm = lt_member($config['cf_admin'], false);
+    $from = preg_replace('/[^0-9]/', '', (string)($lm['sender_from'] ?? ''));
+    if (empty($lm['solapi_key']) || $from === '') return ['ok' => false, 'msg' => '관리자 [내 정보]에 API 키와 발신번호가 있어야 문자를 보낼 수 있어요'];
+    $r = sol_request($lm, 'POST', 'messages/v4/send', ['message' => ['to' => preg_replace('/[^0-9]/', '', $to), 'from' => $from, 'text' => $text]]);
+    if ($r['ok']) {
+        $sc = (string)($r['json']['statusCode'] ?? '2000');
+        if ($sc !== '' && $sc[0] !== '2') return ['ok' => false, 'msg' => $r['json']['statusMessage'] ?? ('상태코드 '.$sc)];
+        return ['ok' => true, 'msg' => ''];
+    }
+    return ['ok' => false, 'msg' => $r['msg']];
+}

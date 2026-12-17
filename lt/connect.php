@@ -39,6 +39,7 @@ lt_head('메타 연결', 'meta');
           <td><?php echo (int)$cnt['c']; ?>개 (알림톡 켜짐 <?php echo (int)$cnt['a']; ?>)</td>
           <td><?php
             if (!$pg['active']) echo '<span class="lt-badge gray">연결 해제됨</span>';
+            elseif (!empty($pg['broken_at'])) echo '<span class="lt-badge red">⚠️ 다시 연결 필요</span><div class="lt-muted" style="color:var(--err)">'.date('m/d H:i', strtotime($pg['broken_at'])).'부터 메타 권한이 끊겨 리드를 못 받고 있어요. 위의 [페이스북으로 연결하기]를 눌러 주세요.</div>';
             elseif ($pg['subscribed']) echo '<span class="lt-badge green">리드 받는 중</span>';
             else echo '<span class="lt-badge red">리드 알림 연결 안 됨</span>';
             if ($pg['last_error']) echo '<div class="lt-muted" style="color:var(--err)">'.lt_h($pg['last_error']).'</div>'; ?></td>

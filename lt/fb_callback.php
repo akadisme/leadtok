@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                    values ('{$mb}', '{$pid}', '{$name}', '{$tok}', 1, '".lt_now()."')
                    on duplicate key update page_name = values(page_name), page_token = values(page_token), active = 1");
         $sub = meta_subscribe_page($p['id'], $p['access_token']);
-        sql_query("update lt_fb_page set subscribed = '".($sub['ok'] ? 1 : 0)."', last_error = '".lt_esc($sub['ok'] ? '' : '리드 알림 연결 실패: '.$sub['msg'])."'
+        sql_query("update lt_fb_page set broken_at = NULL, broken_msg = '', broken_sms_at = NULL, subscribed = '".($sub['ok'] ? 1 : 0)."', last_error = '".lt_esc($sub['ok'] ? '' : '리드 알림 연결 실패: '.$sub['msg'])."'
                    where mb_id='{$mb}' and page_id='{$pid}'");
         $f = meta_page_forms($p['id'], $p['access_token']);
         $cnt = 0;

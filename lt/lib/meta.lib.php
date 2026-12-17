@@ -213,3 +213,43 @@ function meta_verify_signature($raw)
     $calc = 'sha256='.hash_hmac('sha256', $raw, $secret);
     return hash_equals($calc, $sig);
 }
+
+/* ===== 메타 연결 끊김 감지 · 알림 ===== */
+// 페이지 권한(토큰)이 끊긴 오류인지
+function meta_is_token_error($r)
+{
+    if (!empty($r['ok'])) return false;
+    $e = $r['json']['error'] ?? [];
+    $code = (int)($e['code'] ?? 0);
+    $msg = (string)($r['msg'] ?? ($e['message'] ?? ''));
+    if ($code === 190 || $code === 102 || $code === 463 || $code === 467) return true;
+    if (($code === 10 || $code === 200 || $code === 3) && preg_match('/permission|must be granted|impersonat/i', $msg)) return true;
+    return (bool)preg_match('/must be granted before impersonating|Error validating access token|session has been invalidated|has not authorized application|API access blocked/i', $msg);
+}
+
+/** 메타 호출 결과로 페이지 연결 상태 기록 (끊기면 회원에게 문자 1번, 하루 지나도 그대로면 하루 1번 더) */
+function lt_fb_page_track($pg, $r)
+{
+    if (empty($pg['id'])) return;
+    if (!empty($r['ok'])) {
+        if (!empty($pg['broken_at'])) sql_query("update lt_fb_page set broken_at = NULL, broken_msg = '', broken_sms_at = NULL where id = '".(int)$pg['id']."'");
+        return;
+    }
+    if (!meta_is_token_error($r)) return;
+    $msg = mb_substr((string)$r['msg'], 0, 290);
+    $now = lt_now();
+    $row = sql_fetch("select * from lt_fb_page where id = '".(int)$pg['id']."'");
+    if (empty($row['broken_at'])) sql_query("update lt_fb_page set broken_at = '{$now}' where id = '".(int)$pg['id']."'");
+    sql_query("update lt_fb_page set broken_msg = '".lt_esc($msg)."' where id = '".(int)$pg['id']."'");
+    if (!empty($row['broken_sms_at']) && strtotime($row['broken_sms_at']) > time() - 86400) return;
+    sql_query("update lt_fb_page set broken_sms_at = '{$now}' where id = '".(int)$pg['id']."'");
+    sql_query("insert into lt_error set mb_id = '".lt_esc($row['mb_id'])."', kind = 'meta_token', message = '".lt_esc($row['page_name'].' : '.$msg)."', created_at = '{$now}'");
+    $mb = get_member($row['mb_id']);
+    $hp = preg_replace('/[^0-9]/', '', (string)($mb['mb_hp'] ?? ''));
+    if ($hp) {
+        $text = "[리드톡] '".$row['page_name']."' 페이지의 메타 연결이 끊겨서 새 리드를 받을 수 없어요.\n"
+              ."리드톡 > 메타 연결에서 [페이스북으로 연결하기]를 다시 눌러 주세요.\n".LT_URL.'/connect.php';
+        $s = lt_ops_sms($hp, $text);
+        if (!$s['ok']) sql_query("insert into lt_error set mb_id = '".lt_esc($row['mb_id'])."', kind = 'ops_sms', message = '".lt_esc('연결 끊김 문자 실패: '.$s['msg'])."', created_at = '{$now}'");
+    }
+}

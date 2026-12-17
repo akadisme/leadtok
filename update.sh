@@ -71,6 +71,14 @@ VER=$(cat "$SRC/VERSION" 2>/dev/null | tr -d '[:space:]')
 mkdir -p /var/lib/leadtok && echo "$VER" > "$VER_FILE"
 
 # 5분마다 새 버전 자동 확인 (처음 한 번 등록되면 그 뒤로는 터미널 없이 자동 업데이트)
+# 자동 실행: 당근 시트 확인 + 메타 리드 5분 확인 (웹훅이 빠뜨린 리드 · 연결 끊김 감지)
+cat > /etc/cron.d/leadtok <<CRON
+*/5 * * * * www-data /usr/bin/php $WEBROOT/lt/cron/daangn.php >> /var/log/leadtok_daangn.log 2>&1
+*/5 * * * * www-data /usr/bin/php $WEBROOT/lt/cron/meta_poll.php >> /var/log/leadtok_meta_poll.log 2>&1
+CRON
+chmod 644 /etc/cron.d/leadtok
+touch /var/log/leadtok_daangn.log /var/log/leadtok_meta_poll.log && chown www-data:www-data /var/log/leadtok_daangn.log /var/log/leadtok_meta_poll.log
+
 if [ ! -f /etc/cron.d/leadtok-update ]; then
   echo "*/5 * * * * root /usr/local/bin/leadtok-update --auto >> /var/log/leadtok_update.log 2>&1" > /etc/cron.d/leadtok-update
   chmod 644 /etc/cron.d/leadtok-update

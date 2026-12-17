@@ -216,18 +216,27 @@ function lt_handle_meta_lead($page_id, $form_id, $leadgen_id)
             $src = sql_fetch("select * from lt_source where id = '{$sid}'");
         }
         $r = meta_lead($leadgen_id, $token);
+        lt_fb_page_track($pg, $r);
         if (!$r['ok']) {
             sql_query("insert into lt_error set mb_id = '".lt_esc($pg['mb_id'])."', kind = 'meta_lead', message = '".lt_esc($leadgen_id.' : '.$r['msg'])."', created_at = '".lt_now()."'");
             continue;
         }
-        $qs = (array)json_decode($src['questions'], true);
-        $answers = meta_answers($r['json']['field_data'] ?? [], $qs);
-        $t = !empty($r['json']['created_time']) ? date('Y-m-d H:i:s', strtotime($r['json']['created_time'])) : null;
-        $lead_id = lt_lead_save($src, $leadgen_id, $answers, $t, 'none',
-            ['campaign' => $r['json']['campaign_name'] ?? '', 'adset' => $r['json']['adset_name'] ?? '']);
-        if ($lead_id) { lt_process_lead($lead_id); $done++; }
+        if (lt_meta_store_lead($src, $r['json'])) $done++;
     }
     return $done;
+}
+
+/** 메타 리드 1건 저장 + 알림톡 (웹훅·5분 확인 공용) · 이미 있으면 건너뜀 */
+function lt_meta_store_lead($src, $j)
+{
+    $qs = (array)json_decode($src['questions'], true);
+    $answers = meta_answers($j['field_data'] ?? [], $qs);
+    $t = !empty($j['created_time']) ? date('Y-m-d H:i:s', strtotime($j['created_time'])) : null;
+    $lead_id = lt_lead_save($src, (string)$j['id'], $answers, $t, 'none',
+        ['campaign' => $j['campaign_name'] ?? '', 'adset' => $j['adset_name'] ?? '']);
+    if (!$lead_id) return false;
+    lt_process_lead($lead_id);
+    return true;
 }
 
 function lt_source_add_meta($mb_id, $page_id, $page_name, $form_id, $name, $questions, $status = '', $created = '')

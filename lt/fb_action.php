@@ -11,6 +11,8 @@ if ($act === 'import') { // 폼의 지난 리드 가져오기 (알림톡은 안 
     $pg = sql_fetch("select * from lt_fb_page where mb_id='{$mb}' and page_id='".lt_esc($src['page_id'])."' and active=1");
     if (!$pg) lt_go(LT_URL.'/forms.php', '페이지 연결이 끊겨 있어요.', 'err');
     $r = meta_form_leads($src['form_id'], lt_dec($pg['page_token']));
+    lt_fb_page_track($pg, $r);
+    if (!$r['ok'] && !$r['leads'] && meta_is_token_error($r)) lt_go(LT_URL.'/connect.php', '메타 연결이 끊겨서 리드를 가져올 수 없어요. [페이스북으로 연결하기]를 다시 눌러 주세요.', 'err');
     $qs = (array)json_decode($src['questions'], true);
     $n = 0;
     foreach ($r['leads'] as $L) {
@@ -29,6 +31,7 @@ if ($act === 'sync') {
     $sub = meta_subscribe_page($pg['page_id'], $token);
     sql_query("update lt_fb_page set subscribed='".($sub['ok'] ? 1 : 0)."', last_error='".lt_esc($sub['ok'] ? '' : '리드 알림 연결 실패: '.$sub['msg'])."' where id='".(int)$pg['id']."'");
     $f = meta_page_forms($pg['page_id'], $token);
+    lt_fb_page_track($pg, $f);
     if (!$f['ok']) lt_go(LT_URL.'/connect.php', '폼을 불러오지 못했어요: '.$f['msg']."\n권한이 바뀌었다면 [페이스북으로 연결하기]를 다시 눌러 주세요.", 'err');
     foreach ($f['forms'] as $form) {
         lt_source_add_meta($member['mb_id'], $pg['page_id'], $pg['page_name'], $form['id'], $form['name'] ?? $form['id'], meta_questions_normalize($form['questions'] ?? []), $form['status'] ?? '', $form['created_time'] ?? '');

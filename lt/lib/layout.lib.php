@@ -36,11 +36,11 @@ function lt_top_nav($active = '')
     $menu = [
         'landing'=> ['🏠 홈페이지', LT_URL.'/?home=1'],
         'dash'   => ['대시보드', LT_URL.'/'],
-        'leads'  => ['리드 목록', LT_URL.'/leads.php'],
-        'forms'  => ['폼·발송 설정', LT_URL.'/forms.php'],
-        'meta'   => ['메타 연결', LT_URL.'/connect.php'],
-        'daangn' => ['당근 연결', LT_URL.'/daangn.php'],
         'kakao'  => ['알림톡', LT_URL.'/kakao.php'],
+        'meta'   => ['메타 연결', LT_URL.'/connect.php'],
+        'forms'  => ['폼·발송 설정', LT_URL.'/forms.php'],
+        'leads'  => ['리드 목록', LT_URL.'/leads.php'],
+        'daangn' => ['당근 연결', LT_URL.'/daangn.php'],
         'my'     => ['내 정보', LT_URL.'/my.php'],
         'plan'   => ['나의 요금제', LT_URL.'/plan.php'],
     ];
@@ -77,6 +77,8 @@ function lt_notice_bars($active = '')
 {
     global $is_member, $member;
     if ($is_member && $active !== 'landing') {
+        $bk = sql_fetch("select group_concat(page_name separator ', ') n from lt_fb_page where mb_id = '".lt_esc($member['mb_id'])."' and active = 1 and broken_at is not null", false);
+        if (!empty($bk['n'])) echo '<div class="lt-wrap"><div class="lt-alert err">⚠️ <b>'.lt_h($bk['n']).'</b> 페이지의 메타 연결이 끊겨서 새 리드를 받을 수 없어요. <a class="lt-btn xs" href="'.LT_URL.'/connect.php">다시 연결하기 →</a></div></div>';
         $lm = lt_member($member['mb_id']);
         if (lt_is_super($lm['mb_id'])) {
             // 최고관리자는 안내 띠 없음
