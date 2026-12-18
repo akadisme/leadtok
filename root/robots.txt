@@ -13,3 +13,4 @@ Disallow: /lt/tools/
 Allow: /bbs/register.php
 
 Sitemap: https://leadtok.kr/sitemap.xml
+# 새 안내 글 RSS: https://leadtok.kr/lt/help/rss.php

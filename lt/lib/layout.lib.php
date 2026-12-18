@@ -188,7 +188,9 @@ function lt_seo_tags($title = '')
        .'<meta property="og:description" content="'.lt_h($desc).'">'
        .'<meta property="og:url" content="'.lt_h($url).'">'
        .'<meta property="og:locale" content="ko_KR">'
-       .'<meta name="twitter:card" content="summary">';
+       .'<meta name="twitter:card" content="summary">'
+       .'<meta name="twitter:title" content="'.lt_h($t).'"><meta name="twitter:description" content="'.lt_h($desc).'">'
+       .'<link rel="alternate" type="application/rss+xml" title="리드톡 이용 안내" href="'.LT_URL.'/help/rss.php">';
     if (!empty($seo['noindex'])) $h .= '<meta name="robots" content="noindex,nofollow">';
     // 그누보드 관리자 > 기본환경설정 > 추가 메타태그 (네이버·구글 소유 확인 태그를 여기에 넣어요)
     if (!empty($config['cf_add_meta'])) $h .= "\n".$config['cf_add_meta']."\n";
