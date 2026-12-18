@@ -80,6 +80,8 @@ $lt_keep_row = sql_fetch(" select al.al_id, m.mb_id, m.mb_datetime, m.mb_interce
 if (!$lt_keep_row || !empty($lt_keep_row['mb_intercept_date']) || !empty($lt_keep_row['mb_leave_date'])) { lt_keep_set_cookie('', 0); unset($lt_keep, $lt_keep_script, $lt_keep_row); return; }
 sql_query(" update {$g5['member_auto_login_table']} set al_last_used = '".G5_TIME_YMDHIS."' where al_id = '".(int)$lt_keep_row['al_id']."' ", false);
 set_session('ss_mb_id', $lt_keep_row['mb_id']);
+// 그누보드 관리자 화면이 확인하는 로그인 열쇠(ss_mb_key)도 같이 만들어 둠 — 없으면 "정상적으로 로그인하여 접근하시기 바랍니다"
+if (function_exists('generate_mb_key')) generate_mb_key(get_member($lt_keep_row['mb_id']));
 if (function_exists('update_auth_session_token')) update_auth_session_token($lt_keep_row['mb_datetime']);
 // 화면 요청이면 같은 주소로 한 번 다시 열어 로그인된 상태로 보여 줌
 $lt_keep_xr = strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? ''));
