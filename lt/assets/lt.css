@@ -256,3 +256,17 @@ a:hover{text-decoration:underline}
  .kk-bub{min-width:0;flex:1}
  .kk-time{font-size:10px}
 }
+/* 이용 안내 글 */
+.lt-article{line-height:1.85;font-size:16px}
+.lt-article h2{font-size:19px;margin:26px 0 8px}
+.lt-article ol,.lt-article ul{padding-left:22px}
+.lt-article li{margin:4px 0}
+.lt-article details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:#fff}
+.lt-article summary{font-weight:700;cursor:pointer}
+.lt-help-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.lt-help-card{display:block;color:var(--ink)!important;text-decoration:none!important;margin:0}
+.lt-help-card:hover{border-color:var(--pri)}
+.lt-help-card b{display:block;font-size:16.5px;margin-bottom:6px}
+.lt-help-card span{color:var(--sub);font-size:14px;line-height:1.6}
+.lt-help-list{padding-left:20px;line-height:2}
+@media(max-width:600px){.lt-help-cards{grid-template-columns:1fr}}

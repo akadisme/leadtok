@@ -1,0 +1,24 @@
+# 리드톡 (LeadTok)
+
+> 리드톡은 메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 고객 문의를 담당자의 카카오톡 알림톡으로 바로 보내 주는 한국어 웹 서비스예요. 운영: (주)금와 · https://leadtok.kr/lt/
+
+## 무엇을 해 주나요
+- 메타 리드 광고(인스턴트 양식)에 새 리드가 들어오면 몇 초 안에 카카오 알림톡으로 알려 줘요. 페이스북 페이지만 연결하면 되고, 5분마다 메타에 직접 한 번 더 확인해서 빠진 리드도 챙겨요.
+- 당근 광고 리드폼 응답이 쌓이는 구글 시트를 5분마다 확인해서 새 문의를 알림톡으로 보내요.
+- 회원 각자의 카카오톡 채널과 알림톡 템플릿으로 보내고, 템플릿 변수에 고객 이름·연락처·접수 시간·질문과 답변·담당자·캠페인/광고 세트 이름을 자유롭게 연결해요. 업종 상관없이 쓸 수 있어요.
+- 관리자는 모든 리드를, 담당자는 한 명씩 순서대로(라운드 로빈) 받게 할 수 있어요.
+- 받은 리드는 리드 목록에 저장되고 메모, 다시 보내기, 엑셀 받기가 돼요.
+
+## 요금
+- 가입 후 14일 무료 체험 (모든 기능)
+- 베이직 월 9,900원 · 프로 월 19,800원 · 대행사 월 49,500원
+- 알림톡 발송 비용은 회원의 알림톡 발송 계정에서 따로 나가요.
+
+## 이용 안내
+- [메타 리드폼 카카오톡으로 받는 방법](https://leadtok.kr/lt/help/meta-leadform-kakao.php)
+- [당근 리드폼 알림 받는 방법](https://leadtok.kr/lt/help/daangn-leadform-alert.php)
+- [담당자 순번 배정](https://leadtok.kr/lt/help/leads-round-robin.php)
+- [리드 알림 알림톡 템플릿 예시](https://leadtok.kr/lt/help/alimtalk-template-for-leads.php)
+- [메타 리드가 안 들어올 때](https://leadtok.kr/lt/help/meta-leads-not-coming.php)
+- [리드 연락을 빠르게 하는 습관](https://leadtok.kr/lt/help/fast-lead-response.php)
+- [연결 안내](https://leadtok.kr/lt/guide.php)

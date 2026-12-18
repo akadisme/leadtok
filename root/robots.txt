@@ -1,0 +1,15 @@
+# 리드톡 (leadtok.kr) — 검색엔진·AI 검색 모두 환영해요
+User-agent: *
+Allow: /
+Disallow: /adm/
+Disallow: /bbs/
+Disallow: /data/
+Disallow: /qrlogin/
+Disallow: /lt/adm/
+Disallow: /lt/webhook/
+Disallow: /lt/chat/
+Disallow: /lt/cron/
+Disallow: /lt/tools/
+Allow: /bbs/register.php
+
+Sitemap: https://leadtok.kr/sitemap.xml

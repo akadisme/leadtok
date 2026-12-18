@@ -2,7 +2,27 @@
 if (!defined('_GNUBOARD_')) exit;
 $plans = lt_plans();
 $days = (int)lt_setting('trial_days', 14);
-lt_head('', 'landing');
+// 검색엔진·AI 검색용 구조화 정보 (서비스 · 요금 · 자주 묻는 질문)
+$lp_faq = [
+    ['카카오 알림톡을 쓰려면 무엇이 필요한가요?', '내 카카오톡 채널과 알림톡 발송 API 키가 필요해요. [내 정보]에 API 키를 넣으면 채널 연결과 템플릿 등록은 리드톡 화면에서 바로 할 수 있어요.'],
+    ['메타 리드폼은 어떻게 연결하나요?', '[페이스북 연결] 버튼을 눌러 로그인하고 페이지를 고르면 끝이에요. 메타 화면에서 따로 설정할 것이 없어요.'],
+    ['당근 리드폼도 되나요?', '당근 리드폼은 구글 시트로 쌓이기 때문에, 그 시트를 리드톡 안내 이메일로 공유하고 주소를 붙여넣으면 몇 분마다 새 문의를 확인해 알림톡을 보내요.'],
+    ['이용 기간이 끝나면 리드가 사라지나요?', '아니요. 리드는 계속 안전하게 저장되고, 알림톡 발송만 멈춰요. 요금제를 다시 고르면 바로 이어서 쓸 수 있어요.'],
+];
+$offers = [];
+foreach ($plans as $p) $offers[] = ['@type' => 'Offer', 'name' => $p['name'], 'price' => (string)$p['price'], 'priceCurrency' => 'KRW', 'description' => $p['desc'].' (월 요금)'];
+$GLOBALS['lt_seo'] = [
+    'url' => rtrim(G5_URL, '/').'/lt/',
+    'jsonld' => [
+        ['@context' => 'https://schema.org', '@type' => 'SoftwareApplication', 'name' => '리드톡', 'alternateName' => 'LeadTok',
+         'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web', 'url' => rtrim(G5_URL, '/').'/lt/', 'inLanguage' => 'ko-KR',
+         'description' => '메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 고객 문의를 담당자 카카오톡 알림톡으로 바로 보내 주는 서비스. 담당자 순번 배정, 리드 목록·엑셀, '.$days.'일 무료 체험.',
+         'offers' => $offers,
+         'publisher' => ['@type' => 'Organization', 'name' => lt_setting('company_name', '(주)금와')]],
+        ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(function ($f) { return ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]]; }, $lp_faq)],
+    ],
+];
+lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
 ?>
 <section class="lp-hero">
   <div class="lt-wrap lp-hero-in">
@@ -98,6 +118,19 @@ lt_head('', 'landing');
       <p>당근 리드폼은 구글 시트로 쌓이기 때문에, 그 시트를 리드톡 안내 이메일로 공유하고 주소를 붙여넣으면 몇 분마다 새 문의를 확인해 알림톡을 보내요.</p></details>
     <details><summary>이용 기간이 끝나면 리드가 사라지나요?</summary>
       <p>아니요. 리드는 계속 안전하게 저장되고, 알림톡 발송만 멈춰요. 요금제를 다시 고르면 바로 이어서 쓸 수 있어요.</p></details>
+  </div>
+</section>
+
+<section class="lp-sec">
+  <div class="lt-wrap" style="max-width:820px">
+    <h2>이용 안내</h2>
+    <p class="sub">리드폼 알림을 더 잘 받는 방법을 정리했어요</p>
+    <div class="lt-help-cards">
+    <?php foreach (array_slice(include LT_PATH.'/help/articles.php', 0, 4, true) as $k => $a) { ?>
+      <a class="lt-card lt-help-card" href="<?php echo LT_URL; ?>/help/<?php echo $k; ?>.php"><b><?php echo lt_h($a['title']); ?></b><span><?php echo lt_h($a['desc']); ?></span></a>
+    <?php } ?>
+    </div>
+    <p style="text-align:center;margin-top:14px"><a class="lt-btn line" href="<?php echo LT_URL; ?>/help/">이용 안내 모두 보기 →</a></p>
   </div>
 </section>
 <?php lt_tail();

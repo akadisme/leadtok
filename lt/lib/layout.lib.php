@@ -8,7 +8,7 @@ function lt_head_tags()
         .'<link rel="icon" type="image/png" sizes="192x192" href="'.LT_URL.'/assets/icon/icon192.png">'
         .'<link rel="apple-touch-icon" href="'.LT_URL.'/assets/icon/apple-touch-icon.png">'
         .'<meta property="og:image" content="'.LT_URL.'/assets/icon/icon512.png">'
-        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=14">';
+        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=15">';
 }
 
 function lt_head($title = '', $active = '')
@@ -18,7 +18,7 @@ function lt_head($title = '', $active = '')
 <html lang="ko"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title><?php echo lt_h(($title ? $title.' · ' : '').$site); ?></title>
-<meta name="description" content="메타·당근 리드폼으로 들어온 소중한 고객 문의를 카카오 알림톡으로 바로 받아보는 리드톡">
+<?php echo lt_seo_tags($title); ?>
 <?php echo lt_head_tags(); ?>
 <script src="<?php echo LT_URL; ?>/assets/lt.js?v=6"></script>
 </head><body>
@@ -63,6 +63,7 @@ function lt_top_nav($active = '')
     <nav class="lt-nav lt-nav-guest">
       <a href="<?php echo LT_URL; ?>/#price">요금</a>
       <a href="<?php echo LT_URL; ?>/guide.php">연결 안내</a>
+      <a href="<?php echo LT_URL; ?>/help/">이용 안내</a>
       <a href="<?php echo G5_BBS_URL; ?>/login.php?url=<?php echo urlencode('/lt/'); ?>">로그인</a>
       <a class="lt-btn sm" href="<?php echo G5_BBS_URL; ?>/register.php">무료로 시작하기</a>
     </nav>
@@ -125,6 +126,7 @@ function lt_footer()
       <a href="<?php echo LT_URL; ?>/privacy.php"><b>개인정보처리방침</b></a>
       <a href="<?php echo LT_URL; ?>/data_deletion.php">데이터 삭제 안내</a>
       <a href="<?php echo LT_URL; ?>/guide.php">연결 안내</a>
+      <a href="<?php echo LT_URL; ?>/help/">이용 안내</a>
     </div>
     <?php
     $parts1 = array_filter([lt_setting('company_name', '(주)금와'), lt_setting('company_ceo') ? '대표 '.lt_setting('company_ceo') : '',
@@ -161,4 +163,37 @@ function lt_la_back_button()
     $back = get_session('lt_la_admin');
     if (!$back || empty($member['mb_id'])) return '';
     return '<a href="'.LT_URL.'/adm/login_as.php?back=1" title="관리자로 돌아가기" style="position:fixed;left:12px;bottom:12px;z-index:9998;background:rgba(31,51,84,.85);color:#fff;border-radius:999px;padding:7px 12px;font:700 12.5px/1 Pretendard,sans-serif;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.2)">↩ 관리자</a>';
+}
+
+/**
+ * 검색엔진·AI 검색용 태그 (설명 · 대표 주소 · 공유 미리보기 · 네이버/구글 소유 확인 · 구조화 정보)
+ * 화면에서 lt_head() 전에 $GLOBALS['lt_seo'] = ['desc' => .., 'jsonld' => [..], 'noindex' => true] 로 바꿀 수 있어요
+ */
+function lt_seo_tags($title = '')
+{
+    global $config;
+    $seo = $GLOBALS['lt_seo'] ?? [];
+    $site = lt_setting('site_name', '리드톡');
+    $desc = $seo['desc'] ?? '메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 소중한 고객 문의를 담당자 카카오톡 알림톡으로 바로 받아보는 리드톡. 담당자 순번 배정, 리드 목록, 14일 무료 체험.';
+    $base = rtrim(G5_URL, '/');
+    $path = strtok((string)($_SERVER['REQUEST_URI'] ?? '/lt/'), '?');
+    $url = $seo['url'] ?? ($base.$path);
+    $img = LT_URL.'/assets/icon/icon512.png';
+    $t = ($title ? $title.' · ' : '').$site;
+    $h = '<meta name="description" content="'.lt_h($desc).'">'
+       .'<link rel="canonical" href="'.lt_h($url).'">'
+       .'<meta property="og:type" content="'.(!empty($seo['article']) ? 'article' : 'website').'">'
+       .'<meta property="og:site_name" content="'.lt_h($site).'">'
+       .'<meta property="og:title" content="'.lt_h($t).'">'
+       .'<meta property="og:description" content="'.lt_h($desc).'">'
+       .'<meta property="og:url" content="'.lt_h($url).'">'
+       .'<meta property="og:locale" content="ko_KR">'
+       .'<meta name="twitter:card" content="summary">';
+    if (!empty($seo['noindex'])) $h .= '<meta name="robots" content="noindex,nofollow">';
+    // 그누보드 관리자 > 기본환경설정 > 추가 메타태그 (네이버·구글 소유 확인 태그를 여기에 넣어요)
+    if (!empty($config['cf_add_meta'])) $h .= "\n".$config['cf_add_meta']."\n";
+    foreach ((array)($seo['jsonld'] ?? []) as $j) {
+        $h .= '<script type="application/ld+json">'.json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).'</script>';
+    }
+    return $h;
 }
