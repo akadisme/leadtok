@@ -270,3 +270,6 @@ a:hover{text-decoration:underline}
 .lt-help-card span{color:var(--sub);font-size:14px;line-height:1.6}
 .lt-help-list{padding-left:20px;line-height:2}
 @media(max-width:600px){.lt-help-cards{grid-template-columns:1fr}}
+
+.lt-sync{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;line-height:1.6}
+.lt-sync form{margin:0}

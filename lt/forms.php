@@ -39,6 +39,7 @@ $total = (int)sql_fetch("select count(*) c from lt_source where {$where}")['c'];
 $qs = function ($extra = []) use ($filter, $show_all, $q) {
     return '?'.http_build_query(array_merge(array_filter(['type' => $filter, 'all' => $show_all ?: '', 'q' => $q]), $extra));
 };
+$has_fb = (int)sql_fetch("select count(*) c from lt_fb_page where mb_id='{$mb}' and active=1")['c'];
 lt_head('폼·발송 설정', 'forms');
 ?>
 <div class="lt-wrap">
@@ -49,6 +50,13 @@ lt_head('폼·발송 설정', 'forms');
     <a href="?type=meta" class="<?php echo $filter === 'meta' ? 'on' : ''; ?>">메타</a>
     <a href="?type=daangn" class="<?php echo $filter === 'daangn' ? 'on' : ''; ?>">당근</a>
   </div>
+  <?php if ($has_fb && $filter !== 'daangn') { ?>
+  <div class="lt-alert info lt-sync">
+    <div><b>📥 메타에서 새 양식을 만들었나요?</b><br>새 양식은 10분 안에 자동으로 여기에 들어와요. 바로 보려면 [메타 양식 불러오기]를 눌러 주세요.</div>
+    <form method="post" action="<?php echo LT_URL; ?>/fb_action.php"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="sync_all">
+      <button class="lt-btn sm">🔄 메타 양식 불러오기</button></form>
+  </div>
+  <?php } ?>
   <form method="get" class="lt-form" style="margin:0 0 12px" id="fSearch">
     <?php if ($filter) echo '<input type="hidden" name="type" value="'.lt_h($filter).'">'; ?>
     <?php if ($show_all) echo '<input type="hidden" name="all" value="1">'; ?>

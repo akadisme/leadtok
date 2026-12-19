@@ -259,6 +259,25 @@ function lt_source_add_meta($mb_id, $page_id, $page_name, $form_id, $name, $ques
     return (int)sql_insert_id();
 }
 
+// 메타 페이지의 리드폼 목록 다시 불러오기 → ['ok','msg','count','new']
+function lt_fb_sync_forms($pg, $subscribe = false)
+{
+    $token = lt_dec($pg['page_token']);
+    if ($subscribe) {
+        $sub = meta_subscribe_page($pg['page_id'], $token);
+        sql_query("update lt_fb_page set subscribed='".($sub['ok'] ? 1 : 0)."', last_error='".lt_esc($sub['ok'] ? '' : '리드 알림 연결 실패: '.$sub['msg'])."' where id='".(int)$pg['id']."'");
+    }
+    $f = meta_page_forms($pg['page_id'], $token);
+    lt_fb_page_track($pg, $f);
+    if (!$f['ok']) return ['ok' => false, 'msg' => $f['msg'], 'count' => 0, 'new' => 0];
+    $before = (int)sql_fetch("select count(*) c from lt_source where mb_id='".lt_esc($pg['mb_id'])."' and type='meta'")['c'];
+    foreach ($f['forms'] as $form) {
+        lt_source_add_meta($pg['mb_id'], $pg['page_id'], $pg['page_name'], $form['id'], $form['name'] ?? $form['id'], meta_questions_normalize($form['questions'] ?? []), $form['status'] ?? '', $form['created_time'] ?? '');
+    }
+    $after = (int)sql_fetch("select count(*) c from lt_source where mb_id='".lt_esc($pg['mb_id'])."' and type='meta'")['c'];
+    return ['ok' => true, 'msg' => '', 'count' => count($f['forms']), 'new' => max(0, $after - $before)];
+}
+
 // 당근 시트 한 개 확인
 function lt_check_daangn_source($src, $send = true)
 {

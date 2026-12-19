@@ -23,20 +23,26 @@ if ($act === 'import') { // 폼의 지난 리드 가져오기 (알림톡은 안 
     lt_go(LT_URL.'/leads.php?sid='.(int)$src['id'], '지난 리드 '.$n.'건을 가져왔어요. (알림톡은 보내지 않았어요)'.(!$r['ok'] ? "\n일부 실패: ".$r['msg'] : ''), $r['ok'] ? 'ok' : 'err');
 }
 
+if ($act === 'sync_all') { // 폼·발송 설정에서 연결된 모든 페이지의 양식 불러오기
+    $ps = sql_query("select * from lt_fb_page where mb_id='{$mb}' and active=1");
+    $cnt = 0; $new = 0; $err = [];
+    while ($p = sql_fetch_array($ps)) {
+        $r = lt_fb_sync_forms($p, true);
+        if ($r['ok']) { $cnt++; $new += $r['new']; } else $err[] = $p['page_name'].': '.$r['msg'];
+    }
+    if (!$cnt && !$err) lt_go(LT_URL.'/connect.php', '먼저 메타 연결에서 [페이스북으로 연결하기]를 눌러 페이지를 연결해 주세요.', 'err');
+    if ($err && !$cnt) lt_go(LT_URL.'/connect.php', "양식을 불러오지 못했어요.\n".implode("\n", $err)."\n[페이스북으로 연결하기]를 다시 눌러 주세요.", 'err');
+    lt_go(LT_URL.'/forms.php?type=meta', $new ? '새 양식 '.$new.'개를 불러왔어요. 맨 위에 있어요. [설정]에서 템플릿과 받는 사람을 정한 뒤 켜 주세요.' : '메타 양식을 다시 확인했어요. 새로 생긴 양식은 없어요.'.($err ? "\n일부 실패: ".implode(', ', $err) : ''), $err ? 'err' : 'ok');
+}
+
 $pg = sql_fetch("select * from lt_fb_page where id='".(int)lt_in('pid')."' and mb_id='{$mb}'");
 if (!$pg) lt_go(LT_URL.'/connect.php', '페이지를 찾을 수 없어요.', 'err');
 $token = lt_dec($pg['page_token']);
 
 if ($act === 'sync') {
-    $sub = meta_subscribe_page($pg['page_id'], $token);
-    sql_query("update lt_fb_page set subscribed='".($sub['ok'] ? 1 : 0)."', last_error='".lt_esc($sub['ok'] ? '' : '리드 알림 연결 실패: '.$sub['msg'])."' where id='".(int)$pg['id']."'");
-    $f = meta_page_forms($pg['page_id'], $token);
-    lt_fb_page_track($pg, $f);
-    if (!$f['ok']) lt_go(LT_URL.'/connect.php', '폼을 불러오지 못했어요: '.$f['msg']."\n권한이 바뀌었다면 [페이스북으로 연결하기]를 다시 눌러 주세요.", 'err');
-    foreach ($f['forms'] as $form) {
-        lt_source_add_meta($member['mb_id'], $pg['page_id'], $pg['page_name'], $form['id'], $form['name'] ?? $form['id'], meta_questions_normalize($form['questions'] ?? []), $form['status'] ?? '', $form['created_time'] ?? '');
-    }
-    lt_go(LT_URL.'/connect.php', $pg['page_name'].' 리드폼 '.count($f['forms']).'개를 새로 불러왔어요.');
+    $r = lt_fb_sync_forms($pg, true);
+    if (!$r['ok']) lt_go(LT_URL.'/connect.php', '양식을 불러오지 못했어요: '.$r['msg']."\n권한이 바뀌었다면 [페이스북으로 연결하기]를 다시 눌러 주세요.", 'err');
+    lt_go(LT_URL.'/connect.php', $pg['page_name'].' 리드폼 '.$r['count'].'개를 새로 불러왔어요.'.($r['new'] ? ' (새 양식 '.$r['new'].'개)' : ''));
 }
 
 if ($act === 'off') {

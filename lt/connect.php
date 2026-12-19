@@ -47,7 +47,7 @@ lt_head('메타 연결', 'meta');
             <?php if ($pg['active']) { ?>
             <form method="post" action="<?php echo LT_URL; ?>/fb_action.php" style="display:inline"><?php echo lt_token_field(); ?>
               <input type="hidden" name="act" value="sync"><input type="hidden" name="pid" value="<?php echo (int)$pg['id']; ?>">
-              <button class="lt-btn xs line">폼 새로고침</button></form>
+              <button class="lt-btn xs line">양식 불러오기</button></form>
             <form method="post" action="<?php echo LT_URL; ?>/fb_action.php" style="display:inline" data-confirm-submit="이 페이지 연결을 끊을까요? (받은 리드는 그대로 남아요)"><?php echo lt_token_field(); ?>
               <input type="hidden" name="act" value="off"><input type="hidden" name="pid" value="<?php echo (int)$pg['id']; ?>">
               <button class="lt-btn xs red">연결 끊기</button></form>
@@ -64,7 +64,7 @@ lt_head('메타 연결', 'meta');
     <ol class="lt-steps">
       <li>페이스북 연결 때 <b>모든 권한을 허용</b>했는지 확인해 주세요. 하나라도 끄면 리드를 못 받아요.</li>
       <li>메타 비즈니스 설정 → <b>연동 → 리드 액세스</b>에서 해당 페이지에 <b>리드톡</b> 앱이 허용돼 있는지 확인해 주세요.</li>
-      <li>리드폼에 다른 CRM 연결이 걸려 있어도 리드톡은 함께 받을 수 있어요. 그래도 안 되면 [폼 새로고침]을 눌러 주세요.</li>
+      <li>리드폼에 다른 CRM 연결이 걸려 있어도 리드톡은 함께 받을 수 있어요. 그래도 안 되면 [양식 불러오기]를 눌러 주세요.</li>
     </ol>
   </div>
 </div>

@@ -40,6 +40,14 @@ while ($pg = sql_fetch_array($pages)) {
         }
     }
 }
+// 10분마다 연결된 페이지의 양식 목록도 다시 불러오기 (새로 만든 양식 자동 추가)
+$fs = 0;
+if (time() - (int)lt_setting('meta_forms_sync_last') >= 570) {
+    lt_setting_set('meta_forms_sync_last', (string)time());
+    $ps = sql_query("select p.* from lt_fb_page p join lt_member m on m.mb_id = p.mb_id where p.active = 1 and p.broken_at is null");
+    while ($p = sql_fetch_array($ps)) { $r = lt_fb_sync_forms($p); if ($r['ok']) $fs += $r['new']; }
+}
+
 lt_setting_set('meta_poll_last', (string)$start);
-echo date('Y-m-d H:i:s')." 페이지 {$np}개 확인 · 놓친 리드 {$new}건 처리\n";
+echo date('Y-m-d H:i:s')." 페이지 {$np}개 확인 · 놓친 리드 {$new}건 처리 · 새 양식 {$fs}개\n";
 flock($lockf, LOCK_UN);
