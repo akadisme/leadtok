@@ -328,7 +328,7 @@ function lt_check_daangn_source($src, $send = true)
 // 메타 양식 상태
 function lt_form_status_label($s)
 {
-    return ['ACTIVE' => ['사용 중', 'green'], 'ARCHIVED' => ['보관됨', 'gray'], 'DRAFT' => ['임시 저장', 'orange'], 'DELETED' => ['삭제됨', 'red']][strtoupper((string)$s)] ?? null;
+    return ['ACTIVE' => ['메타: 사용 중', 'green'], 'ARCHIVED' => ['메타: 보관됨', 'gray'], 'DRAFT' => ['메타: 임시 저장', 'orange'], 'DELETED' => ['메타: 삭제됨', 'red']][strtoupper((string)$s)] ?? null;
 }
 
 function lt_status_label($s)
