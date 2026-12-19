@@ -51,6 +51,7 @@ CREATE TABLE IF NOT EXISTS `lt_source` (
   `sheet_tab` varchar(255) NOT NULL DEFAULT '',
   `questions` mediumtext,
   `active` tinyint NOT NULL DEFAULT 0,
+  `box` tinyint NOT NULL DEFAULT 0,
   `pf_id` varchar(100) NOT NULL DEFAULT '',
   `template_id` varchar(100) NOT NULL DEFAULT '',
   `template_name` varchar(255) NOT NULL DEFAULT '',

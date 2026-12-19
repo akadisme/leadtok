@@ -22,6 +22,8 @@ $col = sql_fetch("show columns from lt_lead like 'campaign_name'");
 if (!$col) sql_query("alter table lt_lead add `campaign_name` varchar(255) NOT NULL DEFAULT '' after `assigned`, add `adset_name` varchar(255) NOT NULL DEFAULT '' after `campaign_name`");
 $col = sql_fetch("show columns from lt_member like 'hidden_tpls'");
 if (!$col) sql_query("alter table lt_member add `hidden_tpls` text after `auto_renew`");
+$col = sql_fetch("show columns from lt_source like 'box'");
+if (!$col) sql_query("alter table lt_source add `box` tinyint NOT NULL DEFAULT 0"); // 0 자동, 1 보관함, 2 사용 (메타 상태와 상관없이 보이기)
 $col = sql_fetch("show columns from lt_fb_page like 'broken_at'");
 if (!$col) sql_query("alter table lt_fb_page add `broken_at` datetime DEFAULT NULL, add `broken_msg` varchar(300) NOT NULL DEFAULT '', add `broken_sms_at` datetime DEFAULT NULL");
 $col = sql_fetch("show columns from lt_member like 'tpl_recent'");
