@@ -194,9 +194,21 @@ function lt_process_lead($lead_id, $force = false)
     if (!$targets) return $set('fail', '받을 번호가 없어요 (관리자·담당자 번호를 넣어 주세요)');
 
     $vars = lt_build_vars($src, $lead, $assignee);
+    // 최고관리자 계정만: 관리자에게 가는 알림톡의 문의내용 끝에 유입 경로 한 줄
+    global $config;
+    $admin_vars = $vars;
+    $plabel = meta_platform_label($lead['platform'] ?? '');
+    if ($plabel !== '' && !empty($config['cf_admin']) && $lead['mb_id'] === $config['cf_admin']) {
+        foreach ((array)json_decode($src['var_map'] ?? '{}', true) as $var => $m) {
+            if (($m['type'] ?? '') !== 'all') continue;
+            $k = '#{'.$var.'}';
+            $cur = $admin_vars[$k] ?? '-';
+            $admin_vars[$k] = ($cur === '-' ? '' : $cur)."\n· 유입 경로 : ".$plabel;
+        }
+    }
     $ok = 0; $fails = [];
     foreach ($targets as $phone => $who) {
-        $r = sol_send_alimtalk($lm, $phone, $src['pf_id'], $src['template_id'], $vars);
+        $r = sol_send_alimtalk($lm, $phone, $src['pf_id'], $src['template_id'], strpos($who, '관리자') === 0 ? $admin_vars : $vars);
         sql_query("insert into lt_send_log set mb_id = '".lt_esc($lead['mb_id'])."', lead_id = '".(int)$lead['id']."',
                    to_phone = '".lt_esc($phone)."', who = '".lt_esc($who)."', ok = '".($r['ok'] ? 1 : 0)."',
                    message = '".lt_esc(mb_substr($r['msg'], 0, 300))."', created_at = '".lt_now()."'");
