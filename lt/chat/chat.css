@@ -18,7 +18,7 @@
 .cdc-m{display:flex;flex-direction:column;align-items:flex-start;margin:0 0 10px;max-width:86%}
 .cdc-m.me{align-items:flex-end;margin-left:auto}
 .cdc-who{font-size:11.5px;color:#000;font-weight:700;margin:0 0 3px 2px}
-.cdc-b{background:#fff;border:1px solid #8f9aa6;border-radius:4px 16px 16px 16px;padding:9px 12px;font-size:14px;line-height:1.55;word-break:break-word}
+.cdc-b{background:#fff;border:1px solid #6b7682;border-radius:4px 16px 16px 16px;padding:9px 12px;font-size:14px;line-height:1.55;word-break:break-word}
 .cdc-b a{color:#0b7d73}
 .cdc-m.me .cdc-b{background:#0f9b8e;border-color:#0f9b8e;color:#fff;border-radius:16px 4px 16px 16px}
 .cdc-m.me .cdc-b a{color:#fff}
@@ -31,15 +31,15 @@
 .cdc-chip:hover{background:#DDF4F1}
 .cdc-sep{text-align:center;font-size:11.5px;color:#000;margin:6px 0 12px}
 .cdc-empty{text-align:center;color:#000;font-size:14px;padding:30px 10px}
-.cdc-contact{background:#fff;border-top:1px solid #8f9aa6;padding:10px 12px}
+.cdc-contact{background:#fff;border-top:1px solid #6b7682;padding:10px 12px}
 .cdc-contact p{margin:0 0 8px;font-size:13px;color:#000}
 .cdc-crow{display:flex;gap:6px;margin-bottom:6px}
-.cdc-crow input{flex:1;min-width:0;border:1px solid #8f9aa6;border-radius:9px;padding:9px 10px;font:14px inherit;font-family:inherit}
+.cdc-crow input{flex:1;min-width:0;border:1px solid #6b7682;border-radius:9px;padding:9px 10px;font:14px inherit;font-family:inherit}
 .cdc-crow input[name=name]{flex:.6}
 .cdc-crow button{flex:1;border:0;border-radius:9px;padding:9px;font-weight:700;font-family:inherit;cursor:pointer}
 .cdc-csave{background:#0f9b8e;color:#fff}.cdc-cskip{background:#EEF2F3;color:#000}
-.cdc-input{display:flex;align-items:flex-end;gap:8px;padding:10px 10px 12px;background:#fff;border-top:1px solid #8f9aa6}
-.cdc-input textarea{flex:1;resize:none;border:1px solid #8f9aa6;border-radius:14px;padding:10px 12px;font:15px/1.4 inherit;font-family:inherit;max-height:110px;outline:0}
+.cdc-input{display:flex;align-items:flex-end;gap:8px;padding:10px 10px 12px;background:#fff;border-top:1px solid #6b7682}
+.cdc-input textarea{flex:1;resize:none;border:1px solid #6b7682;border-radius:14px;padding:10px 12px;font:15px/1.4 inherit;font-family:inherit;max-height:110px;outline:0}
 .cdc-input textarea:focus{border-color:#0f9b8e}
 .cdc-input button{width:42px;height:42px;border-radius:50%;border:0;background:#0f9b8e;color:#fff;font-size:17px;cursor:pointer;flex:none}
 @media (max-width:700px){
