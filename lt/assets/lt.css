@@ -285,3 +285,20 @@ a:hover{text-decoration:underline}
 .lt-pf i{font-style:normal;font-size:13px;line-height:1}
 .lt-pf-fb{background:#e5effd;color:#1d5bbf}.lt-pf-ig{background:#fde8f3;color:#b0236e}.lt-pf-wa{background:#e3f6ea;color:#16794a}
 .lt-pf-threads{background:#eef1f4;color:#1f2a33}.lt-pf-msgr{background:#ece9fe;color:#5b3fd1}.lt-pf-an{background:#fff0dc;color:#a65a00}
+/* 토글 스위치 (켜기/끄기는 항상 이 모양) */
+.lt-sw{position:relative;display:inline-block;flex:0 0 52px;width:52px;height:30px;vertical-align:middle;margin:0}
+.lt-sw input{position:absolute;opacity:0;width:0;height:0}
+.lt-sw i{position:absolute;inset:0;background:#cfd6dc;border-radius:99px;transition:.2s;cursor:pointer}
+.lt-sw i:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.lt-sw input:checked+i{background:var(--pri)}
+.lt-sw input:checked+i:before{transform:translateX(22px)}
+.lt-sw-row{display:flex;align-items:center;gap:10px;font-weight:700;margin:14px 0 6px;cursor:pointer}
+.lt-form .lt-sw-row{margin:16px 0 6px}
+/* 관리자 > 앱·푸시 항목 표 */
+.pt-tbl th,.pt-tbl td{vertical-align:middle;padding:10px 8px}
+.pt-tbl th{white-space:nowrap}
+.pt-tbl input[type=text]{width:100%;height:40px;padding:0 10px;border:1px solid var(--line);border-radius:8px;font-size:14.5px;background:#fff;box-sizing:border-box}
+.pt-tbl input[type=text]:focus{outline:2px solid var(--pri-l);border-color:var(--pri)}
+.pt-tbl .num{width:70px}.pt-tbl .grp{width:110px}
+.pt-tbl .ck{text-align:center;width:72px}
+.pt-tbl .code{display:inline-block;margin-top:4px;font-size:12px;color:#8a949c}

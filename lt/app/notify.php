@@ -26,12 +26,6 @@ lt_head('알림 설정', 'notify');
 .nt-row:last-child{border-bottom:0}
 .nt-row b{font-size:16px;display:block;margin-bottom:3px}
 .nt-row span{font-size:14px;color:#6b7680;line-height:1.5}
-.nt-sw{position:relative;flex:0 0 52px;width:52px;height:30px}
-.nt-sw input{opacity:0;width:0;height:0}
-.nt-sw i{position:absolute;inset:0;background:#cfd6dc;border-radius:99px;transition:.2s;cursor:pointer}
-.nt-sw i:before{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.nt-sw input:checked+i{background:var(--pri)}
-.nt-sw input:checked+i:before{transform:translateX(22px)}
 .nt-grp{font-size:14px;font-weight:800;color:var(--pri);margin:0 0 2px}
 </style>
 <div class="lt-wrap" style="max-width:720px">
@@ -46,7 +40,7 @@ lt_head('알림 설정', 'notify');
     <?php foreach ($list as $t) { $on = lt_push_on($mb, $t['code']); ?>
     <div class="nt-row">
       <div><b><?php echo lt_h($t['title']); ?></b><span><?php echo lt_h($t['descr']); ?></span></div>
-      <label class="nt-sw"><input type="checkbox" data-code="<?php echo lt_h($t['code']); ?>" <?php echo $on ? 'checked' : ''; ?>><i></i></label>
+      <label class="lt-sw"><input type="checkbox" data-code="<?php echo lt_h($t['code']); ?>" <?php echo $on ? 'checked' : ''; ?>><i></i></label>
     </div>
     <?php } ?>
   </div>
@@ -54,7 +48,7 @@ lt_head('알림 설정', 'notify');
   <p style="text-align:center"><a class="lt-btn line" href="<?php echo LT_URL; ?>/app/inbox.php">받은 알림 보기</a></p>
 </div>
 <script>
-document.querySelectorAll('.nt-sw input').forEach(function(c){
+document.querySelectorAll('.lt-sw input').forEach(function(c){
   c.addEventListener('change', function(){
     var f = new FormData(); f.append('act','set'); f.append('code', c.dataset.code); f.append('on', c.checked ? 1 : 0);
     f.append('lt_token', <?php echo json_encode(lt_token()); ?>);
