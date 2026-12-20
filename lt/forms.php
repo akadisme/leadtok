@@ -102,7 +102,7 @@ lt_head('폼·발송 설정', 'forms');
             <button class="lt-btn xs <?php echo $s['active'] ? '' : 'gray'; ?>" style="white-space:nowrap"><?php echo $s['active'] ? '켜짐' : '꺼짐'; ?></button></form><?php } ?></td>
         <td style="white-space:nowrap"><a class="lt-btn xs line" href="<?php echo LT_URL; ?>/form_edit.php?id=<?php echo (int)$s['id']; ?>">설정</a>
           <?php if ($s['type'] === 'meta') { ?>
-          <a class="lt-btn xs line" href="<?php echo LT_URL; ?>/form_preview.php?id=<?php echo (int)$s['id']; ?>">미리보기</a>
+          <a class="lt-btn xs line" href="<?php echo LT_URL; ?>/form_preview.php?id=<?php echo (int)$s['id']; ?>">양식 보기</a>
           <form method="post" action="<?php echo LT_URL; ?>/fb_action.php" style="display:inline" data-confirm-submit="최근 90일 리드를 가져올까요? 알림톡은 보내지 않아요."><?php echo lt_token_field(); ?>
             <input type="hidden" name="act" value="import"><input type="hidden" name="sid" value="<?php echo (int)$s['id']; ?>"><button class="lt-btn xs gray">지난 리드 가져오기</button></form>
           <?php } ?>

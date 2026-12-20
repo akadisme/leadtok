@@ -30,7 +30,7 @@ function fp_lines($v) { // 문자열 또는 문자열 배열 → 줄 목록
 function fp_text($v) { return nl2br(lt_h(implode("\n", fp_lines($v)))); }
 
 $qtype = isset($f['is_optimized_for_quality']) ? ($f['is_optimized_for_quality'] ? '구매 의향 높음 (제출 전 확인 화면 있음)' : '볼륨 우선') : '';
-lt_head('양식 미리보기', 'forms');
+lt_head('양식 보기', 'forms');
 ?>
 <style>
 .fp-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;align-items:start}
@@ -48,7 +48,7 @@ lt_head('양식 미리보기', 'forms');
 .fp-small{font-size:12px;color:#888;margin-top:10px;line-height:1.6;word-break:break-all}
 </style>
 <div class="lt-wrap">
-  <h1 class="lt-h1">양식 미리보기</h1>
+  <h1 class="lt-h1">양식 보기</h1>
   <p class="lt-desc"><b><?php echo lt_h($src['name']); ?></b> · <?php echo lt_h($src['page_name']); ?> · 양식 ID <?php echo lt_h($src['form_id']); ?>
     <?php if ($qtype) echo '<br>양식 유형: <b>'.$qtype.'</b>'; ?></p>
   <p class="lt-muted" style="margin:-4px 0 14px">메타에서 받아온 글자로 그린 화면이에요. 배경 이미지와 글꼴은 실제와 조금 달라요.</p>
