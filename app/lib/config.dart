@@ -2,7 +2,7 @@
 const siteUrl = 'https://leadtok.kr';
 
 /// 앱이 켜지면 처음 여는 화면 (로그인 전이면 로그인 화면으로 넘어가요)
-const homeUrl = '$siteUrl/lt/leads.php';
+const homeUrl = '$siteUrl/lt/';
 
 /// 푸시 등록 · 버전 확인 주소 (리드톡 서버 안)
 const apiBase = '$siteUrl/lt/app';

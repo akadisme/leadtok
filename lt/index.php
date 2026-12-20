@@ -1,6 +1,8 @@
 <?php
 include_once(__DIR__.'/_common.php');
 
+// 앱에서 로그인 안 했으면 바로 로그인 화면으로
+if (!$is_member && lt_is_app() && !lt_in('home')) { header('Location: '.G5_BBS_URL.'/login.php?url='.urlencode('/lt/')); exit; }
 // 로그인 안 했거나 ?home=1 이면 홈페이지(소개 화면)
 if (!$is_member || lt_in('home')) { include LT_PATH.'/landing.inc.php'; exit; }
 

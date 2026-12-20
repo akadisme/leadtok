@@ -65,7 +65,7 @@ function lt_top_nav($active = '')
       <?php } ?>
       <?php if ($is_admin !== 'super' && function_exists('cd_chat_is_agent') && cd_chat_is_agent($member['mb_id'])) { ?><a href="<?php echo LT_URL; ?>/adm/chat.php" class="adm <?php echo $active === 'adm' ? 'on' : ''; ?>">💬 고객센터 답변</a><?php } ?>
       <?php if ($is_admin === 'super') { ?><a href="<?php echo LT_URL; ?>/adm/<?php echo $need ? 'chat.php' : ''; ?>" class="adm <?php echo $active === 'adm' ? 'on' : ''; ?>">관리자<?php echo $need ? ' <span class="lt-badge red">💬 '.$need.'</span>' : ''; ?></a><?php } ?>
-      <a href="<?php echo G5_BBS_URL; ?>/logout.php?url=<?php echo urlencode(lt_is_app() ? '/bbs/login.php?url=%2Flt%2Fleads.php' : '/lt/'); ?>" class="out">로그아웃</a>
+      <a href="<?php echo G5_BBS_URL; ?>/logout.php?url=<?php echo urlencode(lt_is_app() ? '/bbs/login.php?url=%2Flt%2F' : '/lt/'); ?>" class="out">로그아웃</a>
     </nav>
     <?php } else { ?>
     <nav class="lt-nav lt-nav-guest">
@@ -73,7 +73,7 @@ function lt_top_nav($active = '')
       <a href="<?php echo LT_URL; ?>/guide.php">연결 안내</a>
       <a href="<?php echo LT_URL; ?>/help/">이용 안내</a>
       <?php if (!lt_is_app()) { ?><a href="<?php echo LT_URL; ?>/app/">📱 앱</a><?php } ?>
-      <a class="lt-login" href="<?php echo G5_BBS_URL; ?>/login.php?url=<?php echo urlencode(lt_is_app() ? '/lt/leads.php' : '/lt/'); ?>">로그인</a>
+      <a class="lt-login" href="<?php echo G5_BBS_URL; ?>/login.php?url=<?php echo urlencode('/lt/'); ?>">로그인</a>
       <a class="lt-btn sm" href="<?php echo G5_BBS_URL; ?>/register.php">무료로 시작하기</a>
     </nav>
     <?php } ?>
