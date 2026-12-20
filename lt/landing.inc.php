@@ -110,14 +110,19 @@ lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
   <div class="lt-wrap" style="max-width:820px">
     <h2>자주 묻는 질문</h2>
     <p class="sub">궁금한 점을 미리 정리했어요</p>
-    <details><summary>카카오 알림톡을 쓰려면 무엇이 필요한가요?</summary>
+    <details><summary><span class="fq-ic">💬</span><span class="fq-q">카카오 알림톡을 쓰려면 무엇이 필요한가요?</span><i class="fq-arr"></i></summary>
       <p>내 카카오톡 채널과 알림톡 발송 API 키가 필요해요. [내 정보]에 API 키를 넣으면 채널 연결과 템플릿 등록은 리드톡 화면에서 바로 할 수 있어요.</p></details>
-    <details><summary>메타 리드폼은 어떻게 연결하나요?</summary>
+    <details><summary><span class="fq-ic">🔗</span><span class="fq-q">메타 리드폼은 어떻게 연결하나요?</span><i class="fq-arr"></i></summary>
       <p>[페이스북 연결] 버튼을 눌러 로그인하고 페이지를 고르면 끝이에요. 메타 화면에서 따로 설정할 것이 없어요.</p></details>
-    <details><summary>당근 리드폼도 되나요?</summary>
+    <details><summary><span class="fq-ic">🥕</span><span class="fq-q">당근 리드폼도 되나요?</span><i class="fq-arr"></i></summary>
       <p>당근 리드폼은 구글 시트로 쌓이기 때문에, 그 시트를 리드톡 안내 이메일로 공유하고 주소를 붙여넣으면 몇 분마다 새 문의를 확인해 알림톡을 보내요.</p></details>
-    <details><summary>이용 기간이 끝나면 리드가 사라지나요?</summary>
+    <details><summary><span class="fq-ic">🗂️</span><span class="fq-q">이용 기간이 끝나면 리드가 사라지나요?</span><i class="fq-arr"></i></summary>
       <p>아니요. 리드는 계속 안전하게 저장되고, 알림톡 발송만 멈춰요. 요금제를 다시 고르면 바로 이어서 쓸 수 있어요.</p></details>
+    <div class="fq-more">
+      <div class="fq-bubbles"><span>궁금한 게 있어요!</span><span class="me">편하게 물어보세요 😊</span></div>
+      <div><b>찾는 답이 없나요?</b><p>고객센터 채팅으로 물어보면 바로 답해 드려요.</p>
+        <a class="lt-btn" href="?home=1&amp;chat=1" onclick="if(window.cdChatOpen){cdChatOpen();return false;}">💬 고객센터에 물어보기</a></div>
+    </div>
   </div>
 </section>
 
