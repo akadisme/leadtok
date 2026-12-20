@@ -26,7 +26,8 @@ a:hover{text-decoration:underline}
  .lt-only-m{display:inline}
  .lt-nav:not(.lt-nav-guest){display:none;position:absolute;top:62px;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;padding:8px 14px 14px;border-bottom:1px solid var(--line)}
  body.lt-open .lt-nav{display:flex}
- .lt-nav-guest a:not(.lt-btn){display:none}
+ .lt-nav-guest a:not(.lt-btn):not(.lt-login){display:none}
+ .lt-nav-guest a.lt-login{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:14px;font-weight:700;background:#fff}
 }
 .lt-main{min-height:70vh;padding:22px 0 50px}
 .lt-h1{font-size:24px;margin:6px 0 4px}
