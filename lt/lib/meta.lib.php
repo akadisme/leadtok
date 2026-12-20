@@ -149,9 +149,25 @@ function meta_platform_label($p, $emoji = true)
 {
     $p = strtolower(trim((string)$p));
     $m = ['fb' => ['📘', '페이스북'], 'facebook' => ['📘', '페이스북'], 'ig' => ['📷', '인스타그램'], 'instagram' => ['📷', '인스타그램'],
-          'msgr' => ['💬', '메신저'], 'messenger' => ['💬', '메신저'], 'an' => ['📱', '오디언스 네트워크'], 'wa' => ['💬', '왓츠앱'], 'threads' => ['🧵', '스레드']];
+          'msgr' => ['💬', '메신저'], 'messenger' => ['💬', '메신저'], 'an' => ['📱', '오디언스 네트워크'], 'wa' => ['💬', '왓츠앱'], 'whatsapp' => ['💬', '왓츠앱'], 'audience_network' => ['📱', '오디언스 네트워크'], 'threads' => ['🧵', '스레드']];
     if (!isset($m[$p])) return $p === '' ? '' : $p;
     return $emoji ? $m[$p][0].' '.$m[$p][1] : $m[$p][1];
+}
+// 노출 위치 목록 (리드 목록 걸러 보기) — 값 => [이름, 같은 뜻 값들]
+function meta_platform_list()
+{
+    return ['fb' => ['페이스북', ['fb', 'facebook']], 'ig' => ['인스타그램', ['ig', 'instagram']], 'msgr' => ['메신저', ['msgr', 'messenger']],
+            'an' => ['오디언스 네트워크', ['an', 'audience_network']], 'wa' => ['왓츠앱', ['wa', 'whatsapp']], 'threads' => ['스레드', ['threads']]];
+}
+// 노출 위치 표시 (로고 + 이름) — 로고 파일: lt/assets/pf/<값>.png · 로고 없는 곳(메신저 · 오디언스 네트워크)은 아이콘
+function meta_platform_badge($p)
+{
+    $p = strtolower(trim((string)$p)); if ($p === '') return '';
+    $key = ''; foreach (meta_platform_list() as $k => $v) if (in_array($p, $v[1], true)) $key = $k;
+    if ($key === '') return '<span class="lt-pf">'.lt_h($p).'</span>';
+    $name = meta_platform_list()[$key][0];
+    $ico = is_file(LT_PATH.'/assets/pf/'.$key.'.png') ? '<img src="'.LT_URL.'/assets/pf/'.$key.'.png" alt="">' : '<i>'.($key === 'an' ? '📱' : '💬').'</i>';
+    return '<span class="lt-pf lt-pf-'.$key.'" title="노출 위치: '.lt_h($name).'">'.$ico.lt_h($name).'</span>';
 }
 
 // 리드 1건 상세

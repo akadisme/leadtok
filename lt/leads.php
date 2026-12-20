@@ -23,7 +23,9 @@ $sid = (int)lt_in('sid');
 $st = lt_in('st');
 $q = trim(lt_in('q'));
 $d1 = lt_in('d1'); $d2 = lt_in('d2');
+$pf = lt_in('pf'); $pfl = meta_platform_list(); if (!isset($pfl[$pf])) $pf = '';
 $where = "l.mb_id='{$mb}'";
+if ($pf) $where .= " and l.platform in ('".implode("','", array_map('lt_esc', $pfl[$pf][1]))."')"; // 노출 위치
 if ($sid) $where .= " and l.source_id='{$sid}'";
 if ($st === 'fail') $where .= " and l.send_status in ('fail','partial')";
 elseif ($st) $where .= " and l.send_status='".lt_esc($st)."'";
@@ -57,7 +59,7 @@ $pages = max(1, (int)ceil($total / $rows));
 $r = sql_query("select l.*, s.name sname, s.type stype from lt_lead l left join lt_source s on s.id=l.source_id
                 where {$where} order by l.id desc limit ".(($page - 1) * $rows).", {$rows}");
 $srcs = sql_query("select id, name, type from lt_source where mb_id='{$mb}' order by name");
-$qs = function ($extra = []) { return '?'.http_build_query(array_merge(['sid' => lt_in('sid'), 'st' => lt_in('st'), 'q' => lt_in('q'), 'd1' => lt_in('d1'), 'd2' => lt_in('d2')], $extra)); };
+$qs = function ($extra = []) { return '?'.http_build_query(array_merge(['sid' => lt_in('sid'), 'st' => lt_in('st'), 'q' => lt_in('q'), 'd1' => lt_in('d1'), 'd2' => lt_in('d2'), 'pf' => $pf], $extra)); };
 
 lt_head('리드 목록', 'leads');
 ?>
@@ -74,6 +76,9 @@ lt_head('리드 목록', 'leads');
         <?php foreach (['sent' => '발송', 'fail' => '실패', 'off' => '꺼짐', 'limit' => '한도 초과', 'expired' => '기간 만료', 'import' => '가져옴'] as $k => $v) { ?>
           <option value="<?php echo $k; ?>" <?php echo $st === $k ? 'selected' : ''; ?>><?php echo $v; ?></option><?php } ?>
       </select>
+      <select name="pf"><option value="">노출 위치 전체</option>
+        <?php foreach ($pfl as $k => $v) { ?><option value="<?php echo $k; ?>" <?php echo $pf === $k ? 'selected' : ''; ?>><?php echo $v[0]; ?></option><?php } ?>
+      </select>
       <input type="text" name="q" value="<?php echo lt_h($q); ?>" placeholder="이름·전화·답변 검색">
       <input type="date" name="d1" value="<?php echo lt_h($d1); ?>" class="lt-input"><input type="date" name="d2" value="<?php echo lt_h($d2); ?>" class="lt-input">
       <button class="lt-btn sm auto">찾기</button>
@@ -89,7 +94,7 @@ lt_head('리드 목록', 'leads');
         <td style="white-space:nowrap"><?php echo substr($row['received_at'], 0, 16); ?>
           <?php if ($row['lead_time'] && substr($row['lead_time'], 0, 16) !== substr($row['received_at'], 0, 16)) echo '<div class="lt-muted">접수 '.substr($row['lead_time'], 5, 11).'</div>'; ?></td>
         <td><span class="lt-badge <?php echo $row['stype'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $row['stype'] === 'meta' ? '메타' : '당근'; ?></span>
-          <?php $pl = meta_platform_label($row['platform'] ?? ''); if ($pl !== '') echo ' <span class="lt-badge '.(in_array($row['platform'], ['ig','instagram']) ? 'pink' : 'blue').'">'.lt_h($pl).'</span>'; ?>
+          <?php echo ' '.meta_platform_badge($row['platform'] ?? ''); ?>
           <div><?php echo lt_h($row['sname']); ?></div>
           <?php if (!empty($row['campaign_name']) || !empty($row['adset_name'])) echo '<div class="lt-muted">'.lt_h(trim($row['campaign_name'].' · '.$row['adset_name'], ' ·')).'</div>'; ?></td>
         <td style="white-space:nowrap"><b><?php echo lt_h($row['name'] ?: '-'); ?></b>
