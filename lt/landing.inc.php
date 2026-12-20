@@ -127,7 +127,7 @@ lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
     <p class="sub">리드폼 알림을 더 잘 받는 방법을 정리했어요</p>
     <div class="lt-help-cards">
     <?php foreach (array_slice(include LT_PATH.'/help/articles.php', 0, 4, true) as $k => $a) { ?>
-      <a class="lt-card lt-help-card" href="<?php echo LT_URL; ?>/help/<?php echo $k; ?>.php"><b><?php echo lt_h($a['title']); ?></b><span><?php echo lt_h($a['desc']); ?></span></a>
+      <a class="lt-card lt-help-card" href="<?php echo LT_URL; ?>/help/<?php echo $k; ?>.php"><?php echo lt_help_shot($k); ?><b><?php echo lt_h($a['title']); ?></b><span><?php echo lt_h($a['desc']); ?></span></a>
     <?php } ?>
     </div>
     <p style="text-align:center;margin-top:14px"><a class="lt-btn line" href="<?php echo LT_URL; ?>/help/">이용 안내 모두 보기 →</a></p>

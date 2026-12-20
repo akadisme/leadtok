@@ -11,6 +11,7 @@ lt_head('이용 안내', '');
   <div class="lt-help-cards">
   <?php foreach ($arts as $k => $a) { ?>
     <a class="lt-card lt-help-card" href="<?php echo LT_URL; ?>/help/<?php echo $k; ?>.php">
+      <?php echo lt_help_shot($k); ?>
       <b><?php echo lt_h($a['title']); ?></b>
       <span><?php echo lt_h($a['desc']); ?></span>
     </a>

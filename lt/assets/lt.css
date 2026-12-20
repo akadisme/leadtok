@@ -1,4 +1,4 @@
-:root{--pri:#0f9b8e;--pri-d:#0b7d73;--pri-l:#e6f6f4;--navy:#1f3354;--ink:#26323f;--sub:#6b7785;--line:#e3e8ee;--bg:#f5f7fa;--card:#fff;
+:root{--pri:#0f9b8e;--pri-d:#0b7d73;--pri-l:#e6f6f4;--navy:#1f3354;--ink:#26323f;--sub:#4a5562;--line:#d3dae3;--bg:#f5f7fa;--card:#fff;
 --ok:#1f9d55;--warn:#d97706;--err:#dc3545;--r:12px}
 *{box-sizing:border-box}
 body{margin:0;word-break:keep-all;overflow-wrap:break-word;font-family:'Pretendard','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:var(--ink);background:var(--bg);font-size:15px;line-height:1.6}
@@ -121,7 +121,7 @@ a:hover{text-decoration:underline}
 .lp-feat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:22px}
 .lp-feat .ic{font-size:28px}
 .lp-feat h3{margin:8px 0 6px;font-size:18px}
-.lp-feat p{margin:0;color:var(--sub);font-size:14.5px}
+.lp-feat p{margin:0;color:#222;font-size:15px;line-height:1.65}
 .lp-price{background:#fff;border:1px solid var(--line);border-radius:16px;padding:26px;text-align:center}
 .lp-price.best{border:2px solid var(--pri);box-shadow:0 8px 30px rgba(15,155,142,.12)}
 .lp-price h3{margin:0 0 6px}
@@ -268,10 +268,10 @@ a:hover{text-decoration:underline}
 .lt-article details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:#fff}
 .lt-article summary{font-weight:700;cursor:pointer}
 .lt-help-cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.lt-help-card{display:block;color:var(--ink)!important;text-decoration:none!important;margin:0}
+.lt-help-card{display:block;color:var(--ink)!important;text-decoration:none!important;margin:0;padding:0;overflow:hidden}
 .lt-help-card:hover{border-color:var(--pri)}
-.lt-help-card b{display:block;font-size:16.5px;margin-bottom:6px}
-.lt-help-card span{color:var(--sub);font-size:14px;line-height:1.6}
+.lt-help-card>b{display:block;font-size:17px;margin:14px 20px 6px;line-height:1.45;color:#111}
+.lt-help-card>span{display:block;color:#222;font-size:15px;line-height:1.65;margin:0 20px 18px}
 .lt-help-list{padding-left:20px;line-height:2}
 @media(max-width:600px){.lt-help-cards{grid-template-columns:1fr}}
 
@@ -302,3 +302,15 @@ a:hover{text-decoration:underline}
 .pt-tbl .num{width:70px}.pt-tbl .grp{width:110px}
 .pt-tbl .ck{text-align:center;width:72px}
 .pt-tbl .code{display:inline-block;margin-top:4px;font-size:12px;color:#8a949c}
+
+/* 이용 안내 카드 그림 · 선명하게 */
+.lt-help-shot{margin:0;height:178px;padding:16px 20px}
+.lt-help-card .lp-shot span{display:inline}
+.ms-kakao{background:#fee500;border-radius:12px;padding:10px 14px;line-height:1.6;color:#222;box-shadow:0 2px 8px rgba(31,51,84,.1)}
+.ms-kakao b{display:block;margin-bottom:2px}
+.ms-time{display:flex;align-items:center;gap:14px;background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 2px 8px rgba(31,51,84,.08)}
+.ms-time b{font-size:28px;color:var(--pri-d);white-space:nowrap}
+.ms-time span{line-height:1.5;font-weight:700;color:#222}
+.lp-sec .sub,.lt-desc{color:#333}
+.lp-feat,.lt-help-card{border-color:#cfd7e0}
+.lp-feat h3{color:#111}

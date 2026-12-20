@@ -8,7 +8,7 @@ function lt_head_tags()
         .'<link rel="icon" type="image/png" sizes="192x192" href="'.LT_URL.'/assets/icon/icon192.png">'
         .'<link rel="apple-touch-icon" href="'.LT_URL.'/assets/icon/apple-touch-icon.png">'
         .'<meta property="og:image" content="'.LT_URL.'/assets/icon/icon512.png">'
-        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=20">';
+        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=21">';
 }
 
 function lt_head($title = '', $active = '')
@@ -208,4 +208,18 @@ function lt_seo_tags($title = '')
         $h .= '<script type="application/ld+json">'.json_encode($j, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES).'</script>';
     }
     return $h;
+}
+
+/** 이용 안내 카드 위 그림 (글만 있으면 휴대폰에서 심심해서) */
+function lt_help_shot($slug)
+{
+    $m = [
+        'meta-leadform-kakao' => '<div class="ms-fb">f&nbsp; 페이스북으로 연결하기</div><div class="ms-kakao"><b>💬 알림톡 도착</b>고객명 홍길동 · 010-1234-5678<br>문의내용 · 84㎡ 분양가표 받고 싶어요</div>',
+        'daangn-leadform-alert' => '<div class="ms-sheet"><div class="h"><span>응답 일시</span><span>이름</span><span>연락처</span></div><div class="new"><span>03-02 14:31</span><span>이바다</span><span>010-****</span></div></div><div class="ms-tag">🥕 새 문의 → 카톡 알림톡 발송</div>',
+        'leads-round-robin' => '<div class="ms-rr"><div class="p">1<br><small>박팀장</small></div><span>→</span><div class="p">2<br><small>이실장</small></div><span>→</span><div class="p">3<br><small>최대리</small></div></div><div class="ms-tag">👑 관리자에게는 매번 함께</div>',
+        'alimtalk-template-for-leads' => '<div class="ms-tpl">상담 문의가 도착했어요<br>고객명: <em>#{고객명}</em><br>연락처: <em>#{연락처}</em><br>문의내용: <em>#{문의내용}</em></div>',
+        'meta-leads-not-coming' => '<div class="ms-st"><div>웹훅 연결 <span class="lt-badge green">정상</span></div><div>페이지 권한 <span class="lt-badge red">다시 연결</span></div><div>리드 접근 <span class="lt-badge green">정상</span></div></div>',
+        'fast-lead-response' => '<div class="ms-time"><b>⏱ 5분</b><span>안에 전화하면<br>통화 연결이 훨씬 잘 돼요</span></div>',
+    ];
+    return isset($m[$slug]) ? '<div class="lp-shot lt-help-shot">'.$m[$slug].'</div>' : '';
 }
