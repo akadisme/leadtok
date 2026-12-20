@@ -42,8 +42,8 @@ lt_head('양식 보기', 'forms');
 .fp-body ul{text-align:left;margin:6px 0 0;padding-left:20px}
 .fp-q{margin:0 0 14px}
 .fp-q b{display:block;font-size:14px;margin-bottom:6px}
-.fp-in{border:1px solid #b9c2cc;border-radius:8px;padding:9px 11px;font-size:13.5px;color:#000;background:#fafbfc}
-.fp-opt{border:1px solid #b9c2cc;border-radius:20px;padding:7px 12px;font-size:13.5px;margin:0 0 6px}
+.fp-in{border:1px solid #8f9aa6;border-radius:8px;padding:9px 11px;font-size:13.5px;color:#000;background:#fafbfc}
+.fp-opt{border:1px solid #8f9aa6;border-radius:20px;padding:7px 12px;font-size:13.5px;margin:0 0 6px}
 .fp-btn{margin-top:14px;background:#1877f2;color:#fff;border-radius:8px;text-align:center;padding:10px;font-weight:700;font-size:14px}
 .fp-small{font-size:12px;color:#000;margin-top:10px;line-height:1.6;word-break:break-all}
 </style>

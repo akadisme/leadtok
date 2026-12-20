@@ -235,7 +235,7 @@ $tabs = array('' => '상담', 'faq' => '자주 묻는 질문', 'agent' => '상�
     <?php } ?>
 </div>
 
-<style>.fq-img-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}.fq-img-bar small{color:#000}.fq-img-pv{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.fq-img-pv div{position:relative}.fq-img-pv img{width:110px;height:110px;object-fit:cover;border-radius:10px;border:1px solid #b9c2cc}.fq-img-pv button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#0F181D;color:#fff;cursor:pointer;font-size:13px;line-height:24px;padding:0}</style>
+<style>.fq-img-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}.fq-img-bar small{color:#000}.fq-img-pv{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.fq-img-pv div{position:relative}.fq-img-pv img{width:110px;height:110px;object-fit:cover;border-radius:10px;border:1px solid #8f9aa6}.fq-img-pv button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#0F181D;color:#fff;cursor:pointer;font-size:13px;line-height:24px;padding:0}</style>
 <script>
 (function () { // [v263] 답변에 사진 넣기 · 질문 추가하기
     var ta = document.getElementById('fqA'), btn = document.getElementById('fqImgBtn'), fi = document.getElementById('fqImgF'), pv = document.getElementById('fqImgPv'), K = <?php echo json_encode((string)get_session('ss_faq_up')) ?>;
