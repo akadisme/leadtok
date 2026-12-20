@@ -52,7 +52,7 @@ function lt_push_on($mb_id, $code)
     if (!$t || !$t['active']) return false;
     if ($t['admin_only'] && !lt_is_super($mb_id)) return false;
     $p = sql_fetch("select `on` from lt_push_pref where mb_id='".lt_esc($mb_id)."' and code='".lt_esc($code)."'");
-    return $p ? (bool)$p['on'] : (bool)$t['default_on'];
+    return $p ? (bool)$p['on'] : true; // 회원이 직접 끄지 않았으면 받아요 (관리자 [사용] 기준)
 }
 
 /* ---------- 서비스 계정 키 ---------- */

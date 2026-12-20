@@ -27,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ((array)lt_in('t') as $code => $v) {
             $code = preg_replace('/[^a-z0-9_]/', '', (string)$code);
             sql_query("update lt_push_type set title='".lt_esc(trim($v['title'] ?? ''))."', descr='".lt_esc(trim($v['descr'] ?? ''))."', grp='".lt_esc(trim($v['grp'] ?? ''))."',
-                       default_on='".(!empty($v['default_on']) ? 1 : 0)."', admin_only='".(!empty($v['admin_only']) ? 1 : 0)."', active='".(!empty($v['active']) ? 1 : 0)."',
+                       admin_only='".(!empty($v['admin_only']) ? 1 : 0)."', active='".(!empty($v['active']) ? 1 : 0)."',
                        sort='".(int)($v['sort'] ?? 0)."' where code='".lt_esc($code)."'");
         }
         lt_go(LT_URL.'/adm/push.php#types', '푸시 항목을 저장했어요.');
@@ -97,16 +97,16 @@ lt_head('앱·푸시', 'adm');
 
   <form method="post" class="lt-card" id="types"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="types">
     <h2>푸시 항목</h2>
-    <p class="lt-muted">회원은 [알림 설정]에서 <b>사용</b>이 켜진 항목만 보고 켜고 끌 수 있어요. <b>기본</b>은 회원이 아직 안 바꿨을 때 켜짐인지예요. 여유 항목은 이름을 바꾸고 사용을 켜서 공지용으로 써요.</p>
+    <p class="lt-muted"><b>사용</b>을 켠 항목은 회원의 [알림 설정]에 켜진 상태로 보이고, 회원이 직접 끌 수 있어요. <b>관리자만</b>을 켜면 최고관리자에게만 가요. 여유 항목은 이름을 바꾸고 사용을 켜서 공지용으로 써요.</p>
     <div class="lt-scroll"><table class="lt-table pt-tbl">
-      <tr><th class="num">순서</th><th class="grp">묶음</th><th>이름</th><th>설명</th><th class="ck">사용</th><th class="ck">기본</th><th class="ck">관리자만</th></tr>
+      <tr><th class="num">순서</th><th class="grp">묶음</th><th>이름</th><th>설명</th><th class="ck">사용</th><th class="ck">관리자만</th></tr>
       <?php foreach ($types as $t) { $c = lt_h($t['code']); ?>
       <tr>
         <td class="num"><input type="text" name="t[<?php echo $c; ?>][sort]" value="<?php echo (int)$t['sort']; ?>"></td>
         <td class="grp"><input type="text" name="t[<?php echo $c; ?>][grp]" value="<?php echo lt_h($t['grp']); ?>"></td>
         <td><input type="text" name="t[<?php echo $c; ?>][title]" value="<?php echo lt_h($t['title']); ?>" title="코드: <?php echo $c; ?>"></td>
         <td><input type="text" name="t[<?php echo $c; ?>][descr]" value="<?php echo lt_h($t['descr']); ?>"></td>
-        <?php foreach (['active', 'default_on', 'admin_only'] as $f) { ?>
+        <?php foreach (['active', 'admin_only'] as $f) { ?>
         <td class="ck"><label class="lt-sw"><input type="checkbox" name="t[<?php echo $c; ?>][<?php echo $f; ?>]" value="1" <?php echo $t[$f] ? 'checked' : ''; ?>><i></i></label></td>
         <?php } ?>
       </tr>
