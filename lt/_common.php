@@ -26,6 +26,7 @@ include_once(LT_PATH.'/lib/meta.lib.php');
 include_once(LT_PATH.'/lib/gsheet.lib.php');
 include_once(LT_PATH.'/lib/lead.lib.php');
 include_once(LT_PATH.'/lib/push.lib.php');
+include_once(LT_PATH.'/lib/review.inc.php');
 include_once(LT_PATH.'/lib/layout.lib.php');
 include_once(LT_PATH.'/lib/chat.lib.php');
 include_once(LT_PATH.'/lib/terms.lib.php');

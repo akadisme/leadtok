@@ -8,7 +8,7 @@ $lockf = fopen(sys_get_temp_dir().'/leadtok_daangn.lock', 'c');
 if (!flock($lockf, LOCK_EX | LOCK_NB)) exit; // 이전 실행이 아직 도는 중
 
 $r = sql_query("select s.* from lt_source s join lt_member m on m.mb_id = s.mb_id
-                where s.type='daangn' and s.active=1 and m.expire_date >= curdate() and m.plan <> 'none'");
+                where s.type='daangn' and s.active=1 and m.expire_date >= curdate() and m.plan <> 'none' and m.mb_id <> '".LT_REVIEW_ID."'");
 $n = 0; $new = 0;
 while ($src = sql_fetch_array($r)) {
     $res = lt_check_daangn_source($src, true);

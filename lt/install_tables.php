@@ -43,6 +43,8 @@ if (!$col) { // 회원 자기 알림톡 키 쓰기 (기본 숨김 · 최고관�
 }
 // 앱 푸시 항목 (없는 것만 추가 · 관리자가 바꾼 이름·설정은 그대로)
 lt_push_seed();
+// 앱 심사용 계정 (예시 데이터 · 처음 한 번만)
+lt_review_seed();
 
 if (!lt_setting('meta_verify_token')) lt_setting_set('meta_verify_token', bin2hex(random_bytes(12)));
 foreach (['site_name' => '리드톡', 'company_name' => '(주)금와', 'trial_days' => '14', 'price_basic' => '9900', 'price_pro' => '19800',

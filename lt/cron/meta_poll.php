@@ -14,7 +14,7 @@ $since = max($since, time() - 86400);
 $start = time();
 
 $pages = sql_query("select p.* from lt_fb_page p join lt_member m on m.mb_id = p.mb_id
-                    where p.active = 1 and exists (select 1 from lt_source s where s.mb_id = p.mb_id and s.page_id = p.page_id and s.type = 'meta' and s.active = 1)");
+                    where p.active = 1 and p.mb_id <> '".LT_REVIEW_ID."' and exists (select 1 from lt_source s where s.mb_id = p.mb_id and s.page_id = p.page_id and s.type = 'meta' and s.active = 1)");
 $np = 0; $new = 0;
 while ($pg = sql_fetch_array($pages)) {
     $np++;
@@ -44,7 +44,7 @@ while ($pg = sql_fetch_array($pages)) {
 $fs = 0;
 if (time() - (int)lt_setting('meta_forms_sync_last') >= 570) {
     lt_setting_set('meta_forms_sync_last', (string)time());
-    $ps = sql_query("select p.* from lt_fb_page p join lt_member m on m.mb_id = p.mb_id where p.active = 1 and p.broken_at is null");
+    $ps = sql_query("select p.* from lt_fb_page p join lt_member m on m.mb_id = p.mb_id where p.active = 1 and p.broken_at is null and p.mb_id <> '".LT_REVIEW_ID."'");
     while ($p = sql_fetch_array($ps)) { $r = lt_fb_sync_forms($p); if ($r['ok']) $fs += $r['new']; }
 }
 
@@ -54,7 +54,7 @@ if ((int)date('G') >= 10 && lt_setting('plan_push_day') !== date('Y-m-d')) {
     $days = [3 => '3일 뒤', 1 => '내일', -1 => '어제'];
     foreach ($days as $d => $txt) {
         $day = date('Y-m-d', strtotime(($d >= 0 ? '+' : '').$d.' days'));
-        $ms = sql_query("select mb_id, plan from lt_member where expire_date = '{$day}' and plan <> 'none'");
+        $ms = sql_query("select mb_id, plan from lt_member where expire_date = '{$day}' and plan <> 'none' and mb_id <> '".LT_REVIEW_ID."'");
         while ($m = sql_fetch_array($ms)) {
             if (lt_is_super($m['mb_id'])) continue;
             $name = lt_plan_info($m['plan'])['name'] ?? '이용';
