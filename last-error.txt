@@ -1,0 +1,184 @@
+157:lib/bridge.dart:138:3: Error: Type 'ReplacementMode' not found.
+160:lib/bridge.dart:141:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+165:lib/bridge.dart:143:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+170:lib/bridge.dart:145:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+175:lib/bridge.dart:147:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+180:lib/bridge.dart:149:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+185:Target kernel_snapshot_program failed: Exception
+188:FAILURE: Build failed with an exception.
+191:Execution failed for task ':app:compileFlutterBuildRelease'.
+200:BUILD FAILED in 1m 16s
+202:Gradle task assembleRelease failed with exit code 1
+217:lib/bridge.dart:138:3: Error: Type 'ReplacementMode' not found.
+220:lib/bridge.dart:141:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+225:lib/bridge.dart:143:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+230:lib/bridge.dart:145:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+235:lib/bridge.dart:147:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+240:lib/bridge.dart:149:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+245:Target kernel_snapshot_program failed: Exception
+248:FAILURE: Build failed with an exception.
+251:Execution failed for task ':app:compileFlutterBuildRelease'.
+260:BUILD FAILED in 12s
+262:Gradle task assembleRelease failed with exit code 1
+277:lib/bridge.dart:138:3: Error: Type 'ReplacementMode' not found.
+280:lib/bridge.dart:141:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+285:lib/bridge.dart:143:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+290:lib/bridge.dart:145:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+295:lib/bridge.dart:147:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+300:lib/bridge.dart:149:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+305:Target kernel_snapshot_program failed: Exception
+308:FAILURE: Build failed with an exception.
+311:Execution failed for task ':app:compileFlutterBuildRelease'.
+320:BUILD FAILED in 12s
+322:Gradle task assembleRelease failed with exit code 1
+----
+        return ReplacementMode.deferred;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:147:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.chargeFullPrice;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:149:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.withTimeProration;
+               ^^^^^^^^^^^^^^^
+Target kernel_snapshot_program failed: Exception
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileFlutterBuildRelease'.
+> Process 'command '/opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter/bin/flutter'' finished with non-zero exit value 1
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 1m 16s
+Running Gradle task 'assembleRelease'...                           77.1s
+Gradle task assembleRelease failed with exit code 1
+
+Running Gradle task 'assembleRelease'...                        
+Warning: The plugin mobile_scanner requires Android SDK version 36 or higher.
+For more information about build configuration, see https://flutter.dev/to/review-gradle-config.
+Your project is configured to compile against Android SDK 35, but the following plugin(s) require to be compiled against a higher Android SDK version:
+- mobile_scanner compiles against Android SDK 36
+Fix this issue by compiling against the highest Android SDK version (they are backward compatible).
+Add the following to /home/runner/work/leadtok/leadtok/app/android/app/build.gradle.kts:
+
+    android {
+        compileSdk = 36
+        ...
+    }
+
+lib/bridge.dart:138:3: Error: Type 'ReplacementMode' not found.
+  ReplacementMode _mode(String? m) {
+  ^^^^^^^^^^^^^^^
+lib/bridge.dart:141:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.chargeProratedPrice;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:143:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.withoutProration;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:145:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.deferred;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:147:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.chargeFullPrice;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:149:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.withTimeProration;
+               ^^^^^^^^^^^^^^^
+Target kernel_snapshot_program failed: Exception
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileFlutterBuildRelease'.
+> Process 'command '/opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter/bin/flutter'' finished with non-zero exit value 1
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 12s
+Running Gradle task 'assembleRelease'...                           13.1s
+Gradle task assembleRelease failed with exit code 1
+
+Running Gradle task 'assembleRelease'...                        
+Warning: The plugin mobile_scanner requires Android SDK version 36 or higher.
+For more information about build configuration, see https://flutter.dev/to/review-gradle-config.
+Your project is configured to compile against Android SDK 35, but the following plugin(s) require to be compiled against a higher Android SDK version:
+- mobile_scanner compiles against Android SDK 36
+Fix this issue by compiling against the highest Android SDK version (they are backward compatible).
+Add the following to /home/runner/work/leadtok/leadtok/app/android/app/build.gradle.kts:
+
+    android {
+        compileSdk = 36
+        ...
+    }
+
+lib/bridge.dart:138:3: Error: Type 'ReplacementMode' not found.
+  ReplacementMode _mode(String? m) {
+  ^^^^^^^^^^^^^^^
+lib/bridge.dart:141:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.chargeProratedPrice;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:143:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.withoutProration;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:145:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.deferred;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:147:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.chargeFullPrice;
+               ^^^^^^^^^^^^^^^
+lib/bridge.dart:149:16: Error: The getter 'ReplacementMode' isn't defined for the class 'Billing'.
+ - 'Billing' is from 'package:leadtok_app/bridge.dart' ('lib/bridge.dart').
+Try correcting the name to the name of an existing getter, or defining a getter or field named 'ReplacementMode'.
+        return ReplacementMode.withTimeProration;
+               ^^^^^^^^^^^^^^^
+Target kernel_snapshot_program failed: Exception
+
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileFlutterBuildRelease'.
+> Process 'command '/opt/hostedtoolcache/flutter/stable-3.29.3-x64/flutter/bin/flutter'' finished with non-zero exit value 1
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 12s
+Running Gradle task 'assembleRelease'...                           12.7s
+Gradle task assembleRelease failed with exit code 1
