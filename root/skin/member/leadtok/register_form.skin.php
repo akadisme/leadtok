@@ -176,7 +176,8 @@ if ($config['cf_cert_use'] && ($config['cf_cert_simple'] || $config['cf_cert_ipi
 	        </ul>
 	    </div>
 	
-	    <div class="tbl_frm01 tbl_wrap register_form_inner">
+	    <!-- 기타 개인설정: 화면에서는 숨김 (정보공개는 켜진 채로 같이 저장돼요) -->
+	    <div class="tbl_frm01 tbl_wrap register_form_inner" style="display:none">
 	        <h2>기타 개인설정</h2>
 	        <ul>
 	            <?php if ($config['cf_use_signature']) {  ?>
