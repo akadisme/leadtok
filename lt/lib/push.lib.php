@@ -200,3 +200,48 @@ if (!function_exists('cd_push_once')) {
         return 0;
     }
 }
+
+/* ── 앱 ↔ 바깥 인터넷 일회용 표 (페이스북 연결 등) ── */
+function lt_app_ticket_new($kind, $mb_id)
+{
+    sql_query("delete from lt_app_ticket where created_at < '".date('Y-m-d H:i:s', time() - 3600)."'", false);
+    $id = bin2hex(random_bytes(20));
+    sql_query("insert into lt_app_ticket set id='{$id}', kind='".lt_esc($kind)."', mb_id='".lt_esc($mb_id)."', data='', created_at='".lt_now()."'");
+    return $id;
+}
+function lt_app_ticket($id, $kind)
+{
+    if (!preg_match('/^[a-f0-9]{40}$/', (string)$id)) return null;
+    $r = sql_fetch("select * from lt_app_ticket where id='{$id}' and kind='".lt_esc($kind)."' and created_at >= '".date('Y-m-d H:i:s', time() - 1200)."'", false);
+    return $r ?: null;
+}
+function lt_app_ticket_set($id, $data) { sql_query("update lt_app_ticket set data='".lt_esc($data)."' where id='".lt_esc($id)."'"); }
+function lt_app_ticket_del($id) { sql_query("delete from lt_app_ticket where id='".lt_esc($id)."'"); }
+
+/** 바깥 인터넷 화면에서 리드톡 앱으로 돌아가는 안내 화면 (버튼 + 자동 시도) */
+function lt_app_back_page($url, $msg = '', $ok = true)
+{
+    $intent = 'intent://open?u='.rawurlencode($url).'#Intent;scheme=leadtok;package=kr.leadtok.app;end';
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>리드톡</title>
+<style>body{margin:0;font-family:-apple-system,"Noto Sans KR",sans-serif;background:#f3f7f6;color:#000;display:flex;min-height:100vh;align-items:center;justify-content:center}
+.b{background:#fff;border:1px solid #6b7682;border-radius:18px;padding:30px 24px;max-width:360px;margin:20px;text-align:center}
+h1{font-size:22px;margin:10px 0}p{font-size:16px;line-height:1.6;margin:0 0 20px}
+a.g{display:block;background:#0e9f8e;color:#fff;text-decoration:none;font-weight:800;font-size:18px;padding:16px;border-radius:12px}</style></head><body><div class="b">
+<div style="font-size:44px">'.($ok ? '✅' : '⚠️').'</div><h1>'.($ok ? '페이스북 확인이 끝났어요' : '연결하지 못했어요').'</h1>
+<p>'.lt_h($msg !== '' ? $msg : '아래 버튼을 눌러 리드톡 앱으로 돌아가 주세요.').'</p>
+<a class="g" href="'.lt_h($intent).'">리드톡 앱으로 돌아가기</a></div>
+<script>setTimeout(function(){location.href='.json_encode($intent).';},300);</script></body></html>';
+    exit;
+}
+
+/** 앱 규칙 (앱이 켜질 때 받아 가요 · 관리자 > 앱·푸시에서 바꿔요)
+ *  external: 이 글자가 들어간 주소는 바깥 인터넷(크롬)으로 열어요
+ *  download: 이 글자가 들어간 주소는 파일로 받아서 저장·공유 창을 띄워요 */
+function lt_app_rules()
+{
+    $split = function ($s) { return array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string)$s)), 'strlen')); };
+    $ext = lt_setting('app_external', "/dialog/oauth\nfacebook.com/login");
+    $dl  = lt_setting('app_download', "excel=1\n.csv\n.xlsx");
+    return ['external' => $split($ext), 'download' => $split($dl)];
+}

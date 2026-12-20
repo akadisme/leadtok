@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:app_links/app_links.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'bridge.dart';
 import 'config.dart';
 import 'push.dart';
 import 'qr_screen.dart';
@@ -23,6 +25,7 @@ Future<void> main() async {
   } catch (e) {
     debugPrint('Firebase 준비 실패(푸시 없이 실행): $e');
   }
+  Billing.instance.init(); // 구글 결제 (웹에서 켜면 써요)
   runApp(const LeadtokApp());
   if (firebaseReady) unawaited(PushService.instance.init().catchError((e) => debugPrint('푸시 준비 실패: $e')));
 }
@@ -59,6 +62,7 @@ class Shell extends StatefulWidget {
 class _ShellState extends State<Shell> with WidgetsBindingObserver {
   final _web = GlobalKey<WebTabState>();
   StreamSubscription<PushTap>? _sub;
+  StreamSubscription<Uri>? _linkSub;
 
   @override
   void initState() {
@@ -70,6 +74,14 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       if (c != null) UpdateCheck.run(c, force: true);
     });
     _sub = PushService.instance.taps.stream.listen(_onTap);
+    // 바깥 인터넷(크롬)에서 leadtok:// 링크로 앱에 돌아올 때 (페이스북 연결 등)
+    try {
+      _linkSub = AppLinks().uriLinkStream.listen((u) {
+        if (u.scheme == appScheme) Future.delayed(const Duration(milliseconds: 300), () => _appLink(u));
+      });
+    } catch (e) {
+      debugPrint('앱 링크 준비 실패: $e');
+    }
     // 앱이 꺼져 있을 때 · 잠금 화면에서 누른 알림 (화면이 뜬 뒤에 열기)
     WidgetsBinding.instance.addPostFrameCallback((_) => Future.delayed(const Duration(milliseconds: 800), _openPending));
   }
@@ -114,6 +126,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _sub?.cancel();
+    _linkSub?.cancel();
     super.dispose();
   }
 
@@ -137,6 +150,9 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
         _openQr();
       case 'home':
         _openLink(homeUrl);
+      case 'open': // leadtok://open?u=https://leadtok.kr/... (리드톡 주소만)
+        final u = uri.queryParameters['u'] ?? '';
+        if (u.startsWith('$siteUrl/')) _openLink(u);
     }
   }
 

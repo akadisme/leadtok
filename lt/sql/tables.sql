@@ -173,4 +173,15 @@ CREATE TABLE IF NOT EXISTS `lt_push_log` (
   `created_at` datetime NOT NULL,
   PRIMARY KEY (`id`),
   KEY `mb_time` (`mb_id`, `created_at`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 앱에서 바깥 인터넷(크롬)으로 잠깐 나갔다 돌아올 때 쓰는 일회용 표 (페이스북 연결 등 · 20분)
+CREATE TABLE IF NOT EXISTS `lt_app_ticket` (
+  `id` varchar(64) NOT NULL,
+  `kind` varchar(20) NOT NULL DEFAULT '',
+  `mb_id` varchar(20) NOT NULL DEFAULT '',
+  `data` mediumtext,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `created_at` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -18,7 +18,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         lt_go(LT_URL.'/adm/push.php', $n ? "휴대폰 {$n}대로 보냈어요." : '보내지 못했어요. 이 계정으로 로그인한 앱이 있는지, 푸시 키가 연결됐는지, [새 고객센터 문의] 항목이 켜져 있는지 확인해 주세요.', $n ? 'ok' : 'err');
     }
     if ($act === 'ver') {
-        foreach (['app_min', 'app_notes', 'app_store_url'] as $k) lt_setting_set($k, trim((string)lt_in($k)));
+        foreach (['app_min', 'app_notes', 'app_store_url', 'app_external', 'app_download'] as $k) lt_setting_set($k, trim((string)lt_in($k)));
         lt_setting_set('app_force', lt_in('app_force') ? '1' : '0');
         lt_setting_set('app_latest_cache', '');
         lt_go(LT_URL.'/adm/push.php', '앱 버전 설정을 저장했어요.');
@@ -90,6 +90,11 @@ lt_head('앱·푸시', 'adm');
       <textarea name="app_notes" rows="2" placeholder="예: 알림이 더 빨라졌어요"><?php echo lt_h(lt_setting('app_notes')); ?></textarea>
       <label>구글 플레이 주소 <span class="hint">(올린 뒤에 넣기)</span></label>
       <input type="text" name="app_store_url" value="<?php echo lt_h(lt_setting('app_store_url')); ?>" placeholder="https://play.google.com/store/apps/details?id=kr.leadtok.app">
+      <?php $rules = lt_app_rules(); ?>
+      <label>바깥 인터넷(크롬)으로 열 주소 <span class="hint">(한 줄에 하나 · 이 글자가 들어간 주소)</span></label>
+      <textarea name="app_external" rows="3"><?php echo lt_h(implode("\n", $rules['external'])); ?></textarea>
+      <label>파일로 받을 주소 <span class="hint">(한 줄에 하나 · 앱에서 저장·공유 창이 떠요)</span></label>
+      <textarea name="app_download" rows="3"><?php echo lt_h(implode("\n", $rules['download'])); ?></textarea>
       <div class="lt-actions"><button class="lt-btn sm">저장</button></div>
       <p class="lt-muted">평소에는 강제 업데이트를 꺼 두세요. 알림 항목·문구는 웹에서 바뀌어서 앱 업데이트가 필요 없어요.</p>
     </form>
