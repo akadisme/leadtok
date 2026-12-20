@@ -49,7 +49,7 @@ if [ -d "$SRC/root" ]; then
     chown -R ubuntu:www-data "$WEBROOT/$d"; find "$WEBROOT/$d" -type d -exec chmod 755 {} \; ; find "$WEBROOT/$d" -type f -exec chmod 644 {} \;
   done
   for f in index.php robots.txt sitemap.xml llms.txt; do [ -f "$WEBROOT/$f" ] && chown ubuntu:www-data "$WEBROOT/$f" && chmod 644 "$WEBROOT/$f"; done
-  for f in a00_lt_keep.extend.php qrlogin_button.extend.php; do chown ubuntu:www-data "$WEBROOT/extend/$f"; chmod 644 "$WEBROOT/extend/$f"; done
+  for f in a00_lt_keep.extend.php a01_lt_app.extend.php qrlogin_button.extend.php; do [ -f "$WEBROOT/extend/$f" ] && chown ubuntu:www-data "$WEBROOT/extend/$f" && chmod 644 "$WEBROOT/extend/$f"; done
   mkdir -p "$WEBROOT/data/chat_faq" && chown www-data:www-data "$WEBROOT/data/chat_faq" && chmod 755 "$WEBROOT/data/chat_faq"
 fi
 

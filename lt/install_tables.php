@@ -36,6 +36,14 @@ if (!$col) sql_query("alter table lt_fb_page add `broken_at` datetime DEFAULT NU
 $col = sql_fetch("show columns from lt_member like 'tpl_recent'");
 if (!$col) sql_query("alter table lt_member add `tpl_recent` text after `hidden_tpls`");
 
+$col = sql_fetch("show columns from lt_member like 'show_key'");
+if (!$col) { // 회원 자기 알림톡 키 쓰기 (기본 숨김 · 최고관리자만 보임) — 그누보드 회원 목록에서 켜고 끄기
+    sql_query("alter table lt_member add `show_key` tinyint NOT NULL DEFAULT 0");
+    if (!empty($config['cf_admin'])) sql_query("update lt_member set show_key=1 where mb_id='".lt_esc($config['cf_admin'])."'");
+}
+// 앱 푸시 항목 (없는 것만 추가 · 관리자가 바꾼 이름·설정은 그대로)
+lt_push_seed();
+
 if (!lt_setting('meta_verify_token')) lt_setting_set('meta_verify_token', bin2hex(random_bytes(12)));
 foreach (['site_name' => '리드톡', 'company_name' => '(주)금와', 'trial_days' => '14', 'price_basic' => '9900', 'price_pro' => '19800',
           'price_agency' => '49500', 'meta_graph_version' => 'v25.0', 'privacy_date' => date('Y-m-d')] as $k => $v) {

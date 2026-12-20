@@ -48,6 +48,22 @@ if (time() - (int)lt_setting('meta_forms_sync_last') >= 570) {
     while ($p = sql_fetch_array($ps)) { $r = lt_fb_sync_forms($p); if ($r['ok']) $fs += $r['new']; }
 }
 
+// 하루 한 번(오전 10시 이후) 이용 기간 종료 안내 푸시 — 3일 전 · 1일 전 · 끝난 다음 날
+if ((int)date('G') >= 10 && lt_setting('plan_push_day') !== date('Y-m-d')) {
+    lt_setting_set('plan_push_day', date('Y-m-d'));
+    $days = [3 => '3일 뒤', 1 => '내일', -1 => '어제'];
+    foreach ($days as $d => $txt) {
+        $day = date('Y-m-d', strtotime(($d >= 0 ? '+' : '').$d.' days'));
+        $ms = sql_query("select mb_id, plan from lt_member where expire_date = '{$day}' and plan <> 'none'");
+        while ($m = sql_fetch_array($ms)) {
+            if (lt_is_super($m['mb_id'])) continue;
+            $name = lt_plan_info($m['plan'])['name'] ?? '이용';
+            if ($d > 0) lt_push($m['mb_id'], 'plan_expiring', '⏰ 이용 기간이 '.$txt.' 끝나요', $name.' 기간이 '.$day.'까지예요. 끝나면 알림톡이 멈춰요. 미리 연장해 두세요.', 'plan.php');
+            else lt_push($m['mb_id'], 'plan_expiring', '⛔ 이용 기간이 끝났어요', $name.' 기간이 끝나서 알림톡이 멈췄어요. 연장하면 바로 다시 보내요.', 'plan.php');
+        }
+    }
+}
+
 lt_setting_set('meta_poll_last', (string)$start);
 echo date('Y-m-d H:i:s')." 페이지 {$np}개 확인 · 놓친 리드 {$new}건 처리 · 새 양식 {$fs}개\n";
 flock($lockf, LOCK_UN);

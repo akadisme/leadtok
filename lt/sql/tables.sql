@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS `lt_member` (
   `auto_renew` tinyint NOT NULL DEFAULT 1,
   `hidden_tpls` text,
   `tpl_recent` text,
+  `show_key` tinyint NOT NULL DEFAULT 0,
   `all_platform` tinyint NOT NULL DEFAULT 0,
   `memo` varchar(255) NOT NULL DEFAULT '',
   `created_at` datetime NOT NULL,
@@ -127,3 +128,49 @@ CREATE TABLE IF NOT EXISTS `lt_error` (
   `created_at` datetime NOT NULL,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_app_device` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `token` varchar(255) NOT NULL,
+  `mb_id` varchar(20) NOT NULL DEFAULT '',
+  `platform` varchar(10) NOT NULL DEFAULT '',
+  `app_version` varchar(20) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL,
+  `seen_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `token` (`token`),
+  KEY `mb_id` (`mb_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_push_type` (
+  `code` varchar(30) NOT NULL,
+  `title` varchar(100) NOT NULL DEFAULT '',
+  `descr` varchar(255) NOT NULL DEFAULT '',
+  `grp` varchar(20) NOT NULL DEFAULT '',
+  `default_on` tinyint NOT NULL DEFAULT 1,
+  `admin_only` tinyint NOT NULL DEFAULT 0,
+  `active` tinyint NOT NULL DEFAULT 1,
+  `sort` int NOT NULL DEFAULT 0,
+  PRIMARY KEY (`code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_push_pref` (
+  `mb_id` varchar(20) NOT NULL,
+  `code` varchar(30) NOT NULL,
+  `on` tinyint NOT NULL DEFAULT 1,
+  PRIMARY KEY (`mb_id`, `code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_push_log` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `mb_id` varchar(20) NOT NULL,
+  `code` varchar(30) NOT NULL DEFAULT '',
+  `title` varchar(200) NOT NULL DEFAULT '',
+  `body` varchar(1000) NOT NULL DEFAULT '',
+  `link` varchar(500) NOT NULL DEFAULT '',
+  `sent` int NOT NULL DEFAULT 0,
+  `read_at` datetime DEFAULT NULL,
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `mb_time` (`mb_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4

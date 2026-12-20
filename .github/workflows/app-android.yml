@@ -1,0 +1,118 @@
+name: 리드톡 앱 빌드 (안드로이드)
+
+# app 폴더가 바뀌면 자동으로 APK·AAB 를 만들어 app-builds 브랜치에 올려요
+# (리드톡 서버 업데이트와는 상관없어요 · 서버는 lt·root 폴더만 받아요)
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/app-android.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+
+      # 공개 저장소라서 Firebase 파일·서명 열쇠는 저장소에 두지 않고 GitHub 비밀값(Secrets)에서 꺼내 써요
+      - name: 비밀값 꺼내기 (Firebase 파일 · 서명 열쇠)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.LT_APP_GOOGLE_SERVICES_JSON }}
+          KEYSTORE_BASE64: ${{ secrets.LT_APP_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.LT_APP_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::notice::서명 열쇠 비밀값(LT_APP_KEYSTORE_BASE64 · LT_APP_KEYSTORE_PASSWORD)을 넣은 뒤 [Run workflow]로 다시 실행해 주세요. 이번에는 건너뛰어요."
+            echo "SKIP=1" >> "$GITHUB_ENV"; exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | tr -d ' \r\n' | base64 -d > android/app/upload.keystore
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          else
+            echo "::warning::LT_APP_GOOGLE_SERVICES_JSON 이 없어서 푸시 없이 만들어요 (Firebase 연결 후 다시 빌드하면 푸시가 돼요)"
+            cat > android/app/google-services.json <<'JSON'
+          {"project_info":{"project_number":"000000000000","project_id":"leadtok-no-push","storage_bucket":"leadtok-no-push.appspot.com"},
+           "client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"kr.leadtok.app"}},
+           "oauth_client":[],"api_key":[{"current_key":"AIzaSyA0000000000000000000000000000000"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],
+           "configuration_version":"1"}
+          JSON
+          fi
+
+      # Gradle 은 한 번 받으면 저장해 두고 다음 빌드에 다시 씀 (GitHub 다운로드가 가끔 504 로 실패해서)
+      - if: env.SKIP != '1'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/wrapper/dists
+            ~/.gradle/caches
+          key: lt-gradle-${{ hashFiles('app/android/gradle/wrapper/gradle-wrapper.properties', 'app/android/**/*.kts') }}
+          restore-keys: lt-gradle-
+
+      # Gradle 내려받기: 공식 주소가 막히면(504) 다른 공식·미러 주소에서 받고, 공식 체크섬으로 확인
+      - if: env.SKIP != '1'
+        name: Gradle 받기
+        run: |
+          V=8.10.2; F=/tmp/gd/gradle-$V-bin.zip; mkdir -p /tmp/gd
+          if ls ~/.gradle/wrapper/dists/gradle-$V-* >/dev/null 2>&1; then echo "저장해 둔 Gradle 사용"; exit 0; fi
+          for u in https://services.gradle.org/distributions/gradle-$V-bin.zip https://downloads.gradle.org/distributions/gradle-$V-bin.zip https://mirrors.cloud.tencent.com/gradle/gradle-$V-bin.zip; do
+            curl -fsSL --retry 3 --retry-delay 5 -o $F "$u" && echo "받음: $u" && break
+          done
+          test -s $F || (echo "::error::Gradle 을 받지 못했어요. 잠시 뒤 다시 실행해 주세요" && exit 1)
+          SUM=$(curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-$V-bin.zip.sha256 || true)
+          if [ -n "$SUM" ]; then echo "$SUM  $F" | sha256sum -c - ; else echo "체크섬 주소가 안 열려서 건너뜀"; fi
+          sed -i "s#^distributionUrl=.*#distributionUrl=file\\:$F#" android/gradle/wrapper/gradle-wrapper.properties
+          cat android/gradle/wrapper/gradle-wrapper.properties
+
+      - if: env.SKIP != '1'
+        run: flutter pub get
+
+      - if: env.SKIP != '1'
+        name: APK 만들기
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.LT_APP_KEYSTORE_PASSWORD }}
+        run: |
+          # 내려받기가 잠깐 실패해도 3번까지 다시 시도
+          for i in 1 2 3; do flutter build apk --release --build-number=${{ github.run_number }} && break; [ $i = 3 ] && exit 1; echo "다시 시도 $i"; sleep 30; done
+          for i in 1 2 3; do flutter build appbundle --release --build-number=${{ github.run_number }} && break; [ $i = 3 ] && exit 1; echo "다시 시도 $i"; sleep 30; done
+
+      - if: env.SKIP != '1'
+        uses: actions/upload-artifact@v4
+        with:
+          name: leadtok-app-${{ github.run_number }}
+          path: |
+            app/build/app/outputs/flutter-apk/app-release.apk
+            app/build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      # 리드톡 [앱 받기](leadtok.kr/lt/app/) 가 항상 이 파일을 내려줘요 (app-builds 브랜치)
+      - if: env.SKIP != '1'
+        name: 설치 파일을 app-builds 브랜치에 보관
+        run: |
+          VER=$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')
+          mkdir -p /tmp/out && cp build/app/outputs/flutter-apk/app-release.apk /tmp/out/leadtok-app.apk
+          cp build/app/outputs/bundle/release/app-release.aab /tmp/out/leadtok-app.aab
+          cd /tmp/out
+          printf '{"version":"%s","build":%s,"date":"%s"}\n' "$VER" "${{ github.run_number }}" "$(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M')" > version.json
+          git init -q -b app-builds
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -A && git commit -q -m "build ${{ github.run_number }} ($VER)"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" app-builds

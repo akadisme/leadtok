@@ -174,11 +174,22 @@ function lt_process_lead($lead_id, $force = false)
         return ['ok' => in_array($status, ['sent', 'partial'], true), 'msg' => $msg, 'status' => $status];
     };
 
-    if (!$src || !$src['active']) return $set('off', '알림톡 꺼짐');
+    if (!$src || !$src['active']) {
+        if ($src && empty($src['box'])) // 보관함으로 옮긴 양식은 알리지 않아요
+            lt_push($lead['mb_id'], 'off_form_lead', '🔕 알림톡이 꺼진 양식에 리드가 들어왔어요',
+                "'".$src['name']."' 양식은 알림톡이 꺼져 있어서 담당자에게 알림톡이 가지 않았어요. 눌러서 켜 주세요.", 'forms.php', 'off_form:'.$src['id'], 3600);
+        return $set('off', '알림톡 꺼짐');
+    }
     $plan = lt_member_plan($lm);
     if (!$plan) return $set('expired', '이용 기간이 끝나 알림톡을 보내지 않았어요');
-    if ($plan['leads'] > 0 && lt_month_lead_count($lead['mb_id']) >= $plan['leads']) {
-        return $set('limit', '이번 달 리드 한도('.$plan['leads'].'건)를 넘었어요');
+    if ($plan['leads'] > 0) {
+        $used = lt_month_lead_count($lead['mb_id']);
+        if ($used >= $plan['leads']) {
+            lt_push($lead['mb_id'], 'lead_limit', '⛔ 이번 달 리드 한도를 다 썼어요', '이번 달 리드 '.$plan['leads'].'건을 다 써서 알림톡을 보내지 않고 있어요. 요금제를 올리면 바로 다시 보내요.', 'plan.php', 'limit100:'.date('Ym'), 40 * 86400);
+            return $set('limit', '이번 달 리드 한도('.$plan['leads'].'건)를 넘었어요');
+        }
+        if ($used + 1 >= ceil($plan['leads'] * 0.8))
+            lt_push($lead['mb_id'], 'lead_limit', '📈 이번 달 리드 한도의 80%를 썼어요', '이번 달 '.($used + 1).'건 / '.$plan['leads'].'건이에요. 한도를 넘으면 알림톡이 멈춰요.', 'plan.php', 'limit80:'.date('Ym'), 40 * 86400);
     }
     if (!$src['template_id'] || !$src['pf_id']) return $set('off', '템플릿이 연결되지 않았어요');
 
@@ -215,6 +226,7 @@ function lt_process_lead($lead_id, $force = false)
         if ($r['ok']) $ok++; else $fails[] = $who.': '.$r['msg'];
     }
     $status = $fails ? ($ok ? 'partial' : 'fail') : 'sent';
+    if ($fails) lt_push($lead['mb_id'], 'send_fail', '❗ 알림톡 발송이 실패했어요', "'".$src['name']."' 리드(".($lead['name'] ?: lt_phone_fmt($lead['phone'])).") 알림톡이 ".($ok ? '일부 ' : '')."가지 않았어요.\n".mb_substr($fails[0], 0, 120), 'leads.php?sid='.(int)$src['id'], 'fail:'.$src['id'], 600);
     return $set($status, implode(' / ', $fails), $assignee);
 }
 
@@ -271,7 +283,11 @@ function lt_source_add_meta($mb_id, $page_id, $page_name, $form_id, $name, $ques
     sql_query("insert into lt_source set mb_id = '".lt_esc($mb_id)."', type = 'meta', page_id = '".lt_esc($page_id)."',
                page_name = '".lt_esc($page_name)."', form_id = '".lt_esc($form_id)."', name = '".lt_esc($name)."',
                questions = '{$qjson}', form_status = '{$st}', form_created = {$fc}, active = 0, var_map = '{}', admins = '[]', staff = '[]', created_at = '".lt_now()."'");
-    return (int)sql_insert_id();
+    $sid = (int)sql_insert_id();
+    // 메타에서 지금 쓰는 새 양식이면 알려 주기 (처음 연결할 때 예전 양식이 한꺼번에 들어오는 건 빼고 · 최근 7일 안에 만든 양식만)
+    if ($sid && ($st === '' || $st === 'ACTIVE') && (!$created || strtotime($created) > time() - 7 * 86400))
+        lt_push($mb_id, 'new_form', '🆕 새 양식이 들어왔어요', "'".$name."' 양식이 리드톡에 들어왔어요. 템플릿과 받는 사람을 정하고 켜야 알림톡이 가요.", 'form_edit.php?id='.$sid);
+    return $sid;
 }
 
 // 메타 페이지의 리드폼 목록 다시 불러오기 → ['ok','msg','count','new']
@@ -299,6 +315,8 @@ function lt_check_daangn_source($src, $send = true)
     $v = gs_values($src['sheet_id'], $src['sheet_tab']);
     if (!$v['ok']) {
         sql_query("update lt_source set last_error = '".lt_esc($v['msg'])."' where id = '".(int)$src['id']."'");
+        if ($send && !empty($src['active']))
+            lt_push($src['mb_id'], 'daangn_fail', '⚠️ 당근 시트를 읽지 못했어요', "'".$src['name']."' 시트를 읽지 못해 당근 리드를 가져오지 못하고 있어요. 시트 공유가 풀렸는지 확인해 주세요.", 'daangn.php', 'daangn:'.$src['id'], 6 * 3600);
         return ['ok' => false, 'msg' => $v['msg'], 'new' => 0];
     }
     $rows = $v['rows'];

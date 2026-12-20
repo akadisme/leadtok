@@ -86,7 +86,7 @@ lt_head('알림톡', 'kakao');
   </div>
 
 <?php if (!$has_key) { ?>
-  <div class="lt-alert warn">먼저 <a href="<?php echo LT_URL; ?>/my.php">내 정보</a>에서 알림톡 API 키를 넣어 주세요.</div>
+  <div class="lt-alert warn"><?php if (lt_show_key($lm)) { ?>먼저 <a href="<?php echo LT_URL; ?>/my.php">내 정보</a>에서 알림톡 API 키를 넣어 주세요.<?php } else echo lt_h(lt_key_hidden_msg()); ?></div>
 
 <?php } elseif ($tab === 'ch') {
     $chs = sol_channels($lm);

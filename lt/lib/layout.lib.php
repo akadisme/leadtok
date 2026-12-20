@@ -8,7 +8,7 @@ function lt_head_tags()
         .'<link rel="icon" type="image/png" sizes="192x192" href="'.LT_URL.'/assets/icon/icon192.png">'
         .'<link rel="apple-touch-icon" href="'.LT_URL.'/assets/icon/apple-touch-icon.png">'
         .'<meta property="og:image" content="'.LT_URL.'/assets/icon/icon512.png">'
-        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=17">';
+        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=19">';
 }
 
 function lt_head($title = '', $active = '')
@@ -55,6 +55,14 @@ function lt_top_nav($active = '')
       <?php foreach ($menu as $k => $m) { ?>
         <a href="<?php echo $m[1]; ?>" class="<?php echo $active === $k ? 'on' : ''; ?>"><?php echo $m[0]; ?></a>
       <?php } ?>
+      <?php $unread = (int)sql_fetch("select count(*) c from lt_push_log where mb_id='".lt_esc($member['mb_id'])."' and read_at is null", false)['c']; ?>
+      <a href="<?php echo LT_URL; ?>/app/inbox.php" class="<?php echo in_array($active, ['inbox', 'notify'], true) ? 'on' : ''; ?>" title="받은 알림">🔔<span class="lt-only-m"> 받은 알림</span><?php echo $unread ? ' <span class="lt-badge red">'.$unread.'</span>' : ''; ?></a>
+      <?php if (lt_is_app()) { ?>
+        <a href="leadtok://qr">📷 PC QR 로그인</a>
+        <?php $al = lt_app_latest(); if ($al['version'] !== '' && lt_ver_cmp(lt_app_version(), $al['version']) < 0) { ?><a href="<?php echo LT_URL; ?>/app/" class="<?php echo $active === 'app' ? 'on' : ''; ?>">⬆️ 앱 업데이트 <span class="lt-badge red">N</span></a><?php } ?>
+      <?php } else { ?>
+        <a href="<?php echo LT_URL; ?>/app/" class="<?php echo $active === 'app' ? 'on' : ''; ?>">📱 앱</a>
+      <?php } ?>
       <?php if ($is_admin !== 'super' && function_exists('cd_chat_is_agent') && cd_chat_is_agent($member['mb_id'])) { ?><a href="<?php echo LT_URL; ?>/adm/chat.php" class="adm <?php echo $active === 'adm' ? 'on' : ''; ?>">💬 고객센터 답변</a><?php } ?>
       <?php if ($is_admin === 'super') { ?><a href="<?php echo LT_URL; ?>/adm/<?php echo $need ? 'chat.php' : ''; ?>" class="adm <?php echo $active === 'adm' ? 'on' : ''; ?>">관리자<?php echo $need ? ' <span class="lt-badge red">💬 '.$need.'</span>' : ''; ?></a><?php } ?>
       <a href="<?php echo G5_BBS_URL; ?>/logout.php?url=<?php echo urlencode('/lt/'); ?>" class="out">로그아웃</a>
@@ -64,6 +72,7 @@ function lt_top_nav($active = '')
       <a href="<?php echo LT_URL; ?>/#price">요금</a>
       <a href="<?php echo LT_URL; ?>/guide.php">연결 안내</a>
       <a href="<?php echo LT_URL; ?>/help/">이용 안내</a>
+      <?php if (!lt_is_app()) { ?><a href="<?php echo LT_URL; ?>/app/">📱 앱</a><?php } ?>
       <a href="<?php echo G5_BBS_URL; ?>/login.php?url=<?php echo urlencode('/lt/'); ?>">로그인</a>
       <a class="lt-btn sm" href="<?php echo G5_BBS_URL; ?>/register.php">무료로 시작하기</a>
     </nav>
@@ -127,6 +136,7 @@ function lt_footer()
       <a href="<?php echo LT_URL; ?>/data_deletion.php">데이터 삭제 안내</a>
       <a href="<?php echo LT_URL; ?>/guide.php">연결 안내</a>
       <a href="<?php echo LT_URL; ?>/help/">이용 안내</a>
+      <a href="<?php echo LT_URL; ?>/app/">📱 <?php echo lt_is_app() ? '앱 v'.lt_h(lt_app_version()) : '앱 받기'; ?></a>
     </div>
     <?php
     $parts1 = array_filter([lt_setting('company_name', '(주)금와'), lt_setting('company_ceo') ? '대표 '.lt_setting('company_ceo') : '',

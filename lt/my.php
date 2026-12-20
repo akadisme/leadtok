@@ -5,6 +5,7 @@ $mb = lt_esc($member['mb_id']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     lt_check_token();
+    if (in_array(lt_in('act'), ['key', 'key_del'], true) && !lt_show_key($lm)) lt_go(LT_URL.'/my.php', lt_key_hidden_msg(), 'err');
     if (lt_in('act') === 'key') {
         $key = trim(lt_in('api_key')); $sec = trim(lt_in('api_secret')); $from = preg_replace('/[^0-9]/', '', lt_in('sender_from'));
         $set = "solapi_key='".lt_esc($key)."', sender_from='".lt_esc($from)."'";
@@ -27,7 +28,7 @@ lt_head('내 정보', 'my');
 ?>
 <div class="lt-wrap">
   <h1 class="lt-h1">내 정보</h1>
-  <p class="lt-desc">계정 정보와 알림톡 API 연결을 관리해요.</p>
+  <p class="lt-desc">계정 정보<?php echo lt_show_key($lm) ? '와 알림톡 API 연결을' : '를'; ?> 관리해요. <a href="<?php echo LT_URL; ?>/app/notify.php">🔔 앱 알림 설정</a></p>
 
   <div class="lt-grid c2">
     <div class="lt-card">
@@ -44,6 +45,13 @@ lt_head('내 정보', 'my');
       <div class="lt-actions"><a class="lt-btn sm gray" href="<?php echo G5_BBS_URL; ?>/member_confirm.php?url=<?php echo urlencode(G5_BBS_URL.'/register_form.php'); ?>">회원정보·비밀번호 바꾸기</a></div>
     </div>
 
+    <?php if (!lt_show_key($lm)) { ?>
+    <div class="lt-card">
+      <h2>알림톡 발송</h2>
+      <p class="lt-muted"><?php echo lt_h(lt_key_hidden_msg()); ?></p>
+      <div class="lt-actions"><a class="lt-btn sm line" href="<?php echo LT_URL; ?>/app/notify.php">🔔 앱 알림 설정</a></div>
+    </div>
+    <?php } else { ?>
     <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="key">
       <h2>알림톡 API 연결 <?php echo $has_key ? '<span class="lt-badge green">연결됨</span>' : '<span class="lt-badge gray">연결 전</span>'; ?></h2>
       <p class="lt-muted">사용 중인 알림톡 발송 서비스에서 받은 API 키를 넣어 주세요. 알림톡은 내 계정으로 발송되고, 발송비도 그 서비스에서 결제돼요.</p>
@@ -56,6 +64,7 @@ lt_head('내 정보', 'my');
         <?php if ($has_key) { ?><button class="lt-btn red" name="act" value="key_del" data-confirm="API 연결을 지울까요? 알림톡 발송이 멈춰요.">연결 지우기</button><?php } ?></div>
       <p class="lt-muted" style="margin-top:12px">키 발급 방법이 궁금하면 고객센터로 문의해 주세요. 리드톡 자체 발송 서비스도 준비하고 있어요.</p>
     </form>
+    <?php } ?>
   </div>
 </div>
 <?php lt_tail();

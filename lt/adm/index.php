@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $exp = date('Y-m-d', strtotime($base.' +'.(int)$o['months'].' months'));
         sql_query("update lt_member set plan='".lt_esc($o['plan'])."', expire_date='{$exp}' where mb_id='".lt_esc($o['mb_id'])."'");
         sql_query("update lt_order set status='approved', done_at='".lt_now()."' where id='".(int)$o['id']."'");
+        lt_push($o['mb_id'], 'paid', '✅ 입금이 확인됐어요', $plan_names[$o['plan']].' '.$o['months'].'개월을 열어 드렸어요. '.$exp.'까지 쓸 수 있어요.', 'plan.php');
         lt_go(LT_URL.'/adm/?tab=orders', $o['mb_id'].' 님 '.$plan_names[$o['plan']].' '.$o['months'].'개월 · '.$exp.'까지 열어 드렸어요.');
     }
     if ($act === 'settings') {
@@ -59,6 +60,7 @@ lt_head('관리자', 'adm');
     <a href="?tab=orders" class="<?php echo $tab === 'orders' ? 'on' : ''; ?>">입금 신청 <?php echo $pending ? '<span class="lt-badge red">'.$pending.'</span>' : ''; ?></a>
     <?php $chat_need = cd_chat_need_count(); ?>
     <a href="<?php echo LT_URL; ?>/adm/chat.php">고객센터 채팅 <?php echo $chat_need ? '<span class="lt-badge red">'.$chat_need.'</span>' : ''; ?></a>
+    <a href="<?php echo LT_URL; ?>/adm/push.php">앱·푸시</a>
     <a href="?tab=settings" class="<?php echo $tab === 'settings' ? 'on' : ''; ?>">설정</a>
     <a href="?tab=errors" class="<?php echo $tab === 'errors' ? 'on' : ''; ?>">오류 기록</a>
     <a href="<?php echo G5_ADMIN_URL; ?>/">그누보드 관리</a>

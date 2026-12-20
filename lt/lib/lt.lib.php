@@ -192,6 +192,9 @@ function lt_member($mb_id, $create = true)
     }
     return $row ?: null;
 }
+// 회원이 자기 알림톡 키(API) 화면을 볼 수 있는지 (그누보드 회원 목록에서 켜고 끄기 · 기본 숨김)
+function lt_show_key($lm) { return $lm && (!empty($lm['show_key']) || lt_is_super($lm['mb_id'])); }
+function lt_key_hidden_msg() { return '알림톡 발송 연결은 리드톡에서 준비해 드리고 있어요. 고객센터로 문의해 주세요.'; }
 // 최고관리자 = 기간·개수 제한 없음
 function lt_is_super($mb_id)
 {

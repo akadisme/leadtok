@@ -293,9 +293,12 @@ function lt_fb_page_track($pg, $r)
     if (!empty($row['broken_sms_at']) && strtotime($row['broken_sms_at']) > time() - 86400) return;
     sql_query("update lt_fb_page set broken_sms_at = '{$now}' where id = '".(int)$pg['id']."'");
     sql_query("insert into lt_error set mb_id = '".lt_esc($row['mb_id'])."', kind = 'meta_token', message = '".lt_esc($row['page_name'].' : '.$msg)."', created_at = '{$now}'");
+    // 앱이 있으면 푸시, 앱 푸시가 안 갔으면 문자
+    $pushed = function_exists('lt_push') ? lt_push($row['mb_id'], 'meta_broken', '⚠️ 메타 연결이 끊겼어요',
+        "'".$row['page_name']."' 페이지 연결이 끊겨 새 리드를 받을 수 없어요. 눌러서 [페이스북으로 연결하기]를 다시 눌러 주세요.", 'connect.php') : 0;
     $mb = get_member($row['mb_id']);
     $hp = preg_replace('/[^0-9]/', '', (string)($mb['mb_hp'] ?? ''));
-    if ($hp) {
+    if ($hp && !$pushed) {
         $text = "[리드톡] '".$row['page_name']."' 페이지의 메타 연결이 끊겨서 새 리드를 받을 수 없어요.\n"
               ."리드톡 > 메타 연결에서 [페이스북으로 연결하기]를 다시 눌러 주세요.\n".LT_URL.'/connect.php';
         $s = lt_ops_sms($hp, $text);

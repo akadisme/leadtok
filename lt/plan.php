@@ -22,6 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isset($plans[$plan]) || !isset($month_opts[$months]) || $dep === '') lt_go(LT_URL.'/plan.php', '요금제·기간·입금자명을 확인해 주세요.', 'err');
     $amount = (int)round($plans[$plan]['price'] * $months * (100 - (int)$month_opts[$months]) / 100, -1);
     sql_query("insert into lt_order set mb_id='{$mb}', plan='".lt_esc($plan)."', months='{$months}', amount='{$amount}', depositor='".lt_esc($dep)."', status='pending', created_at='".lt_now()."'");
+    lt_push_admin('adm_deposit', '💰 입금 신청', $member['mb_id'].' 님 · '.($plans[$plan]['name'] ?? $plan).' '.$months.'개월 · '.number_format($amount).'원 · 입금자 '.$dep, 'adm/?tab=orders');
     lt_go(LT_URL.'/plan.php', '신청했어요! 아래 계좌로 '.number_format($amount).'원을 입금해 주시면 확인 후 바로 열어 드릴게요.');
 }
 

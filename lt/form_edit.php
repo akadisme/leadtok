@@ -110,7 +110,7 @@ lt_head('발송 설정', 'forms');
   <p class="lt-desc"><?php echo $src['type'] === 'meta' ? '메타 · '.lt_h($src['page_name']) : '당근 · 시트 탭 '.lt_h($src['sheet_tab']); ?>
     · 알림톡 <?php echo $src['active'] ? '<span class="lt-badge green">켜짐</span>' : '<span class="lt-badge gray">꺼짐</span>'; ?></p>
 
-  <?php if (!$has_key) { ?><div class="lt-alert warn">먼저 <a href="<?php echo LT_URL; ?>/my.php">내 정보</a>에서 알림톡 API 키를 넣어 주세요.</div><?php } ?>
+  <?php if (!$has_key) { ?><div class="lt-alert warn"><?php if (lt_show_key($lm)) { ?>먼저 <a href="<?php echo LT_URL; ?>/my.php">내 정보</a>에서 알림톡 API 키를 넣어 주세요.<?php } else echo lt_h(lt_key_hidden_msg()); ?></div><?php } ?>
 
   <form method="post" class="lt-form" id="fForm"><?php echo lt_token_field(); ?>
     <input type="hidden" name="id" value="<?php echo $id; ?>"><input type="hidden" name="act" id="fAct" value="save">

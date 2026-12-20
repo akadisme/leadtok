@@ -36,8 +36,8 @@ lt_head('대시보드', 'dash');
   <div class="lt-card" style="margin-top:16px">
     <h2>처음 시작하기 · 3단계면 끝나요</h2>
     <ol class="lt-steps">
-      <li><b>알림톡 준비</b> — 내 정보에 알림톡 API 키를 넣고, 카카오 채널과 템플릿을 등록해요.
-        <?php echo $has_key ? '<span class="lt-badge green">완료</span>' : '<a class="lt-btn xs" href="'.LT_URL.'/my.php">하러 가기</a>'; ?></li>
+      <li><b>알림톡 준비</b> — <?php echo lt_show_key($lm) ? '내 정보에 알림톡 API 키를 넣고, 카카오 채널과 템플릿을 등록해요.' : lt_h(lt_key_hidden_msg()); ?>
+        <?php echo $has_key ? '<span class="lt-badge green">완료</span>' : (lt_show_key($lm) ? '<a class="lt-btn xs" href="'.LT_URL.'/my.php">하러 가기</a>' : ''); ?></li>
       <li><b>리드폼 연결</b> — 메타는 [페이스북 연결] 버튼 한 번, 당근은 시트 주소만 붙여넣으면 돼요.
         <?php echo $has_src ? '<span class="lt-badge green">완료</span>' : '<a class="lt-btn xs" href="'.LT_URL.'/connect.php">메타 연결</a> <a class="lt-btn xs line" href="'.LT_URL.'/daangn.php">당근 연결</a>'; ?></li>
       <li><b>폼마다 발송 켜기</b> — 템플릿을 고르고 받을 번호(관리자·담당자)를 넣은 뒤 켜면 끝!

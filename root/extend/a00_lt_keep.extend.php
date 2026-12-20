@@ -4,6 +4,7 @@
  *  · 아이디·비밀번호로 로그인할 때 [로그인 유지](기본 체크)면 이 기기에 10년짜리 로그인 열쇠를 저장
  *    → 브라우저를 껐다 켜도 · 시간이 지나도 로그인 그대로 (최고관리자 포함)
  *  · 직접 [로그아웃]을 누르면 이 기기의 열쇠를 지워서 풀려요
+ *  · 리드톡 앱에서 로그인하면 [로그인 유지] 체크와 상관없이 항상 유지
  *  · QR 로그인(카페·공용 PC)은 열쇠를 만들지 않아요 → 브라우저를 닫으면 풀려요
  *  · 열쇠는 그누보드 자동로그인 표(member_auto_login)에 암호화(sha256)해서 같이 저장
  *  · 파일 이름이 a00_ 이라 다른 extend 보다 먼저 실행돼요
@@ -49,7 +50,8 @@ function lt_keep_issue($mb_id)
 function lt_keep_on_login($mb, $link = '', $is_social = false)
 {
     if (empty($mb['mb_id'])) return;
-    if (!empty($_POST['auto_login'])) {
+    // 리드톡 앱에서 로그인하면 체크와 상관없이 항상 유지 (직접 로그아웃하기 전까지)
+    if (!empty($_POST['auto_login']) || strpos((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 'LeadtokApp/') !== false) {
         lt_keep_issue($mb['mb_id']);
         set_cookie('ck_mb_id', '', 0);
         set_cookie('ck_auto', '', 0);

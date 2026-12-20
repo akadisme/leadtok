@@ -91,7 +91,7 @@ if (!get_session('ss_faq_up')) set_session('ss_faq_up', md5(uniqid('', true).mt_
 lt_head('고객센터 채팅', 'adm');
 echo '<link rel="stylesheet" href="'.LT_URL.'/adm/chat_admin.css?v='.@filemtime(__DIR__.'/chat_admin.css').'">';
 echo '<div class="lt-wrap">';
-if ($is_super) echo '<div class="lt-tabs" style="margin-bottom:14px"><a href="'.LT_URL.'/adm/?tab=members">회원</a><a href="'.LT_URL.'/adm/?tab=orders">입금 신청</a><a href="'.LT_URL.'/adm/chat.php" class="on">고객센터 채팅</a><a href="'.LT_URL.'/adm/?tab=settings">설정</a><a href="'.LT_URL.'/adm/?tab=errors">오류 기록</a></div>';
+if ($is_super) echo '<div class="lt-tabs" style="margin-bottom:14px"><a href="'.LT_URL.'/adm/?tab=members">회원</a><a href="'.LT_URL.'/adm/?tab=orders">입금 신청</a><a href="'.LT_URL.'/adm/chat.php" class="on">고객센터 채팅</a><a href="'.LT_URL.'/adm/push.php">앱·푸시</a><a href="'.LT_URL.'/adm/?tab=settings">설정</a><a href="'.LT_URL.'/adm/?tab=errors">오류 기록</a></div>';
 $tabs = array('' => '상담', 'faq' => '자주 묻는 질문', 'agent' => '상담원', 'set' => '상담 시간 · 문구');
 ?>
 <div class="ca-head">
