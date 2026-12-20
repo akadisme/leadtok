@@ -115,12 +115,6 @@ function lt_build_vars($src, $lead, $assignee = '')
         $v = lt_strip_emoji($a['value']);
         $all[] = '· '.($q !== '' ? $q.' : ' : '').($v !== '' ? $v : $a['value']);
     }
-    // 문의내용 끝에 유입 경로 (회원 설정이 켜진 경우만)
-    $plabel = meta_platform_label($lead['platform'] ?? '');
-    if ($plabel !== '' && ($src['type'] ?? '') === 'meta') {
-        $own = sql_fetch("select all_platform from lt_member where mb_id='".lt_esc($src['mb_id'])."'");
-        if (!empty($own['all_platform'])) $all[] = '· 유입 경로 : '.$plabel;
-    }
     // 질문마다 한 줄씩 · 템플릿의 "문의내용 :" 다음 줄부터 보이게 맨 앞에 줄바꿈
     $all_txt = $all ? "\n".implode("\n", $all) : '-';
     if (mb_strlen($all_txt) > 700) $all_txt = mb_substr($all_txt, 0, 700).'…';
