@@ -13,7 +13,7 @@ lt_head('앱 받기', 'app');
 .ap-hero{text-align:center;padding:26px 16px 8px}
 .ap-hero img{width:96px;height:96px;border-radius:22px;box-shadow:0 6px 20px rgba(10,120,110,.25)}
 .ap-hero h1{font-size:26px;margin:14px 0 6px}
-.ap-hero p{font-size:16px;color:#556;margin:0 0 4px;line-height:1.6}
+.ap-hero p{font-size:16px;color:#000;margin:0 0 4px;line-height:1.6}
 .ap-ver{display:inline-block;margin:10px 0 0;padding:6px 14px;border-radius:99px;background:#eef7f5;color:#0b6f64;font-weight:700;font-size:14.5px}
 .ap-btns{display:flex;flex-direction:column;gap:10px;max-width:380px;margin:20px auto 0}
 .ap-btns .lt-btn{font-size:17px;padding:15px 18px;justify-content:center}

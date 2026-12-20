@@ -13,8 +13,8 @@ lt_head('받은 알림', 'inbox');
 .ib-item{display:block;padding:14px 4px;border-bottom:1px solid var(--line);color:inherit;text-decoration:none}
 .ib-item:last-child{border-bottom:0}
 .ib-item b{display:block;font-size:16px;margin-bottom:4px;line-height:1.45}
-.ib-item p{margin:0;font-size:14.5px;color:#55606a;line-height:1.6;white-space:pre-line}
-.ib-item small{display:block;margin-top:6px;color:#8a949c;font-size:13px}
+.ib-item p{margin:0;font-size:14.5px;color:#000;line-height:1.6;white-space:pre-line}
+.ib-item small{display:block;margin-top:6px;color:#000;font-size:13px}
 .ib-new b:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#e5484d;margin-right:6px;vertical-align:middle}
 </style>
 <div class="lt-wrap" style="max-width:720px">

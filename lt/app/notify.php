@@ -25,7 +25,7 @@ lt_head('알림 설정', 'notify');
 .nt-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;border-bottom:1px solid var(--line)}
 .nt-row:last-child{border-bottom:0}
 .nt-row b{font-size:16px;display:block;margin-bottom:3px}
-.nt-row span{font-size:14px;color:#6b7680;line-height:1.5}
+.nt-row span{font-size:14px;color:#000;line-height:1.5}
 .nt-grp{font-size:14px;font-weight:800;color:var(--pri);margin:0 0 2px}
 </style>
 <div class="lt-wrap" style="max-width:720px">

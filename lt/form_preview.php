@@ -36,16 +36,16 @@ lt_head('양식 보기', 'forms');
 .fp-wrap{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px;align-items:start}
 .fp-phone{background:#fff;border:1px solid var(--line);border-radius:22px;padding:18px 16px 20px;box-shadow:0 4px 14px rgba(0,0,0,.05)}
 .fp-step{font-size:12.5px;color:var(--pri);font-weight:700;margin:0 0 10px}
-.fp-page{font-size:13px;color:#888;text-align:center;margin-bottom:4px}
+.fp-page{font-size:13px;color:#000;text-align:center;margin-bottom:4px}
 .fp-title{font-size:17px;font-weight:800;text-align:center;margin:0 0 10px;line-height:1.45}
-.fp-body{font-size:14px;line-height:1.7;color:#333;text-align:center}
+.fp-body{font-size:14px;line-height:1.7;color:#000;text-align:center}
 .fp-body ul{text-align:left;margin:6px 0 0;padding-left:20px}
 .fp-q{margin:0 0 14px}
 .fp-q b{display:block;font-size:14px;margin-bottom:6px}
-.fp-in{border:1px solid #d5dbe1;border-radius:8px;padding:9px 11px;font-size:13.5px;color:#999;background:#fafbfc}
+.fp-in{border:1px solid #d5dbe1;border-radius:8px;padding:9px 11px;font-size:13.5px;color:#000;background:#fafbfc}
 .fp-opt{border:1px solid #d5dbe1;border-radius:20px;padding:7px 12px;font-size:13.5px;margin:0 0 6px}
 .fp-btn{margin-top:14px;background:#1877f2;color:#fff;border-radius:8px;text-align:center;padding:10px;font-weight:700;font-size:14px}
-.fp-small{font-size:12px;color:#888;margin-top:10px;line-height:1.6;word-break:break-all}
+.fp-small{font-size:12px;color:#000;margin-top:10px;line-height:1.6;word-break:break-all}
 </style>
 <div class="lt-wrap">
   <h1 class="lt-h1">양식 보기</h1>

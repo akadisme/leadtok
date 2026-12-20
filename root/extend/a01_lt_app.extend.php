@@ -56,7 +56,7 @@ function lt_app_member_list_key_toggle()
     if (!$tok) { $tok = bin2hex(random_bytes(16)); set_session('lt_csrf', $tok); }
     ?>
 <style>
-.ltk{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:11px;color:#666;cursor:pointer;vertical-align:middle;white-space:nowrap}
+.ltk{display:inline-flex;align-items:center;gap:5px;margin-left:8px;font-size:11px;color:#000;cursor:pointer;vertical-align:middle;white-space:nowrap}
 .ltk i{position:relative;width:30px;height:17px;background:#ccc;border-radius:9px;transition:.2s}
 .ltk i:before{content:"";position:absolute;left:2px;top:2px;width:13px;height:13px;background:#fff;border-radius:50%;transition:.2s}
 .ltk.on i{background:#0aa394}.ltk.on i:before{transform:translateX(13px)}
