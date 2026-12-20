@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS `lt_member` (
   `auto_renew` tinyint NOT NULL DEFAULT 1,
   `hidden_tpls` text,
   `tpl_recent` text,
+  `all_platform` tinyint NOT NULL DEFAULT 0,
   `memo` varchar(255) NOT NULL DEFAULT '',
   `created_at` datetime NOT NULL,
   PRIMARY KEY (`mb_id`)
@@ -83,6 +84,7 @@ CREATE TABLE IF NOT EXISTS `lt_lead` (
   `assigned` varchar(100) NOT NULL DEFAULT '',
   `campaign_name` varchar(255) NOT NULL DEFAULT '',
   `adset_name` varchar(255) NOT NULL DEFAULT '',
+  `platform` varchar(20) NOT NULL DEFAULT '',
   `sent_at` datetime DEFAULT NULL,
   `memo` varchar(500) NOT NULL DEFAULT '',
   PRIMARY KEY (`id`),

@@ -8,7 +8,7 @@ function lt_head_tags()
         .'<link rel="icon" type="image/png" sizes="192x192" href="'.LT_URL.'/assets/icon/icon192.png">'
         .'<link rel="apple-touch-icon" href="'.LT_URL.'/assets/icon/apple-touch-icon.png">'
         .'<meta property="og:image" content="'.LT_URL.'/assets/icon/icon512.png">'
-        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=16">';
+        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=17">';
 }
 
 function lt_head($title = '', $active = '')

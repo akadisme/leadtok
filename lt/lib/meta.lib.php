@@ -124,12 +124,43 @@ function meta_form($form_id, $page_token)
     return meta_get($form_id, ['fields' => 'id,name,status,questions,created_time,page', 'access_token' => $page_token]);
 }
 
+// 양식 미리보기용 상세 (소개·완료 화면 등) · 안 되는 항목이 있으면 줄여서 다시
+function meta_form_detail($form_id, $page_token)
+{
+    $sets = ['id,name,status,locale,questions,context_card,thank_you_page,legal_content,privacy_policy_url,is_optimized_for_quality,question_page_custom_headline',
+             'id,name,status,questions,context_card,thank_you_page,privacy_policy_url',
+             'id,name,status,questions'];
+    foreach ($sets as $f) {
+        $r = meta_get($form_id, ['fields' => $f, 'access_token' => $page_token]);
+        if ($r['ok'] || meta_is_token_error($r)) break;
+    }
+    return $r;
+}
+
+// 리드 조회 항목 (앞에서부터 시도)
+function meta_lead_field_sets()
+{
+    return ['id,created_time,form_id,field_data,campaign_name,adset_name,platform,is_organic',
+            'id,created_time,form_id,field_data,campaign_name,adset_name',
+            'id,created_time,form_id,field_data'];
+}
+// fb / ig → 보기 좋은 이름
+function meta_platform_label($p, $emoji = true)
+{
+    $p = strtolower(trim((string)$p));
+    $m = ['fb' => ['📘', '페이스북'], 'facebook' => ['📘', '페이스북'], 'ig' => ['📷', '인스타그램'], 'instagram' => ['📷', '인스타그램'],
+          'msgr' => ['💬', '메신저'], 'messenger' => ['💬', '메신저'], 'an' => ['📱', '오디언스 네트워크'], 'wa' => ['💬', '왓츠앱'], 'threads' => ['🧵', '스레드']];
+    if (!isset($m[$p])) return $p === '' ? '' : $p;
+    return $emoji ? $m[$p][0].' '.$m[$p][1] : $m[$p][1];
+}
+
 // 리드 1건 상세
 function meta_lead($leadgen_id, $page_token)
 {
-    $r = meta_get($leadgen_id, ['fields' => 'id,created_time,form_id,field_data,campaign_name,adset_name,ad_name,platform,is_organic', 'access_token' => $page_token]);
-    if (!$r['ok']) { // 광고 이름 권한이 없으면 기본 항목만 다시 조회
-        $r = meta_get($leadgen_id, ['fields' => 'id,created_time,form_id,field_data', 'access_token' => $page_token]);
+    // 유입 앱(platform) → 광고 이름 → 기본 항목 순서로 줄여 가며 조회
+    foreach (meta_lead_field_sets() as $i => $f) {
+        $r = meta_get($leadgen_id, ['fields' => $f, 'access_token' => $page_token]);
+        if ($r['ok'] || meta_is_token_error($r)) break;
     }
     return $r;
 }
@@ -137,13 +168,15 @@ function meta_lead($leadgen_id, $page_token)
 function meta_form_leads($form_id, $page_token, $max = 2000)
 {
     $leads = [];
-    $params = ['fields' => 'id,created_time,form_id,field_data,campaign_name,adset_name', 'limit' => 100, 'access_token' => $page_token];
+    $params = ['limit' => 100, 'access_token' => $page_token];
     for ($i = 0; $i < 40 && count($leads) < $max; $i++) {
-        $r = meta_get($form_id.'/leads', $params);
-        if (!$r['ok'] && $i === 0) { // 광고 이름 권한이 없으면 기본 항목만
-            $params['fields'] = 'id,created_time,form_id,field_data';
-            $r = meta_get($form_id.'/leads', $params);
-        }
+        if ($i === 0) { // 되는 항목 조합 찾기
+            foreach (meta_lead_field_sets() as $f) {
+                $params['fields'] = $f;
+                $r = meta_get($form_id.'/leads', $params);
+                if ($r['ok'] || meta_is_token_error($r)) break;
+            }
+        } else $r = meta_get($form_id.'/leads', $params);
         if (!$r['ok']) return ['ok' => false, 'msg' => $r['msg'], 'leads' => $leads];
         $leads = array_merge($leads, $r['json']['data'] ?? []);
         $after = $r['json']['paging']['cursors']['after'] ?? null;

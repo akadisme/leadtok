@@ -54,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             elseif (!empty($q['options'])) $val = reset($q['options']);
             $answers[] = ['key' => $q['key'], 'label' => $q['label'], 'value' => $val, 'type' => $q['type']];
         }
-        $fake = ['name' => '홍길동', 'phone' => '01012345678', 'answers' => json_encode($answers, JSON_UNESCAPED_UNICODE), 'lead_time' => lt_now(), 'received_at' => lt_now(), 'campaign_name' => '예시 캠페인', 'adset_name' => '예시 광고 세트'];
+        $fake = ['name' => '홍길동', 'phone' => '01012345678', 'answers' => json_encode($answers, JSON_UNESCAPED_UNICODE), 'lead_time' => lt_now(), 'received_at' => lt_now(), 'campaign_name' => '예시 캠페인', 'adset_name' => '예시 광고 세트', 'platform' => 'ig'];
         $vars = lt_build_vars($src, $fake, $staff[0]['name'] ?? '담당자');
         $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, $vars);
         lt_go(LT_URL.'/form_edit.php?id='.$id, $r['ok'] ? lt_phone_fmt($to).' 로 테스트 알림톡을 보냈어요. 카톡을 확인해 주세요!' : '테스트 발송 실패: '.$r['msg'], $r['ok'] ? 'ok' : 'err');

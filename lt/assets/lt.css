@@ -273,3 +273,4 @@ a:hover{text-decoration:underline}
 
 .lt-sync{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;line-height:1.6}
 .lt-sync form{margin:0}
+.lt-badge.pink{background:#fde8f3;color:#b0236e}

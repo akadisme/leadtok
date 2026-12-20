@@ -65,6 +65,7 @@ function lt_lead_save($src, $ext_id, $answers, $lead_time = null, $mark_status =
         received_at = '".lt_now()."',
         campaign_name = '".lt_esc(mb_substr((string)($extra['campaign'] ?? ''), 0, 255))."',
         adset_name = '".lt_esc(mb_substr((string)($extra['adset'] ?? ''), 0, 255))."',
+        platform = '".lt_esc(mb_substr(strtolower((string)($extra['platform'] ?? '')), 0, 20))."',
         send_status = '".lt_esc($mark_status)."'", false);
     $id = (int)sql_insert_id();
     return $id ?: false;
@@ -77,7 +78,7 @@ function lt_var_options($src)
         'name' => '고객명', 'phone' => '고객 전화번호', 'time' => '접수일시',
         'form' => '폼 이름', 'all' => '질문·답변 전체', 'assignee' => '배정된 담당자 이름',
     ];
-    if (($src['type'] ?? '') === 'meta') { $opts['campaign'] = '캠페인 이름'; $opts['adset'] = '광고 세트 이름'; }
+    if (($src['type'] ?? '') === 'meta') { $opts['campaign'] = '캠페인 이름'; $opts['adset'] = '광고 세트 이름'; $opts['platform'] = '유입 경로 (페이스북/인스타그램)'; }
     foreach ((array)json_decode($src['questions'] ?? '[]', true) as $q) {
         $opts['q:'.$q['key']] = '답변: '.$q['label'];
     }
@@ -90,6 +91,7 @@ function lt_guess_var($var, $src)
     if (preg_match('/(연락처|전화|휴대폰|핸드폰|phone)/u', $v)) return 'phone';
     if (preg_match('/(일시|시간|날짜|접수)/u', $v)) return 'time';
     if (preg_match('/(담당)/u', $v)) return 'assignee';
+    if (($src['type'] ?? '') === 'meta' && preg_match('/(유입|경로|매체|채널|platform)/u', $v)) return 'platform';
     if (($src['type'] ?? '') === 'meta' && preg_match('/(세트|adset)/u', $v)) return 'adset';
     if (($src['type'] ?? '') === 'meta' && preg_match('/(캠페인|campaign)/u', $v)) return 'campaign';
     if (preg_match('/(문의|내용|답변|질문|요청)/u', $v)) return 'all';
@@ -113,6 +115,12 @@ function lt_build_vars($src, $lead, $assignee = '')
         $v = lt_strip_emoji($a['value']);
         $all[] = '· '.($q !== '' ? $q.' : ' : '').($v !== '' ? $v : $a['value']);
     }
+    // 문의내용 끝에 유입 경로 (회원 설정이 켜진 경우만)
+    $plabel = meta_platform_label($lead['platform'] ?? '');
+    if ($plabel !== '' && ($src['type'] ?? '') === 'meta') {
+        $own = sql_fetch("select all_platform from lt_member where mb_id='".lt_esc($src['mb_id'])."'");
+        if (!empty($own['all_platform'])) $all[] = '· 유입 경로 : '.$plabel;
+    }
     // 질문마다 한 줄씩 · 템플릿의 "문의내용 :" 다음 줄부터 보이게 맨 앞에 줄바꿈
     $all_txt = $all ? "\n".implode("\n", $all) : '-';
     if (mb_strlen($all_txt) > 700) $all_txt = mb_substr($all_txt, 0, 700).'…';
@@ -128,6 +136,7 @@ function lt_build_vars($src, $lead, $assignee = '')
         elseif ($type === 'assignee') $val = $assignee;
         elseif ($type === 'campaign') $val = $lead['campaign_name'] ?? '';
         elseif ($type === 'adset') $val = $lead['adset_name'] ?? '';
+        elseif ($type === 'platform') $val = meta_platform_label($lead['platform'] ?? '');
         elseif ($type === 'fixed') $val = $m['value'] ?? '';
         elseif (strpos($type, 'q:') === 0) {
             $k = substr($type, 2);
@@ -236,7 +245,7 @@ function lt_meta_store_lead($src, $j)
     $answers = meta_answers($j['field_data'] ?? [], $qs);
     $t = !empty($j['created_time']) ? date('Y-m-d H:i:s', strtotime($j['created_time'])) : null;
     $lead_id = lt_lead_save($src, (string)$j['id'], $answers, $t, 'none',
-        ['campaign' => $j['campaign_name'] ?? '', 'adset' => $j['adset_name'] ?? '']);
+        ['campaign' => $j['campaign_name'] ?? '', 'adset' => $j['adset_name'] ?? '', 'platform' => $j['platform'] ?? '']);
     if (!$lead_id) return false;
     lt_process_lead($lead_id);
     return true;

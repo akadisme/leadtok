@@ -21,12 +21,12 @@ while ($pg = sql_fetch_array($pages)) {
     $token = lt_dec($pg['page_token']);
     $srcs = sql_query("select * from lt_source where mb_id = '".lt_esc($pg['mb_id'])."' and page_id = '".lt_esc($pg['page_id'])."' and type = 'meta' and active = 1");
     while ($src = sql_fetch_array($srcs)) {
-        $params = ['fields' => 'id,created_time,form_id,field_data,campaign_name,adset_name', 'limit' => 50, 'access_token' => $token,
+        $params = ['limit' => 50, 'access_token' => $token,
                    'filtering' => json_encode([['field' => 'time_created', 'operator' => 'GREATER_THAN', 'value' => $since]])];
-        $r = meta_get($src['form_id'].'/leads', $params);
-        if (!$r['ok'] && !meta_is_token_error($r)) { // 광고 이름 권한이 없으면 기본 항목만
-            $params['fields'] = 'id,created_time,form_id,field_data';
+        foreach (meta_lead_field_sets() as $f) { // 안 되는 항목이 있으면 줄여서 다시
+            $params['fields'] = $f;
             $r = meta_get($src['form_id'].'/leads', $params);
+            if ($r['ok'] || meta_is_token_error($r)) break;
         }
         lt_fb_page_track($pg, $r);
         if (!$r['ok']) {
