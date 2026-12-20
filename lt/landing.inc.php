@@ -133,4 +133,17 @@ lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
     <p style="text-align:center;margin-top:14px"><a class="lt-btn line" href="<?php echo LT_URL; ?>/help/">이용 안내 모두 보기 →</a></p>
   </div>
 </section>
+<script>
+// 칸이 화면에 들어오면 아래에서 부드럽게 나타나고, 한 번 반짝여요 (휴대폰에서도 살아 있게)
+(function(){
+  var els=document.querySelectorAll('.lp-feat,.lp-price,.lt-help-card');
+  if(!('IntersectionObserver' in window)||window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  els.forEach(function(el,i){el.classList.add('lt-reveal');el.style.transitionDelay=(i%3)*90+'ms';});
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){
+    if(!e.isIntersecting)return;var el=e.target;el.classList.add('in');io.unobserve(el);
+    setTimeout(function(){el.style.transitionDelay='';el.classList.add('lt-shine');setTimeout(function(){el.classList.remove('lt-shine');},1000);},650);
+  });},{threshold:.15});
+  els.forEach(function(el){io.observe(el);});
+})();
+</script>
 <?php lt_tail();

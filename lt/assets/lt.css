@@ -314,3 +314,17 @@ a:hover{text-decoration:underline}
 .lp-sec .sub,.lt-desc{color:#000}
 .lp-feat,.lt-help-card{border-color:#6b7682}
 .lp-feat h3{color:#000}
+/* 메인 화면 칸: 마우스를 올리면 살짝 떠오르고 반짝임이 지나가요 · 화면에 들어올 때 부드럽게 나타나요 */
+.lp-feat,.lp-price,.lt-help-card{position:relative;overflow:hidden;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.lp-feat::after,.lp-price::after,.lt-help-card::after{content:"";position:absolute;top:0;left:-75%;width:50%;height:100%;pointer-events:none;
+  background:linear-gradient(105deg,rgba(255,255,255,0) 0%,rgba(255,255,255,.65) 50%,rgba(255,255,255,0) 100%);transform:skewX(-20deg);opacity:0}
+.lp-feat:hover,.lp-price:hover,.lt-help-card:hover{transform:translateY(-6px);box-shadow:0 14px 32px rgba(15,60,80,.16);border-color:var(--pri)}
+.lp-feat:hover::after,.lp-price:hover::after,.lt-help-card:hover::after,.lt-shine::after{animation:lt-shine .9s ease}
+.lp-feat:hover .lp-shot>*,.lt-help-card:hover .lp-shot>*{transform:translateY(-3px)}
+.lp-shot>*{transition:transform .3s ease}
+@keyframes lt-shine{0%{left:-75%;opacity:1}100%{left:130%;opacity:1}}
+.lt-reveal{opacity:0;transform:translateY(24px)}
+.lt-reveal.in{opacity:1;transform:none;transition:opacity .6s ease,transform .6s ease}
+.lp-price.best{animation:lt-glow 2.8s ease-in-out infinite}
+@keyframes lt-glow{0%,100%{box-shadow:0 8px 30px rgba(15,155,142,.12)}50%{box-shadow:0 10px 36px rgba(15,155,142,.32)}}
+@media (prefers-reduced-motion:reduce){.lp-feat,.lp-price,.lt-help-card,.lt-reveal{transition:none!important;animation:none!important;transform:none!important;opacity:1!important}.lp-feat::after,.lp-price::after,.lt-help-card::after{display:none}}
