@@ -357,3 +357,31 @@ a:hover{text-decoration:underline}
 @keyframes fq-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media(max-width:600px){.fq-more{flex-direction:column;align-items:stretch;text-align:center}.fq-bubbles{align-items:center}.fq-bubbles span.me{align-self:center}.lp-faq details p{padding-left:18px}}
 @media (prefers-reduced-motion:reduce){.fq-bubbles span{animation:none}}
+/* 로고: 반짝이는 빛이 4초마다 지나가요 (샤인 효과) */
+.lt-logo-wrap{position:relative;display:inline-block;border-radius:9px;overflow:hidden;line-height:0}
+.lt-logo-wrap::after{content:"";position:absolute;top:0;left:-80%;width:55%;height:100%;transform:skewX(-20deg);
+  background:linear-gradient(105deg,rgba(255,255,255,0),rgba(255,255,255,.85),rgba(255,255,255,0));animation:lt-logo-shine 4s ease-in-out infinite}
+@keyframes lt-logo-shine{0%,70%{left:-80%}100%{left:140%}}
+.lt-logo:hover .lt-logo-img{transform:rotate(-6deg) scale(1.06)}
+.lt-logo-img{transition:transform .25s ease}
+/* 메인 첫 화면 버튼 */
+.lp-hero .lt-btn{position:relative;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+.lp-hero .lt-btn .arw{display:inline-block;margin-left:4px;transition:transform .2s ease}
+.lp-hero .lt-btn:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+.lp-hero .lt-btn:hover .arw{transform:translateX(5px)}
+.lp-cta::after{content:"";position:absolute;top:0;left:-80%;width:50%;height:100%;transform:skewX(-20deg);
+  background:linear-gradient(105deg,rgba(15,155,142,0),rgba(15,155,142,.28),rgba(15,155,142,0));animation:lt-logo-shine 3.2s ease-in-out infinite}
+.lp-cta{animation:lp-pulse 2.4s ease-in-out infinite}
+@keyframes lp-pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.55)}50%{box-shadow:0 0 0 10px rgba(255,255,255,0)}}
+.lp-cta:hover{animation:none}
+.lp-hero .lt-btn.line.lp-cta2:hover{background:rgba(255,255,255,.14);border-color:#fff}
+/* 알림톡 그림: 위아래로 둥실 · 새 알림 숫자 */
+.lp-float{position:relative;animation:lp-bob 3.2s ease-in-out infinite}
+@keyframes lp-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+.lp-float .bub{transition:transform .25s ease}
+.lp-float:hover{animation-play-state:paused}
+.lp-float:hover .bub{transform:scale(1.03)}
+.lp-ping{position:absolute;top:-10px;right:-10px;z-index:2;width:30px;height:30px;border-radius:50%;background:#e5484d;color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(229,72,77,.45)}
+.lp-ping::after{content:"";position:absolute;inset:0;border-radius:50%;background:#e5484d;animation:lp-ping 1.8s ease-out infinite;z-index:-1}
+@keyframes lp-ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.lt-logo-wrap::after,.lp-cta,.lp-cta::after,.lp-float,.lp-ping::after{animation:none}}

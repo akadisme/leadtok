@@ -8,7 +8,7 @@ function lt_head_tags()
         .'<link rel="icon" type="image/png" sizes="192x192" href="'.LT_URL.'/assets/icon/icon192.png">'
         .'<link rel="apple-touch-icon" href="'.LT_URL.'/assets/icon/apple-touch-icon.png">'
         .'<meta property="og:image" content="'.LT_URL.'/assets/icon/icon512.png">'
-        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=27">';
+        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=28">';
 }
 
 function lt_head($title = '', $active = '')
@@ -48,7 +48,7 @@ function lt_top_nav($active = '')
     ?>
 <header class="lt-top">
   <div class="lt-wrap lt-top-in">
-    <a class="lt-logo" href="<?php echo LT_URL; ?>/"><img class="lt-logo-img" src="<?php echo LT_URL; ?>/assets/icon/icon192.png" alt=""><?php echo lt_h($site); ?></a>
+    <a class="lt-logo" href="<?php echo LT_URL; ?>/"><span class="lt-logo-wrap"><img class="lt-logo-img" src="<?php echo LT_URL; ?>/assets/icon/icon192.png" alt=""></span><?php echo lt_h($site); ?></a>
     <?php if ($is_member) { ?>
     <button class="lt-menu-btn" onclick="document.body.classList.toggle('lt-open')">메뉴</button>
     <nav class="lt-nav">

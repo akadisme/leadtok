@@ -30,11 +30,11 @@ lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
       <h1>메타(페이스북·인스타그램)와 당근 리드폼에 고객이 남긴 답변을 담당자 카카오톡으로 곧바로 전해 드려요. 빠른 연락이 계약으로 이어집니다.</h1>
       <p>광고로 들어온 소중한 고객 문의,<br>카카오 알림톡으로 바로 받아보세요</p>
       <div class="lt-row" style="gap:10px">
-        <a class="lt-btn auto" href="<?php echo G5_BBS_URL; ?>/register.php"><?php echo $days; ?>일 무료로 시작하기</a>
-        <a class="lt-btn line auto" href="<?php echo LT_URL; ?>/guide.php">연결 방법 보기</a>
+        <a class="lt-btn auto lp-cta" href="<?php echo G5_BBS_URL; ?>/register.php">🚀 <?php echo $days; ?>일 무료로 시작하기 <span class="arw">→</span></a>
+        <a class="lt-btn line auto lp-cta2" href="<?php echo LT_URL; ?>/guide.php">📖 연결 방법 보기 <span class="arw">→</span></a>
       </div>
     </div>
-    <div class="lt-kakao" style="margin:0 auto">
+    <div class="lt-kakao lp-float" style="margin:0 auto"><span class="lp-ping">1</span>
       <div class="bub"><div class="bub-h">알림톡 도착</div>
         <div class="bub-b">📩 새 상담 문의가 도착했어요
 
