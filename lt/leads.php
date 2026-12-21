@@ -33,23 +33,19 @@ if ($q !== '') { $e = lt_esc($q); $where .= " and (l.name like '%{$e}%' or l.pho
 if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d1)) $where .= " and l.received_at >= '{$d1} 00:00:00'";
 if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d2)) $where .= " and l.received_at <= '{$d2} 23:59:59'";
 
-/* 엑셀(CSV) 받기 */
+/* 엑셀(.xlsx) 받기 — 카톡·드라이브로 바로 보낼 수 있어요 */
 if (lt_in('excel')) {
     if (!$plan || !$plan['excel']) lt_go(LT_URL.'/leads.php', '엑셀 받기는 프로 요금제부터 쓸 수 있어요.', 'err');
-    header('Content-Type: text/csv; charset=utf-8');
-    header('Content-Disposition: attachment; filename="leads_'.date('Ymd_His').'.csv"');
-    $out = fopen('php://output', 'w');
-    fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['받은시간', '매체', '유입 경로', '폼', '캠페인', '광고 세트', '고객명', '전화번호', '질문·답변', '배정 담당자', '알림톡', '메모']);
+    include_once(LT_PATH.'/lib/xlsx.lib.php');
+    $xr = [['받은시간', '매체', '유입 경로', '폼', '캠페인', '광고 세트', '고객명', '전화번호', '질문·답변', '배정 담당자', '알림톡', '메모']];
     $r = sql_query("select l.*, s.name sname, s.type stype from lt_lead l left join lt_source s on s.id=l.source_id where {$where} order by l.id desc limit 20000");
     while ($row = sql_fetch_array($r)) {
         $qa = [];
         foreach ((array)json_decode($row['answers'], true) as $a) $qa[] = $a['label'].': '.$a['value'];
-        fputcsv($out, [$row['received_at'], $row['stype'] === 'meta' ? '메타' : '당근', meta_platform_label($row['platform'] ?? '', false), $row['sname'], $row['campaign_name'] ?? '', $row['adset_name'] ?? '', $row['name'], lt_phone_fmt($row['phone']),
-            implode("\n", $qa), $row['assigned'], lt_status_label($row['send_status'])[0], $row['memo']]);
+        $xr[] = [$row['received_at'], $row['stype'] === 'meta' ? '메타' : '당근', meta_platform_label($row['platform'] ?? '', false), $row['sname'], $row['campaign_name'] ?? '', $row['adset_name'] ?? '', $row['name'], lt_phone_fmt($row['phone']),
+            implode("\n", $qa), $row['assigned'], lt_status_label($row['send_status'])[0], $row['memo']];
     }
-    fclose($out);
-    exit;
+    lt_xlsx_send('리드목록_'.date('Ymd_His').'.xlsx', $xr, '리드 목록', [17, 7, 11, 24, 22, 22, 10, 15, 50, 12, 9, 20]);
 }
 
 $page = max(1, (int)lt_in('page'));

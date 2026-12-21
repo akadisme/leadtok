@@ -99,7 +99,7 @@
     fetch(u, { credentials: 'include' }).then(function (r) {
       var cd = r.headers.get('content-disposition') || '', ct = r.headers.get('content-type') || '';
       if (!/attachment/i.test(cd) && /text\/html/i.test(ct)) { box.style.display = 'none'; location.href = u; return; } // 안내 화면(요금제 등)
-      var m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd), n = m ? decodeURIComponent(m[1] || m[2]) : '';
+      var m1 = /filename\*=UTF-8''([^;]+)/i.exec(cd), m2 = /filename="?([^";]+)"?/i.exec(cd), n = m1 ? decodeURIComponent(m1[1]) : (m2 ? m2[1] : '');
       return r.blob().then(function (b) {
         var fr = new FileReader();
         fr.onload = function () {
