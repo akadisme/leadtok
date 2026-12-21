@@ -59,7 +59,7 @@ lt_head('대시보드', 'dash');
       $n = 0;
       while ($row = sql_fetch_array($r)) { $n++; ?>
         <tr><td><?php echo substr($row['received_at'], 5, 11); ?></td>
-            <td><span class="lt-badge <?php echo $row['stype'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $row['stype'] === 'meta' ? '메타' : '당근'; ?></span> <?php echo lt_h($row['sname']); ?></td>
+            <td><span class="lt-badge <?php echo $row['stype'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $row['stype'] === 'meta' ? '메타' : '당근'; ?></span> <?php echo meta_platform_badge($row['platform'] ?? ''); ?> <?php echo lt_h($row['sname']); ?></td>
             <td><?php echo lt_h($row['name']); ?> <span class="lt-muted"><?php echo lt_phone_fmt($row['phone']); ?></span></td>
             <td><?php echo lt_h($row['assigned']); ?></td>
             <td><?php echo lt_badge($row['send_status']); ?></td></tr>
