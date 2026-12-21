@@ -45,12 +45,15 @@ function lt_top_nav($active = '')
         'plan'   => ['나의 요금제', LT_URL.'/plan.php'],
     ];
     $need = ($is_admin === 'super' && function_exists('cd_chat_need_count')) ? cd_chat_need_count() : 0;
+    // 앱: 새 버전이 있으면 메뉴 버튼과 메뉴에 N 표시
+    $app_new = false;
+    if ($is_member && lt_is_app()) { $al = lt_app_latest(); $app_new = $al['version'] !== '' && lt_ver_cmp(lt_app_version(), $al['version']) < 0; }
     ?>
 <header class="lt-top">
   <div class="lt-wrap lt-top-in">
     <a class="lt-logo" href="<?php echo LT_URL; ?>/"><span class="lt-logo-wrap"><img class="lt-logo-img" src="<?php echo LT_URL; ?>/assets/icon/icon192.png" alt=""></span><?php echo lt_h($site); ?></a>
     <?php if ($is_member) { ?>
-    <button class="lt-menu-btn" onclick="document.body.classList.toggle('lt-open')">메뉴</button>
+    <button class="lt-menu-btn" onclick="document.body.classList.toggle('lt-open')">메뉴<?php echo $app_new ? ' <span class="lt-badge red">N</span>' : ''; ?></button>
     <nav class="lt-nav">
       <?php foreach ($menu as $k => $m) { ?>
         <a href="<?php echo $m[1]; ?>" class="<?php echo $active === $k ? 'on' : ''; ?>"><?php echo $m[0]; ?></a>
@@ -59,7 +62,8 @@ function lt_top_nav($active = '')
       <a href="<?php echo LT_URL; ?>/app/inbox.php" class="<?php echo in_array($active, ['inbox', 'notify'], true) ? 'on' : ''; ?>" title="받은 알림">🔔<span class="lt-only-m"> 받은 알림</span><?php echo $unread ? ' <span class="lt-badge red">'.$unread.'</span>' : ''; ?></a>
       <?php if (lt_is_app()) { ?>
         <a href="leadtok://qr">📷 PC QR 로그인</a>
-        <?php $al = lt_app_latest(); if ($al['version'] !== '' && lt_ver_cmp(lt_app_version(), $al['version']) < 0) { ?><a href="<?php echo LT_URL; ?>/app/" class="<?php echo $active === 'app' ? 'on' : ''; ?>">⬆️ 앱 업데이트 <span class="lt-badge red">N</span></a><?php } ?>
+        <?php if ($app_new) { ?><a href="<?php echo LT_URL; ?>/app/" class="<?php echo $active === 'app' ? 'on' : ''; ?>">⬆️ 앱 업데이트 v<?php echo lt_h($al['version']); ?> <span class="lt-badge red">N</span></a>
+        <?php } else { ?><a href="<?php echo LT_URL; ?>/app/" class="<?php echo $active === 'app' ? 'on' : ''; ?>">📱 앱 v<?php echo lt_h(lt_app_version()); ?> <span class="lt-muted" style="font-size:12px">최신</span></a><?php } ?>
       <?php } else { ?>
         <a href="<?php echo LT_URL; ?>/app/" class="<?php echo $active === 'app' ? 'on' : ''; ?>">📱 앱</a>
       <?php } ?>
