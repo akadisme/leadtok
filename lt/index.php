@@ -52,18 +52,19 @@ lt_head('대시보드', 'dash');
     <div class="lt-row" style="justify-content:space-between"><h2 style="margin:0">최근 리드</h2>
       <a class="auto" href="<?php echo LT_URL; ?>/leads.php">전체 보기 →</a></div>
     <div class="lt-scroll"><table class="lt-table" style="margin-top:10px">
-      <tr><th>받은 시간</th><th>폼</th><th>고객</th><th>배정</th><th>알림톡</th></tr>
+      <tr><th>받은 시간</th><th>폼</th><th>유입 경로</th><th>고객</th><th>배정</th><th>알림톡</th></tr>
       <?php
       $r = sql_query("select l.*, s.name sname, s.type stype from lt_lead l left join lt_source s on s.id=l.source_id
                       where l.mb_id='{$mb}' order by l.id desc limit 10");
       $n = 0;
       while ($row = sql_fetch_array($r)) { $n++; ?>
         <tr><td><?php echo substr($row['received_at'], 5, 11); ?></td>
-            <td><span class="lt-badge <?php echo $row['stype'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $row['stype'] === 'meta' ? '메타' : '당근'; ?></span> <?php echo meta_platform_badge($row['platform'] ?? ''); ?> <?php echo lt_h($row['sname']); ?></td>
+            <td><span class="lt-badge <?php echo $row['stype'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $row['stype'] === 'meta' ? '메타' : '당근'; ?></span> <?php echo lt_h($row['sname']); ?></td>
+            <td><?php $pfb = meta_platform_badge($row['platform'] ?? ''); echo $pfb !== '' ? $pfb : '<span class="lt-muted">-</span>'; ?></td>
             <td><?php echo lt_h($row['name']); ?> <span class="lt-muted"><?php echo lt_phone_fmt($row['phone']); ?></span></td>
             <td><?php echo lt_h($row['assigned']); ?></td>
             <td><?php echo lt_badge($row['send_status']); ?></td></tr>
-      <?php } if (!$n) echo '<tr><td colspan="5" class="lt-muted">아직 들어온 리드가 없어요.</td></tr>'; ?>
+      <?php } if (!$n) echo '<tr><td colspan="6" class="lt-muted">아직 들어온 리드가 없어요.</td></tr>'; ?>
     </table></div>
   </div>
 
