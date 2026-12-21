@@ -20,7 +20,7 @@ function lt_head($title = '', $active = '')
 <title><?php echo lt_h(($title ? $title.' · ' : '').$site); ?></title>
 <?php echo lt_seo_tags($title); ?>
 <?php echo lt_head_tags(); ?>
-<script src="<?php echo LT_URL; ?>/assets/lt.js?v=6"></script>
+<script src="<?php echo LT_URL; ?>/assets/lt.js?v=7"></script>
 </head><body>
 <?php
     lt_top_nav($active);

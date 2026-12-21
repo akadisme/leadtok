@@ -64,3 +64,26 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
   window.ltCards = run;
 })();
+
+/* 앱(1.0.2~)이 보내는 알림 받기: 파일 받기 안내·오류 표시 (앱 업데이트 없이 웹에서 바꿔요) */
+(function () {
+  if (!/LeadtokApp\//.test(navigator.userAgent)) return;
+  function toast(t, err) {
+    var d = document.createElement('div');
+    d.textContent = t;
+    d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:99999;max-width:86%;padding:12px 18px;border-radius:12px;font-size:15px;font-weight:700;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);background:' + (err ? '#d63c3c' : '#0e9f8e');
+    document.body.appendChild(d);
+    setTimeout(function () { d.remove(); }, err ? 6000 : 2500);
+  }
+  var prev = window.ltAppEvent;
+  window.ltAppEvent = function (type, d) {
+    if (d && d.ok === false && d.error) toast('⚠️ ' + d.error, true);
+    else if (type === 'download' && d && d.ok) toast('저장·공유 창을 열었어요');
+    if (typeof prev === 'function') try { prev(type, d); } catch (e) {}
+  };
+  // 파일 받기 누르면 바로 "준비 중" 표시
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (a && /excel=1|\.csv|\.xlsx/i.test(a.getAttribute('href'))) toast('파일을 준비하고 있어요…');
+  }, true);
+})();
