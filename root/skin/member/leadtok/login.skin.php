@@ -38,3 +38,5 @@ function flogin_submit(f)
     return false;
 }
 </script>
+
+<?php include_once(__DIR__.'/pwshow.inc.php'); ?>

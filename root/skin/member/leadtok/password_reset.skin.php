@@ -38,3 +38,4 @@ function fpasswordreset_submit(f) {
 }
 </script>
 <!-- } 비밀번호 재설정 끝 -->
+<?php include_once(__DIR__.'/pwshow.inc.php'); ?>

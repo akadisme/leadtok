@@ -44,3 +44,4 @@ add_stylesheet('<link rel="stylesheet" href="'.$member_skin_url.'/style.css">', 
 
 </div>
 <!-- } 비밀번호 확인 끝 -->
+<?php include_once(__DIR__.'/pwshow.inc.php'); ?>

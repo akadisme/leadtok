@@ -43,3 +43,4 @@ function fmemberconfirm_submit(f)
 }
 </script>
 <!-- } 회원 비밀번호 확인 끝 -->
+<?php include_once(__DIR__.'/pwshow.inc.php'); ?>
