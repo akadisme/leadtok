@@ -65,25 +65,50 @@
   window.ltCards = run;
 })();
 
-/* 앱(1.0.2~)이 보내는 알림 받기: 파일 받기 안내·오류 표시 (앱 업데이트 없이 웹에서 바꿔요) */
+/* 앱(1.0.2~)에서 파일 받기: 단계마다 깜빡이는 안내 (준비 중 → 저장·공유 창 여는 중 → 열었어요) · 오류 표시 */
 (function () {
   if (!/LeadtokApp\//.test(navigator.userAgent)) return;
-  function toast(t, err) {
-    var d = document.createElement('div');
-    d.textContent = t;
-    d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:99999;max-width:86%;padding:12px 18px;border-radius:12px;font-size:15px;font-weight:700;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);background:' + (err ? '#d63c3c' : '#0e9f8e');
-    document.body.appendChild(d);
-    setTimeout(function () { d.remove(); }, err ? 6000 : 2500);
+  var st = document.createElement('style');
+  st.textContent = '@keyframes ltBlink{0%,100%{opacity:1}50%{opacity:.35}}.lt-apptoast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:99999;max-width:86%;padding:13px 20px;border-radius:12px;font-size:15px;font-weight:800;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.25);background:#0e9f8e;text-align:center}.lt-apptoast.blink{animation:ltBlink 1s ease-in-out infinite}.lt-apptoast.err{background:#d63c3c}';
+  document.head.appendChild(st);
+  var box = null, hide = null, wait = null;
+  function toast(t, mode, ms) { // mode: blink | ok | err
+    if (!box) { box = document.createElement('div'); document.body.appendChild(box); }
+    clearTimeout(hide);
+    box.textContent = t;
+    box.className = 'lt-apptoast' + (mode === 'blink' ? ' blink' : '') + (mode === 'err' ? ' err' : '');
+    box.style.display = 'block';
+    if (ms) hide = setTimeout(function () { box.style.display = 'none'; }, ms);
   }
   var prev = window.ltAppEvent;
   window.ltAppEvent = function (type, d) {
-    if (d && d.ok === false && d.error) toast('⚠️ ' + d.error, true);
-    else if (type === 'download' && d && d.ok) toast('저장·공유 창을 열었어요');
+    if (type === 'download') {
+      clearTimeout(wait);
+      if (d && d.ok) toast('✅ 저장·공유 창을 열었어요', 'ok', 3000);
+      else toast('⚠️ 파일을 열지 못했어요' + (d && d.error ? ': ' + d.error : ''), 'err', 8000);
+    } else if (d && d.ok === false && d.error) toast('⚠️ ' + d.error, 'err', 8000);
     if (typeof prev === 'function') try { prev(type, d); } catch (e) {}
   };
-  // 파일 받기 누르면 바로 "준비 중" 표시
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
-    if (a && /excel=1|\.csv|\.xlsx/i.test(a.getAttribute('href'))) toast('파일을 준비하고 있어요…');
+    if (!a || !/excel=1|\.csv(\?|$)|\.xlsx(\?|$)/i.test(a.getAttribute('href'))) return;
+    e.preventDefault(); e.stopPropagation();
+    if (!window.LeadtokApp || !window.LeadtokApp.postMessage) { toast('⚠️ 파일 받기는 앱 1.0.2부터 돼요. 메뉴에서 앱 업데이트를 해 주세요.', 'err', 8000); return; }
+    var u = a.href;
+    toast('⏳ 파일을 준비하고 있어요…', 'blink');
+    fetch(u, { credentials: 'include' }).then(function (r) {
+      var cd = r.headers.get('content-disposition') || '', ct = r.headers.get('content-type') || '';
+      if (!/attachment/i.test(cd) && /text\/html/i.test(ct)) { box.style.display = 'none'; location.href = u; return; } // 안내 화면(요금제 등)
+      var m = /filename\*=UTF-8''([^;]+)|filename="?([^";]+)"?/i.exec(cd), n = m ? decodeURIComponent(m[1] || m[2]) : '';
+      return r.blob().then(function (b) {
+        var fr = new FileReader();
+        fr.onload = function () {
+          toast('📂 저장·공유 창을 여는 중이에요…', 'blink');
+          wait = setTimeout(function () { toast('⚠️ 앱에서 응답이 없어요. 앱을 껐다 켠 뒤 다시 눌러 주세요.', 'err', 8000); }, 20000);
+          window.LeadtokApp.postMessage(JSON.stringify({ act: 'download', cb: 'download', name: n, mime: ct, b64: String(fr.result).split(',')[1] || '' }));
+        };
+        fr.readAsDataURL(b);
+      });
+    }).catch(function (err) { toast('⚠️ 파일을 받지 못했어요: ' + err, 'err', 8000); });
   }, true);
 })();
