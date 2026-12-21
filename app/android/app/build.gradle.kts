@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "kr.leadtok.app"
-    compileSdk = 35
+    compileSdk = 36
     ndkVersion = "27.0.12077973"
 
     compileOptions {
@@ -24,7 +24,7 @@ android {
     defaultConfig {
         applicationId = "kr.leadtok.app"
         minSdk = 23
-        targetSdk = 35
+        targetSdk = 36
         versionCode = flutter.versionCode
         versionName = flutter.versionName
         multiDexEnabled = true
@@ -44,6 +44,7 @@ android {
 
     buildTypes {
         release {
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = if (keystorePassword.isNotEmpty()) {
                 signingConfigs.getByName("upload")
             } else {
@@ -55,6 +56,13 @@ android {
 
 flutter {
     source = "../.."
+}
+
+// 구글 플레이 요구: 결제 라이브러리 8 이상 (결제 플러그인이 7.1.1을 가져와도 앱에는 8로 넣어요)
+configurations.all {
+    resolutionStrategy {
+        force("com.android.billingclient:billing:8.0.0")
+    }
 }
 
 dependencies {
