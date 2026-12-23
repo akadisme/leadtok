@@ -52,6 +52,8 @@ if (lt_setting('company_addr', '') === '') lt_setting_set('company_addr', '제�
 if (lt_setting('company_mailorder', '') === '') lt_setting_set('company_mailorder', '2017-서울서초-1812');
 // 앱 심사용 계정 (예시 데이터 · 처음 한 번만)
 lt_review_seed();
+// 심사용 계정 이용 기간을 오늘부터 3주로 (이니시스 심사용 · 한 번만)
+if (!lt_setting('review_exp_v2')) { sql_query("update lt_member set expire_date='".date('Y-m-d', strtotime('+21 days'))."' where mb_id='".LT_REVIEW_ID."'"); lt_setting_set('review_exp_v2', lt_now()); }
 
 if (!lt_setting('meta_verify_token')) lt_setting_set('meta_verify_token', bin2hex(random_bytes(12)));
 foreach (['site_name' => '리드톡', 'company_name' => '(주)금와', 'trial_days' => '14', 'price_basic' => '9900', 'price_pro' => '19800',
