@@ -145,7 +145,8 @@ function lt_footer()
     <?php
     $parts1 = array_filter([lt_setting('company_name', '(주)금와'), lt_setting('company_ceo') ? '대표 '.lt_setting('company_ceo') : '',
                             lt_setting('company_bizno') ? '사업자등록번호 '.lt_setting('company_bizno') : '']);
-    $parts2 = array_filter([lt_setting('company_addr'), lt_setting('company_tel') ? '고객센터 '.lt_setting('company_tel') : '', lt_setting('company_email')]);
+    $parts2 = array_filter([lt_setting('company_addr'), lt_setting('company_tel') ? '고객센터 '.lt_setting('company_tel') : '', lt_setting('company_email'),
+                            lt_setting('company_mailorder') ? '통신판매업신고 '.lt_setting('company_mailorder') : '']);
     ?>
     <p><?php echo lt_h(implode(' · ', $parts1)); ?><?php if ($parts2) echo '<br>'.lt_h(implode(' · ', $parts2)); ?></p>
     <p class="cp">© <?php echo date('Y'); ?> <?php echo lt_h($site); ?></p>

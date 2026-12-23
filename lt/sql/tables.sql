@@ -185,3 +185,23 @@ CREATE TABLE IF NOT EXISTS `lt_app_ticket` (
   PRIMARY KEY (`id`),
   KEY `created_at` (`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- 카드 정기결제(이니시스) 결제 내역 — 첫 결제(first) · 매달 자동 결제(renew)
+CREATE TABLE IF NOT EXISTS `lt_bill` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `oid` varchar(64) NOT NULL,
+  `mb_id` varchar(20) NOT NULL,
+  `plan` varchar(10) NOT NULL DEFAULT '',
+  `price` int NOT NULL DEFAULT 0,
+  `kind` varchar(10) NOT NULL DEFAULT 'first',
+  `status` varchar(10) NOT NULL DEFAULT 'ready',
+  `tid` varchar(64) NOT NULL DEFAULT '',
+  `card` varchar(60) NOT NULL DEFAULT '',
+  `msg` varchar(255) NOT NULL DEFAULT '',
+  `test` tinyint NOT NULL DEFAULT 0,
+  `created_at` datetime NOT NULL,
+  `paid_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `oid` (`oid`),
+  KEY `mb_id` (`mb_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -43,6 +43,13 @@ if (!$col) { // 회원 자기 알림톡 키 쓰기 (기본 숨김 · 최고관�
 }
 // 앱 푸시 항목 (없는 것만 추가 · 관리자가 바꾼 이름·설정은 그대로)
 lt_push_seed();
+// 카드 정기결제(빌링) 정보
+$col = sql_fetch("show columns from lt_member like 'bill_key'");
+if (!$col) sql_query("alter table lt_member add `bill_key` text, add `bill_card` varchar(60) NOT NULL DEFAULT '', add `bill_next` varchar(10) NOT NULL DEFAULT '', add `bill_fail` tinyint NOT NULL DEFAULT 0, add `bill_try` date DEFAULT NULL");
+sql_query("update lt_member set bill_key='' where bill_key is null", false);
+// 사이트 하단 사업자 정보 (비어 있을 때만 처음 한 번)
+if (lt_setting('company_addr', '') === '') lt_setting_set('company_addr', '제주특별자치도 서귀포시 대정읍 에듀시티로 74 101동 101호');
+if (lt_setting('company_mailorder', '') === '') lt_setting_set('company_mailorder', '2017-서울서초-1812');
 // 앱 심사용 계정 (예시 데이터 · 처음 한 번만)
 lt_review_seed();
 

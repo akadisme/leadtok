@@ -42,7 +42,8 @@ lt_head('내 정보', 'my');
           <?php if (!lt_is_super($member['mb_id']) && $lm['expire_date']) echo ' · '.lt_h($lm['expire_date']).'까지'; ?>
           <a class="lt-btn xs line" href="<?php echo LT_URL; ?>/plan.php" style="margin-left:6px">나의 요금제</a></td></tr>
       </table>
-      <div class="lt-actions"><a class="lt-btn sm gray" href="<?php echo G5_BBS_URL; ?>/member_confirm.php?url=<?php echo urlencode(G5_BBS_URL.'/register_form.php'); ?>">회원정보·비밀번호 바꾸기</a></div>
+      <div class="lt-actions"><a class="lt-btn sm gray" href="<?php echo G5_BBS_URL; ?>/member_confirm.php?url=<?php echo urlencode(G5_BBS_URL.'/register_form.php'); ?>">회원정보·비밀번호 바꾸기</a>
+        <?php if (!lt_is_super($member['mb_id'])) { ?><a class="lt-btn sm line" style="color:#d63c3c;border-color:#d63c3c" href="<?php echo G5_BBS_URL; ?>/member_confirm.php?url=member_leave.php" onclick="return confirm('회원 탈퇴할까요?\n탈퇴하면 카드 정기결제도 멈추고, 연결한 정보와 리드를 더 이상 쓸 수 없어요.')">회원 탈퇴</a><?php } ?></div>
     </div>
 
     <?php if (!lt_show_key($lm)) { ?>

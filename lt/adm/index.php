@@ -36,8 +36,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($act === 'settings') {
         $keys = ['site_name', 'meta_app_id', 'meta_config_id', 'meta_scope', 'meta_graph_version', 'meta_verify_token', 'trial_days',
                  'price_basic', 'price_pro', 'price_agency', 'month_discounts', 'bank_info', 'company_name', 'company_ceo', 'company_bizno',
-                 'company_addr', 'company_tel', 'company_email', 'privacy_officer', 'privacy_date'];
+                 'company_addr', 'company_tel', 'company_email', 'privacy_officer', 'privacy_date', 'company_mailorder', 'ini_mid'];
         foreach ($keys as $k) lt_setting_set($k, trim((string)lt_in($k)));
+        lt_setting_set('bank_show', lt_in('bank_show') ? '1' : '0');
+        lt_setting_set('ini_test', lt_in('ini_test') ? '1' : '0');
+        // 이니시스 키는 암호화해서 보관 (빈칸이면 그대로 둬요)
+        foreach (['ini_signkey', 'ini_litekey', 'ini_apikey'] as $k) if (trim(lt_in($k)) !== '') lt_setting_set($k, lt_enc(trim(lt_in($k))));
         if (trim(lt_in('meta_app_secret')) !== '') lt_setting_set('meta_app_secret', trim(lt_in('meta_app_secret')));
         $sa = trim(lt_in('google_sa_json'));
         if ($sa !== '') {
@@ -57,6 +61,7 @@ lt_head('관리자', 'adm');
   <?php $pending = (int)sql_fetch("select count(*) c from lt_order where status='pending'")['c']; ?>
   <div class="lt-tabs">
     <a href="?tab=members" class="<?php echo $tab === 'members' ? 'on' : ''; ?>">회원</a>
+    <a href="?tab=bills" class="<?php echo $tab === 'bills' ? 'on' : ''; ?>">카드 정기결제</a>
     <a href="?tab=orders" class="<?php echo $tab === 'orders' ? 'on' : ''; ?>">입금 신청 <?php echo $pending ? '<span class="lt-badge red">'.$pending.'</span>' : ''; ?></a>
     <?php $chat_need = cd_chat_need_count(); ?>
     <a href="<?php echo LT_URL; ?>/adm/chat.php">고객센터 채팅 <?php echo $chat_need ? '<span class="lt-badge red">'.$chat_need.'</span>' : ''; ?></a>
@@ -149,6 +154,8 @@ lt_head('관리자', 'adm');
       <label>무료 체험 일수</label><input type="number" name="trial_days" value="<?php echo $S('trial_days', 14); ?>">
       <label>기간별 할인 <span class="hint">(개월:할인% · 예: {"1":0,"3":0,"6":10,"12":20})</span></label>
       <input type="text" name="month_discounts" value="<?php echo $S('month_discounts', '{"1":0,"3":0,"6":0,"12":0}'); ?>">
+      <div class="lt-row" style="gap:10px;justify-content:flex-start;margin-top:14px"><label class="lt-sw"><input type="checkbox" name="bank_show" value="1" <?php echo lt_setting('bank_show', '0') === '1' ? 'checked' : ''; ?>><i></i></label>
+        <b>무통장 입금 신청 보이기</b> <span class="lt-muted">(끄면 회원 화면에 카드 정기결제만 보여요)</span></div>
       <label>입금 계좌 안내</label><textarea name="bank_info" rows="3" placeholder="○○은행 000-0000-0000 (주)금와"><?php echo $S('bank_info'); ?></textarea>
     </div>
     <div class="lt-card">
@@ -163,12 +170,42 @@ lt_head('관리자', 'adm');
         <div><label>개인정보 보호책임자</label><input type="text" name="privacy_officer" value="<?php echo $S('privacy_officer'); ?>"></div>
       </div>
       <label>주소</label><input type="text" name="company_addr" value="<?php echo $S('company_addr'); ?>">
+      <label>통신판매업 신고번호</label><input type="text" name="company_mailorder" value="<?php echo $S('company_mailorder'); ?>">
       <label>방침 시행일</label><input type="text" name="privacy_date" value="<?php echo $S('privacy_date', date('Y-m-d')); ?>">
+    </div>
+    <div class="lt-card">
+      <h2>카드 정기결제 (KG이니시스)</h2>
+      <?php $ic = lt_ini_conf(); $iw = lt_ini_ready(); ?>
+      <p class="<?php echo $iw === '' ? '' : 'lt-muted'; ?>"><?php echo $iw === '' ? '✅ 결제 준비 완료 · 상점 아이디 <b>'.lt_h($ic['mid']).'</b>'.($ic['test'] ? ' (테스트)' : '') : '⚠️ '.lt_h($iw).' 아래 칸을 채워 주세요.'; ?></p>
+      <div class="lt-row" style="gap:10px;justify-content:flex-start"><label class="lt-sw"><input type="checkbox" name="ini_test" value="1" <?php echo $ic['test'] ? 'checked' : ''; ?>><i></i></label>
+        <b>테스트 결제</b> <span class="lt-muted">(켜면 결제 화면에 '테스트 결제' 문구가 보여요 · 상점 아이디가 비어 있으면 이니시스 테스트 상점으로 결제돼요)</span></div>
+      <label>상점 아이디 (MID)</label><input type="text" name="ini_mid" value="<?php echo $S('ini_mid'); ?>" placeholder="이니시스에서 받은 빌링 전용 아이디">
+      <p class="lt-muted">아래 키는 보안을 위해 저장 후 다시 보이지 않아요. 바꿀 때만 넣으세요. (이니시스 가맹점관리자 ▶ 상점정보 ▶ 계약정보 ▶ KEY 정보)</p>
+      <div class="lt-grid c3">
+        <div><label>signKey <?php echo lt_setting('ini_signkey', '') !== '' ? '<span class="lt-badge green">저장됨</span>' : ''; ?></label><input type="password" name="ini_signkey" autocomplete="off"></div>
+        <div><label>INILite 키 <?php echo lt_setting('ini_litekey', '') !== '' ? '<span class="lt-badge green">저장됨</span>' : ''; ?></label><input type="password" name="ini_litekey" autocomplete="off"></div>
+        <div><label>INIAPI 키 <?php echo lt_setting('ini_apikey', '') !== '' ? '<span class="lt-badge green">저장됨</span>' : ''; ?></label><input type="password" name="ini_apikey" autocomplete="off"></div>
+      </div>
     </div>
   </div>
   <div class="lt-actions"><button class="lt-btn">설정 저장</button></div>
   </form>
 
+<?php } elseif ($tab === 'bills') {
+    $plan_names = array_map(function ($p) { return $p['name']; }, lt_plans());
+    $st = sql_fetch("select count(*) c, sum(auto_renew=1) onn from lt_member where bill_key <> ''");
+    $sum = sql_fetch("select sum(price) s, count(*) c from lt_bill where status='paid' and test=0 and paid_at >= '".date('Y-m-01')."'");
+    $r = sql_query("select b.*, g.mb_name from lt_bill b left join {$g5['member_table']} g on g.mb_id=b.mb_id where b.status in ('paid','fail') order by b.id desc limit 300"); ?>
+  <div class="lt-card"><b>정기결제 회원 <?php echo (int)$st['c']; ?>명</b> (켜짐 <?php echo (int)$st['onn']; ?>명) · 이번 달 결제 <?php echo (int)$sum['c']; ?>건 <?php echo number_format((int)$sum['s']); ?>원
+    <p class="lt-muted" style="margin:6px 0 0">매월 결제일(이용 기간 마지막 날) 오전 10시 이후에 자동 결제돼요. 실패하면 3일까지 하루 한 번 다시 시도해요.</p></div>
+  <div class="lt-card"><div class="lt-scroll"><table class="lt-table"><tr><th>시간</th><th>회원</th><th>내용</th><th>금액</th><th>카드</th><th>상태</th><th>거래번호</th></tr>
+    <?php $n = 0; while ($b = sql_fetch_array($r)) { $n++; ?>
+      <tr><td><?php echo substr($b['paid_at'] ?: $b['created_at'], 2, 14); ?></td><td><?php echo lt_h($b['mb_id'].' '.$b['mb_name']); ?></td>
+        <td><?php echo lt_h(($plan_names[$b['plan']] ?? $b['plan']).' · '.($b['kind'] === 'first' ? '첫 결제' : '자동 결제')); ?><?php echo $b['test'] ? ' <span class="lt-badge orange">테스트</span>' : ''; ?></td>
+        <td><?php echo number_format($b['price']); ?>원</td><td><?php echo lt_h($b['card']); ?></td>
+        <td><?php echo $b['status'] === 'paid' ? '<span class="lt-badge green">완료</span>' : '<span class="lt-badge orange">실패</span> '.lt_h($b['msg']); ?></td><td class="lt-muted"><?php echo lt_h($b['tid']); ?></td></tr>
+    <?php } if (!$n) echo '<tr><td colspan="7" class="lt-muted">결제 내역이 없어요.</td></tr>'; ?>
+  </table></div></div>
 <?php } elseif ($tab === 'errors') {
     $r = sql_query("select * from lt_error order by id desc limit 200"); ?>
   <div class="lt-card"><div class="lt-scroll"><table class="lt-table"><tr><th>시간</th><th>회원</th><th>종류</th><th>내용</th></tr>

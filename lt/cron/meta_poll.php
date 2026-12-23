@@ -54,7 +54,9 @@ if ((int)date('G') >= 10 && lt_setting('plan_push_day') !== date('Y-m-d')) {
     $days = [3 => '3일 뒤', 1 => '내일', -1 => '어제'];
     foreach ($days as $d => $txt) {
         $day = date('Y-m-d', strtotime(($d >= 0 ? '+' : '').$d.' days'));
-        $ms = sql_query("select mb_id, plan from lt_member where expire_date = '{$day}' and plan <> 'none' and mb_id <> '".LT_REVIEW_ID."'");
+        // 카드 정기결제가 켜진 회원은 결제일에 자동 결제되니 '끝나요' 안내는 보내지 않아요
+        $ms = sql_query("select mb_id, plan from lt_member where expire_date = '{$day}' and plan <> 'none' and mb_id <> '".LT_REVIEW_ID."'"
+                        .($d > 0 ? " and not (bill_key <> '' and auto_renew = 1)" : ''));
         while ($m = sql_fetch_array($ms)) {
             if (lt_is_super($m['mb_id'])) continue;
             $name = lt_plan_info($m['plan'])['name'] ?? '이용';
@@ -64,6 +66,13 @@ if ((int)date('G') >= 10 && lt_setting('plan_push_day') !== date('Y-m-d')) {
     }
 }
 
+// 하루 한 번(오전 10시 이후) 카드 정기결제 — 결제일이 된 회원을 자동 결제
+$bill = ['ok' => 0, 'fail' => 0];
+if ((int)date('G') >= 10 && lt_setting('bill_run_day') !== date('Y-m-d')) {
+    lt_setting_set('bill_run_day', date('Y-m-d'));
+    $bill = lt_bill_run();
+}
+
 lt_setting_set('meta_poll_last', (string)$start);
-echo date('Y-m-d H:i:s')." 페이지 {$np}개 확인 · 놓친 리드 {$new}건 처리 · 새 양식 {$fs}개\n";
+echo date('Y-m-d H:i:s')." 페이지 {$np}개 확인 · 놓친 리드 {$new}건 처리 · 새 양식 {$fs}개".($bill['ok'] + $bill['fail'] ? " · 정기결제 {$bill['ok']}건 완료 {$bill['fail']}건 실패" : '')."\n";
 flock($lockf, LOCK_UN);

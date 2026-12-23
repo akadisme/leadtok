@@ -13,9 +13,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($in_app && lt_in('act') !== 'cancel') lt_go(LT_URL.'/plan.php', '앱에서는 요금제를 바꿀 수 없어요.', 'err');
     if (lt_in('act') === 'auto') {
         $on = lt_in('auto_renew') ? 1 : 0;
-        sql_query("update lt_member set auto_renew='{$on}' where mb_id='{$mb}'");
+        sql_query("update lt_member set auto_renew='{$on}'".($on ? ", bill_fail=0, bill_try=NULL" : "")." where mb_id='{$mb}'");
+        if (!empty($lm['bill_key'])) lt_go(LT_URL.'/plan.php', $on ? '정기결제를 다시 켰어요. 다음 결제일에 자동으로 결제돼요.' : '정기결제를 해지했어요. 다음 결제부터 멈추고, '.$lm['expire_date'].'까지는 그대로 쓸 수 있어요.');
         lt_go(LT_URL.'/plan.php', $on ? '자동 연장을 켰어요.' : '자동 연장을 껐어요. 남은 기간까지는 그대로 쓸 수 있어요.');
     }
+    if (lt_in('act') === 'next') { // 정기결제 중 요금제 변경 → 다음 결제일부터
+        $np = lt_in('plan');
+        if (!isset($plans[$np]) || empty($lm['bill_key'])) lt_go(LT_URL.'/plan.php', '요금제를 확인해 주세요.', 'err');
+        sql_query("update lt_member set bill_next='".($np === $lm['plan'] ? '' : lt_esc($np))."' where mb_id='{$mb}'");
+        lt_go(LT_URL.'/plan.php', $np === $lm['plan'] ? '요금제 변경을 취소했어요.' : '다음 결제일('.$lm['expire_date'].')부터 '.$plans[$np]['name'].' 요금제로 바뀌어요.');
+    }
+    if (lt_setting('bank_show', '0') !== '1' && lt_in('act') !== 'cancel') lt_go(LT_URL.'/plan.php', '지금은 카드 정기결제만 받고 있어요.', 'err');
     if (lt_in('act') === 'cancel') {
         sql_query("update lt_order set status='canceled', done_at='".lt_now()."' where id='".(int)lt_in('oid')."' and mb_id='{$mb}' and status='pending'");
         lt_go(LT_URL.'/plan.php', '신청을 취소했어요.');
@@ -30,11 +38,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $cur = lt_member_plan($lm);
 $super = lt_is_super($member['mb_id']);
+$billing = !empty($lm['bill_key']);               // 카드 정기결제 등록됨
+$bill_on = $billing && !empty($lm['auto_renew']);  // 정기결제 켜짐
+$next = ($lm['bill_next'] ?? '') !== '' && isset($plans[$lm['bill_next']]) ? $lm['bill_next'] : $lm['plan'];
+$bank_show = lt_setting('bank_show', '0') === '1';
+$ini_test = lt_ini_test();
+$res = lt_in('oid') !== '' ? sql_fetch("select * from lt_bill where oid='".lt_esc(lt_in('oid'))."' and mb_id='{$mb}'") : null;
 lt_head('나의 요금제', 'plan');
 ?>
 <div class="lt-wrap">
   <h1 class="lt-h1">나의 요금제</h1>
-  <p class="lt-desc"><?php echo $in_app ? '지금 쓰는 요금제와 기간을 볼 수 있어요.' : '지금 쓰는 요금제와 기간을 보고, 연장이나 변경을 신청해요.'; ?></p>
+  <p class="lt-desc"><?php echo $in_app ? '지금 쓰는 요금제와 기간을 볼 수 있어요.' : '지금 쓰는 요금제와 기간을 보고, 카드 정기결제를 시작하거나 해지해요.'; ?></p>
+  <?php if ($res) { ?><div class="lt-card" style="<?php echo $res['status'] === 'paid' ? 'background:#e6f6f4;border-color:var(--pri)' : 'background:#fff0f0;border-color:#d63c3c'; ?>">
+    <?php echo $res['status'] === 'paid' ? '✅ <b>결제가 끝났어요!</b> '.lt_h($plans[$res['plan']]['name'] ?? '').' · '.number_format($res['price']).'원 · '.lt_h($res['msg']) : '⚠️ <b>결제가 끝나지 않았어요.</b> '.lt_h($res['msg'] ?: '결제창을 닫았거나 카드 등록이 취소됐어요.'); ?></div><?php } ?>
+  <?php if ($ini_test && !$in_app && !$super) { ?><div class="lt-card" style="background:#fff7d6;border-color:#e0b400"><b>🧪 테스트 결제 중이에요.</b> 금액은 실제와 같고, 테스트로 결제된 금액은 이니시스에서 자동으로 취소돼요.</div><?php } ?>
 
   <div class="lt-card">
     <div class="lt-row" style="align-items:flex-start">
@@ -49,12 +66,15 @@ lt_head('나의 요금제', 'plan');
           <?php if ($cur) { ?><div class="lt-muted"><?php echo lt_h($cur['desc']); ?></div><?php } ?>
         <?php } ?>
       </div>
-      <?php if (!$super && !$in_app) { ?>
-      <form method="post" class="auto" style="min-width:260px"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="auto">
-        <label class="lt-toggle"><input type="checkbox" name="auto_renew" value="1" <?php echo !empty($lm['auto_renew']) ? 'checked' : ''; ?> onchange="this.form.submit()">
-          <span class="lt-toggle-ui"></span><b>자동 연장 <?php echo !empty($lm['auto_renew']) ? '켜짐' : '꺼짐'; ?></b></label>
-        <p class="lt-muted" style="margin:6px 0 0">언제든 껐다 켤 수 있어요. 지금은 무통장 입금으로만 결제돼서 이 스위치는 다음 결제 여부를 저장해 둬요.
-          카드 정기결제가 연결되면 이 스위치대로 자동 결제돼요.</p>
+      <?php if (!$super && !$in_app && $billing) { ?>
+      <form method="post" class="auto" style="min-width:280px"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="auto">
+        <div class="lt-row" style="gap:10px;align-items:center;justify-content:flex-start">
+          <label class="lt-sw"><input type="checkbox" name="auto_renew" value="1" <?php echo $bill_on ? 'checked' : ''; ?> onchange="if(!this.checked && !confirm('정기결제를 해지할까요?\n다음 결제부터 멈추고, <?php echo lt_h($lm['expire_date']); ?>까지는 그대로 쓸 수 있어요.')){this.checked=true;return;} this.form.submit()"><i></i></label>
+          <b>카드 정기결제 <?php echo $bill_on ? '<span style="color:var(--pri-d)">켜짐</span>' : '<span style="color:#d63c3c">꺼짐(해지)</span>'; ?></b></div>
+        <p class="lt-muted" style="margin:6px 0 0">💳 <?php echo lt_h($lm['bill_card'] ?: '등록한 카드'); ?><br>
+          <?php if ($bill_on) { ?>다음 결제일 <b><?php echo lt_h($lm['expire_date']); ?></b> · <?php echo lt_h($plans[$next]['name'] ?? ''); ?> <?php echo number_format($plans[$next]['price'] ?? 0); ?>원<br>스위치를 끄면 해지돼요. 이미 결제한 기간은 끝까지 쓸 수 있어요.
+          <?php } else { ?><?php echo lt_h($lm['expire_date']); ?>까지 쓸 수 있고, 그다음엔 결제되지 않아요. 다시 켜면 이어서 결제돼요.<?php } ?>
+          <?php if ((int)$lm['bill_fail'] > 0) echo '<br><span style="color:#d63c3c;font-weight:700">⚠️ 최근 결제가 '.(int)$lm['bill_fail'].'번 실패했어요. 카드를 확인해 주세요.</span>'; ?></p>
       </form>
       <?php } ?>
     </div>
@@ -69,10 +89,35 @@ lt_head('나의 요금제', 'plan');
       <h3><?php echo lt_h($p['name']); ?></h3>
       <div class="won"><?php echo number_format($p['price']); ?>원<span class="lt-muted"> / 월</span></div>
       <p class="lt-muted"><?php echo lt_h($p['desc']); ?></p>
+      <?php if ($super) { ?>
+      <?php } elseif ($bill_on) { ?>
+        <?php if ($k === $next) { ?><div class="lt-btn line" style="width:100%;text-align:center;cursor:default"><?php echo $k === $lm['plan'] ? '✔ 지금 쓰는 요금제' : '✔ 다음 결제일부터 적용'; ?></div>
+        <?php } else { ?><form method="post"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="next"><input type="hidden" name="plan" value="<?php echo $k; ?>">
+          <button class="lt-btn gray" style="width:100%"><?php echo $k === $lm['plan'] ? '이 요금제 유지하기' : '다음 결제일부터 이 요금제로'; ?></button></form><?php } ?>
+      <?php } else { ?>
+        <a class="lt-btn" style="width:100%;text-align:center" href="<?php echo LT_URL; ?>/pay/start.php?plan=<?php echo $k; ?>">💳 정기결제 하기</a>
+      <?php } ?>
     </div>
     <?php } ?>
   </div>
 
+  <?php if (!$super) { ?>
+  <div class="lt-card" style="margin-top:16px">
+    <h2>카드 결제 내역</h2>
+    <table class="lt-table"><tr><th>날짜</th><th>내용</th><th>금액</th><th>상태</th></tr>
+    <?php $r = sql_query("select * from lt_bill where mb_id='{$mb}' and status in ('paid','fail') order by id desc limit 24"); $n = 0;
+    while ($b = sql_fetch_array($r)) { $n++; ?>
+      <tr><td><?php echo substr($b['paid_at'] ?: $b['created_at'], 0, 10); ?></td>
+        <td><?php echo lt_h(($plans[$b['plan']]['name'] ?? $b['plan']).' · '.($b['kind'] === 'first' ? '첫 결제' : '매월 자동 결제')); ?><?php echo $b['test'] ? ' <span class="lt-badge orange">테스트</span>' : ''; ?></td>
+        <td><?php echo number_format($b['price']); ?>원</td>
+        <td><?php echo $b['status'] === 'paid' ? '<span class="lt-badge green">결제 완료</span>' : '<span class="lt-badge orange">실패</span> <span class="lt-muted">'.lt_h($b['msg']).'</span>'; ?></td></tr>
+    <?php } if (!$n) echo '<tr><td colspan="4" class="lt-muted">결제 내역이 없어요.</td></tr>'; ?>
+    </table>
+    <p class="lt-muted" style="margin:10px 0 0">· 정기결제는 매월 결제일(이용 기간 마지막 날)에 등록한 카드로 자동 결제돼요.<br>· 해지는 위의 <b>카드 정기결제 스위치</b>를 끄면 돼요. 이미 결제한 기간은 끝까지 쓸 수 있고, 남은 기간은 환불되지 않아요.</p>
+  </div>
+  <?php } ?>
+
+  <?php if ($bank_show) { ?>
   <div class="lt-grid c2" style="margin-top:16px">
     <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?>
       <h2>무통장 입금으로 신청하기</h2>
@@ -100,6 +145,7 @@ lt_head('나의 요금제', 'plan');
       </table>
     </div>
   </div>
+  <?php } ?>
   <?php } ?>
 </div>
 <script>
