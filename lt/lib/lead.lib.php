@@ -205,16 +205,18 @@ function lt_process_lead($lead_id, $force = false)
     if (!$targets) return $set('fail', '받을 번호가 없어요 (관리자·담당자 번호를 넣어 주세요)');
 
     $vars = lt_build_vars($src, $lead, $assignee);
-    // 최고관리자 계정만: 관리자에게 가는 알림톡의 문의내용 끝에 유입 경로 한 줄
-    global $config;
+    // 관리자에게 가는 알림톡만: 문의내용 끝에 유입 경로 + 담당자(이름·전화번호) 줄 (모든 회원 · 담당자 알림톡에는 안 붙어요)
     $admin_vars = $vars;
+    $extra = '';
     $plabel = meta_platform_label($lead['platform'] ?? '');
-    if ($plabel !== '' && !empty($config['cf_admin']) && $lead['mb_id'] === $config['cf_admin']) {
+    if ($plabel !== '') $extra .= "\n· 유입 경로 : ".$plabel;
+    if ($staff) $extra .= "\n· 담당자 : ".($staff['name'] ? $staff['name'].' ('.lt_phone_fmt($staff['phone']).')' : lt_phone_fmt($staff['phone']));
+    if ($extra !== '') {
         foreach ((array)json_decode($src['var_map'] ?? '{}', true) as $var => $m) {
             if (($m['type'] ?? '') !== 'all') continue;
             $k = '#{'.$var.'}';
             $cur = $admin_vars[$k] ?? '-';
-            $admin_vars[$k] = ($cur === '-' ? '' : $cur)."\n· 유입 경로 : ".$plabel;
+            $admin_vars[$k] = ($cur === '-' ? '' : $cur).$extra;
         }
     }
     $ok = 0; $fails = [];
