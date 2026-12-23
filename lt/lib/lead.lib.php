@@ -211,6 +211,9 @@ function lt_process_lead($lead_id, $force = false)
     $plabel = meta_platform_label($lead['platform'] ?? '');
     if ($plabel !== '') $extra .= "\n· 유입 경로 : ".$plabel;
     if ($staff) $extra .= "\n· 담당자 : ".($staff['name'] ? $staff['name'].' ('.lt_phone_fmt($staff['phone']).')' : lt_phone_fmt($staff['phone']));
+    // 이 양식으로 들어온 리드 수 (이번 리드 포함 · 오늘은 밤 12시 기준)
+    $cnt = sql_fetch("select count(*) total, sum(received_at >= '".date('Y-m-d')." 00:00:00') today from lt_lead where source_id = '".(int)$src['id']."'");
+    $extra .= "\n· 이 양식 접수 : 오늘 ".number_format((int)$cnt['today'])."건 · 누적 ".number_format((int)$cnt['total'])."건";
     if ($extra !== '') {
         foreach ((array)json_decode($src['var_map'] ?? '{}', true) as $var => $m) {
             if (($m['type'] ?? '') !== 'all') continue;
