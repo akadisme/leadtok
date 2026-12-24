@@ -76,10 +76,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, lt_vars_append($src2, $vars, ($is_admin_to ? $ex : '').$fbx));
         $msg = $r['ok'] ? lt_phone_fmt($to).' 로 테스트 알림톡을 보냈어요'.($is_admin_to ? '(관리자용)' : '').'.' : '테스트 발송 실패: '.$r['msg'];
-        if ($r['ok'] && $is_admin_to && $fbx !== '' && !empty($staff[0])) {
-            $r2 = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, lt_vars_append($src2, $vars, $fbx));
-            $msg .= $r2['ok'] ? ' 담당자에게 가는 모양도 같은 번호로 1건 더 보냈어요.' : ' 담당자용 테스트는 실패했어요: '.$r2['msg'];
-        }
         lt_go(LT_URL.'/form_edit.php?id='.$id, $msg.($r['ok'] ? ' 카톡을 확인해 주세요!' : ''), $r['ok'] ? 'ok' : 'err');
     }
     if ($act === 'save_on') {
@@ -192,7 +188,7 @@ lt_head('발송 설정', 'forms');
           <button class="lt-btn line" onclick="document.getElementById('fAct').value='save'">저장만</button>
           <button class="lt-btn gray" onclick="document.getElementById('fAct').value='test'">테스트 발송</button>
         </div>
-        <p class="lt-muted">테스트 발송은 맨 위 관리자(없으면 맨 위 담당자)에게 예시 내용으로 보내요. 관리자용에는 유입 경로·담당자·접수 수 줄이 붙어요.<?php echo lt_is_super($mb) ? ' 상담 결과 받기를 켜 두면 링크도 붙고, 담당자에게 가는 모양도 같은 번호로 1건 더 가요.' : ''; ?></p>
+        <p class="lt-muted">테스트 발송은 맨 위 관리자(없으면 맨 위 담당자)에게 예시 내용으로 보내요. 관리자용에는 유입 경로·담당자·접수 수 줄이 붙어요.<?php echo lt_is_super($mb) ? ' 상담 결과 받기를 켜 두면 링크도 같이 붙어요.' : ''; ?></p>
       </div>
 
       <div>
