@@ -4,8 +4,10 @@ include_once(__DIR__.'/_common.php');
 $k = preg_replace('/[^A-Za-z0-9]/', '', (string)lt_in('k'));
 $lead = strlen($k) >= 8 ? sql_fetch("select l.*, s.name sname from lt_lead l left join lt_source s on s.id=l.source_id where l.fb_token='".lt_esc($k)."'") : null;
 $opts = lt_fb_options();
+$demo = ($k === 'TESTLINK00'); // 테스트 발송용 링크
+if ($demo) $lead = ['sname' => '테스트 양식', 'name' => '홍길동', 'received_at' => lt_now(), 'fb_result' => 0, 'id' => 0];
 $saved = false;
-if ($lead && $_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($lead && !$demo && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $v = (int)lt_in('v');
     if (isset($opts[$v])) {
         sql_query("update lt_lead set fb_result='{$v}', fb_at='".lt_now()."' where id='".(int)$lead['id']."'");
@@ -34,6 +36,7 @@ h1{font-size:22px;margin:0 0 6px}.sub{font-size:15px;line-height:1.6;margin:0 0 
   <h1>📋 상담 결과 남기기</h1>
   <p class="sub">이 고객과 상담한 결과를 골라 주세요. 다시 누르면 바뀌어요.</p>
   <div class="info">양식: <b><?php echo lt_h($lead['sname']); ?></b><br>고객: <b><?php echo lt_h($mask($lead['name'] ?: '고객')); ?></b> · <?php echo lt_h(substr($lead['received_at'], 5, 11)); ?> 접수</div>
+  <?php if ($demo) { ?><div class="ok" style="background:#fff7d6;border-color:#e0b400">🧪 테스트 링크예요. 실제 리드에서는 여기서 고른 결과가 리드 목록에 저장돼요.</div><?php } ?>
   <?php if ($saved) { ?><div class="ok">✅ 남겼어요: <?php echo (int)$lead['fb_result']; ?>번 <?php echo lt_h($opts[(int)$lead['fb_result']][0]); ?> · 고마워요!</div><?php } ?>
   <form method="post">
     <?php foreach ($opts as $n => $o) { ?>

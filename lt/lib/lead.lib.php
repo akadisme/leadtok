@@ -424,3 +424,16 @@ function lt_fb_link($lead)
     $host = (PHP_SAPI === 'cli' || empty($_SERVER['HTTP_HOST'])) ? 'leadtok.kr' : preg_replace('/[^A-Za-z0-9.\-:]/', '', $_SERVER['HTTP_HOST']);
     return 'https://'.$host.'/lt/r.php?k='.$tok;
 }
+
+/** 문의내용(all) 변수 끝에 글을 붙여요 */
+function lt_vars_append($src, $vars, $text)
+{
+    if ($text === '') return $vars;
+    foreach ((array)json_decode($src['var_map'] ?? '{}', true) as $var => $m) {
+        if (($m['type'] ?? '') !== 'all') continue;
+        $k = '#{'.$var.'}';
+        $cur = $vars[$k] ?? '-';
+        $vars[$k] = ($cur === '-' ? '' : $cur).$text;
+    }
+    return $vars;
+}
