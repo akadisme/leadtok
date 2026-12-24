@@ -68,14 +68,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!empty($staff[0])) $ex .= "\n· 담당자 : ".($staff[0]['name'] ? $staff[0]['name'].' ('.lt_phone_fmt($staff[0]['phone']).')' : lt_phone_fmt($staff[0]['phone']));
         $ex .= "\n· 이 양식 접수 : 오늘 ".number_format((int)$cnt['today'])."건 · 누적 ".number_format((int)$cnt['total'])."건";
         $is_admin_to = !empty($admins[0]['phone']);
-        $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, $is_admin_to ? lt_vars_append($src2, $vars, $ex) : $vars);
-        $msg = $r['ok'] ? lt_phone_fmt($to).' 로 테스트 알림톡을 보냈어요'.($is_admin_to ? '(관리자용)' : '').'.' : '테스트 발송 실패: '.$r['msg'];
-        if ($r['ok'] && lt_is_super($mb) && lt_in('fb_on') && !empty($staff[0])) {
+        $fbx = '';
+        if (lt_is_super($mb) && lt_in('fb_on')) {
             $fbt = trim(str_replace("\r", '', (string)lt_in('fb_text'))) ?: lt_fb_default_text();
             $link = 'https://leadtok.kr/lt/r.php?k=TESTLINK00';
-            $fbt = strpos($fbt, '{링크}') !== false ? str_replace('{링크}', $link, $fbt) : $fbt."\n".$link;
-            $r2 = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, lt_vars_append($src2, $vars, "\n\n".$fbt));
-            $msg .= $r2['ok'] ? ' 담당자용(상담 결과 링크)도 같은 번호로 1건 더 보냈어요.' : ' 담당자용 테스트는 실패했어요: '.$r2['msg'];
+            $fbx = "\n\n".(strpos($fbt, '{링크}') !== false ? str_replace('{링크}', $link, $fbt) : $fbt."\n".$link);
+        }
+        $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, lt_vars_append($src2, $vars, ($is_admin_to ? $ex : '').$fbx));
+        $msg = $r['ok'] ? lt_phone_fmt($to).' 로 테스트 알림톡을 보냈어요'.($is_admin_to ? '(관리자용)' : '').'.' : '테스트 발송 실패: '.$r['msg'];
+        if ($r['ok'] && $is_admin_to && $fbx !== '' && !empty($staff[0])) {
+            $r2 = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, lt_vars_append($src2, $vars, $fbx));
+            $msg .= $r2['ok'] ? ' 담당자에게 가는 모양도 같은 번호로 1건 더 보냈어요.' : ' 담당자용 테스트는 실패했어요: '.$r2['msg'];
         }
         lt_go(LT_URL.'/form_edit.php?id='.$id, $msg.($r['ok'] ? ' 카톡을 확인해 주세요!' : ''), $r['ok'] ? 'ok' : 'err');
     }
@@ -178,8 +181,8 @@ lt_head('발송 설정', 'forms');
         <div class="lt-card">
           <h2>③ 상담 결과 받기 <span class="lt-badge orange">최고관리자 전용</span></h2>
           <div class="lt-row" style="gap:10px;justify-content:flex-start"><label class="lt-sw"><input type="checkbox" name="fb_on" value="1" <?php echo !empty($src['fb_on']) ? 'checked' : ''; ?>><i></i></label>
-            <b>담당자 알림톡 맨 아래에 상담 결과 남기기 링크 붙이기</b></div>
-          <p class="lt-muted" style="margin:8px 0">담당자가 링크를 눌러 1~4번 중 하나를 고르면 리드 목록에 결과가 표시돼요. 관리자 알림톡에는 붙지 않아요.<br>문구 안의 <b>{링크}</b> 자리에 리드마다 다른 주소가 들어가요.</p>
+            <b>알림톡 맨 아래에 상담 결과 남기기 링크 붙이기</b></div>
+          <p class="lt-muted" style="margin:8px 0">담당자와 관리자 알림톡에 같은 링크가 붙어요. 담당자가 안 남기면 관리자가 눌러서 남길 수 있어요. 누가 누르든 마지막에 고른 결과가 리드 목록에 표시돼요.<br>문구 안의 <b>{링크}</b> 자리에 리드마다 다른 주소가 들어가요.</p>
           <textarea name="fb_text" rows="11"><?php echo lt_h($fb_text); ?></textarea>
         </div>
         <?php } ?>
@@ -189,7 +192,7 @@ lt_head('발송 설정', 'forms');
           <button class="lt-btn line" onclick="document.getElementById('fAct').value='save'">저장만</button>
           <button class="lt-btn gray" onclick="document.getElementById('fAct').value='test'">테스트 발송</button>
         </div>
-        <p class="lt-muted">테스트 발송은 맨 위 관리자(없으면 맨 위 담당자)에게 예시 내용으로 보내요. 관리자용에는 유입 경로·담당자·접수 수 줄이 붙어요.<?php echo lt_is_super($mb) ? ' 상담 결과 받기를 켜 두면 담당자용(링크 붙은 것)도 같은 번호로 1건 더 가요.' : ''; ?></p>
+        <p class="lt-muted">테스트 발송은 맨 위 관리자(없으면 맨 위 담당자)에게 예시 내용으로 보내요. 관리자용에는 유입 경로·담당자·접수 수 줄이 붙어요.<?php echo lt_is_super($mb) ? ' 상담 결과 받기를 켜 두면 링크도 붙고, 담당자에게 가는 모양도 같은 번호로 1건 더 가요.' : ''; ?></p>
       </div>
 
       <div>

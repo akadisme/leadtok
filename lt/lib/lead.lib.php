@@ -222,18 +222,14 @@ function lt_process_lead($lead_id, $force = false)
             $admin_vars[$k] = ($cur === '-' ? '' : $cur).$extra;
         }
     }
-    // 담당자 알림톡만: 상담 결과 남기기 문구 + 링크 (최고관리자 계정 · 양식에서 켰을 때)
+    // 상담 결과 남기기 문구 + 링크 (최고관리자 계정 · 양식에서 켰을 때) — 담당자와 관리자 모두 (담당자가 안 남기면 관리자가 남길 수 있게)
     $staff_vars = $vars;
-    if ($staff && !empty($src['fb_on']) && lt_is_super($lead['mb_id'])) {
+    if (!empty($src['fb_on']) && lt_is_super($lead['mb_id'])) {
         $link = lt_fb_link($lead);
         $txt = (string)($src['fb_text'] ?? '') !== '' ? $src['fb_text'] : lt_fb_default_text();
         $txt = strpos($txt, '{링크}') !== false ? str_replace('{링크}', $link, $txt) : $txt."\n".$link;
-        foreach ((array)json_decode($src['var_map'] ?? '{}', true) as $var => $m) {
-            if (($m['type'] ?? '') !== 'all') continue;
-            $k = '#{'.$var.'}';
-            $cur = $staff_vars[$k] ?? '-';
-            $staff_vars[$k] = ($cur === '-' ? '' : $cur)."\n\n".$txt;
-        }
+        $staff_vars = lt_vars_append($src, $staff_vars, "\n\n".$txt);
+        $admin_vars = lt_vars_append($src, $admin_vars, "\n\n".$txt);
     }
     $ok = 0; $fails = [];
     foreach ($targets as $phone => $who) {
