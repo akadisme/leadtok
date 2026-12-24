@@ -52,6 +52,8 @@ if (lt_setting('company_addr', '') === '') lt_setting_set('company_addr', '제�
 if (lt_setting('company_mailorder', '') === '') lt_setting_set('company_mailorder', '2017-서울서초-1812');
 // 앱 심사용 계정 (예시 데이터 · 처음 한 번만)
 lt_review_seed();
+// 상담 결과 문구 기본값이 바뀌면 예전 기본값 그대로 쓰는 양식도 새 문구로
+if (function_exists('lt_fb_old_default') && sql_fetch("show columns from lt_source like 'fb_text'")) sql_query("update lt_source set fb_text='".lt_esc(lt_fb_default_text())."' where fb_text='".lt_esc(lt_fb_old_default())."'");
 // 상담 결과 받기 (양식별 켜기·문구 / 리드별 링크·결과)
 if (!sql_fetch("show columns from lt_source like 'fb_on'")) sql_query("alter table lt_source add `fb_on` tinyint NOT NULL DEFAULT 0, add `fb_text` text");
 if (!sql_fetch("show columns from lt_lead like 'fb_token'")) sql_query("alter table lt_lead add `fb_token` varchar(16) NOT NULL DEFAULT '', add `fb_result` tinyint NOT NULL DEFAULT 0, add `fb_at` datetime DEFAULT NULL, add `fb_who` varchar(60) NOT NULL DEFAULT '', add KEY `fb_token` (`fb_token`)");

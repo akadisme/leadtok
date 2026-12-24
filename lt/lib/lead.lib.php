@@ -79,6 +79,7 @@ function lt_var_options($src)
         'form' => '폼 이름', 'all' => '질문·답변 전체', 'assignee' => '배정된 담당자 이름',
     ];
     if (($src['type'] ?? '') === 'meta') { $opts['campaign'] = '캠페인 이름'; $opts['adset'] = '광고 세트 이름'; $opts['platform'] = '유입 경로 (페이스북/인스타그램)'; }
+    if (!empty($src['mb_id']) && lt_is_super($src['mb_id'])) $opts['fbtext'] = '상담 결과 남기기 문구 (최고관리자)';
     foreach ((array)json_decode($src['questions'] ?? '[]', true) as $q) {
         $opts['q:'.$q['key']] = '답변: '.$q['label'];
     }
@@ -108,12 +109,13 @@ function lt_build_vars($src, $lead, $assignee = '')
     $vars = [];
 
     $all = [];
+    $bul = lt_bullet($src);
     foreach ($answers as $a) {
         if (lt_is_name_field($a['key'], $a['label'], $a['type'] ?? '') || lt_is_phone_field($a['key'], $a['label'], $a['type'] ?? '')) continue;
         if (lt_skip_field($a['label']) || trim((string)$a['value']) === '') continue;
         $q = lt_strip_emoji($a['label']);
         $v = lt_strip_emoji($a['value']);
-        $all[] = '· '.($q !== '' ? $q.' : ' : '').($v !== '' ? $v : $a['value']);
+        $all[] = $bul.($q !== '' ? $q.' : ' : '').($v !== '' ? $v : $a['value']);
     }
     // 질문마다 한 줄씩 · 템플릿의 "문의내용 :" 다음 줄부터 보이게 맨 앞에 줄바꿈
     $all_txt = $all ? "\n".implode("\n", $all) : '-';
@@ -132,6 +134,7 @@ function lt_build_vars($src, $lead, $assignee = '')
         elseif ($type === 'adset') $val = $lead['adset_name'] ?? '';
         elseif ($type === 'platform') $val = meta_platform_label($lead['platform'] ?? '');
         elseif ($type === 'fixed') $val = $m['value'] ?? '';
+        elseif ($type === 'fbtext') $val = '';   // 상담 결과 문구 (보낼 때 채워요)
         elseif (strpos($type, 'q:') === 0) {
             $k = substr($type, 2);
             foreach ($answers as $a) if ($a['key'] === $k) { $val = $a['value']; break; }
@@ -209,11 +212,12 @@ function lt_process_lead($lead_id, $force = false)
     $admin_vars = $vars;
     $extra = '';
     $plabel = meta_platform_label($lead['platform'] ?? '');
-    if ($plabel !== '') $extra .= "\n· 유입 경로 : ".$plabel;
-    if ($staff) $extra .= "\n· 담당자 : ".($staff['name'] ? $staff['name'].' ('.lt_phone_fmt($staff['phone']).')' : lt_phone_fmt($staff['phone']));
+    $bul = lt_bullet($src);
+    if ($plabel !== '') $extra .= "\n".$bul."유입 경로 : ".$plabel;
+    if ($staff) $extra .= "\n".$bul."담당자 : ".($staff['name'] ? $staff['name'].' ('.lt_phone_fmt($staff['phone']).')' : lt_phone_fmt($staff['phone']));
     // 이 양식으로 들어온 리드 수 (이번 리드 포함 · 오늘은 밤 12시 기준)
     $cnt = sql_fetch("select count(*) total, sum(received_at >= '".date('Y-m-d')." 00:00:00') today from lt_lead where source_id = '".(int)$src['id']."'");
-    $extra .= "\n· 이 양식 접수 : 오늘 ".number_format((int)$cnt['today'])."건 · 누적 ".number_format((int)$cnt['total'])."건";
+    $extra .= "\n".$bul."이 양식 접수 : 오늘 ".number_format((int)$cnt['today'])."건 · 누적 ".number_format((int)$cnt['total'])."건";
     if ($extra !== '') {
         foreach ((array)json_decode($src['var_map'] ?? '{}', true) as $var => $m) {
             if (($m['type'] ?? '') !== 'all') continue;
@@ -228,8 +232,8 @@ function lt_process_lead($lead_id, $force = false)
         $link = lt_fb_link($lead);
         $txt = (string)($src['fb_text'] ?? '') !== '' ? $src['fb_text'] : lt_fb_default_text();
         $txt = strpos($txt, '{링크}') !== false ? str_replace('{링크}', $link, $txt) : $txt."\n".$link;
-        $staff_vars = lt_vars_append($src, $staff_vars, "\n\n".$txt);
-        $admin_vars = lt_vars_append($src, $admin_vars, "\n\n".$txt);
+        $staff_vars = lt_fb_put($src, $staff_vars, $txt);
+        $admin_vars = lt_fb_put($src, $admin_vars, $txt);
     }
     $ok = 0; $fails = [];
     foreach ($targets as $phone => $who) {
@@ -398,7 +402,19 @@ function lt_strip_emoji($s)
 /* ── 상담 결과 받기 (담당자가 링크를 눌러 1~4번 선택) ── */
 function lt_fb_default_text()
 {
-    return "📋 상담 결과를 알려 주세요\n\n1번 신청한 적 없음\n2번 전화 안 받음\n3번 통화함\n4번 내방 잡힘\n\n보내 주신 결과로 광고 최적화를 해 드리고 있어요.\n그러니 아래 링크를 눌러 몇 번인지 꼭 남겨 주세요 👇\n{링크}";
+    return "📋 보내 주신 결과로 메타광고 최적화를 해 드리고 있어요.\n상담 결과를 남겨주세요\n\n1번 신청한 적 없음\n2번 전화 안 받음\n3번 통화함\n4번 내방 잡힘\n\n아래 링크를 눌러 몇 번인지 꼭 남겨 주세요 👇\n{링크}";
+}
+function lt_fb_old_default() { return "📋 상담 결과를 알려 주세요\n\n1번 신청한 적 없음\n2번 전화 안 받음\n3번 통화함\n4번 내방 잡힘\n\n보내 주신 결과로 광고 최적화를 해 드리고 있어요.\n그러니 아래 링크를 눌러 몇 번인지 꼭 남겨 주세요 👇\n{링크}"; }
+/** 문의내용 줄 앞 표시 (최고관리자 양식은 ✅, 그 밖은 ·) */
+function lt_bullet($src) { return (!empty($src['mb_id']) && lt_is_super($src['mb_id'])) ? '✅ ' : '· '; }
+/** 상담 결과 문구 넣기: 템플릿에 '상담 결과 문구' 변수가 있으면 거기(템플릿 맨 아래 등), 없으면 문의내용 끝에 */
+function lt_fb_put($src, $vars, $txt)
+{
+    $has = false;
+    foreach ((array)json_decode($src['var_map'] ?? '{}', true) as $var => $m) {
+        if (($m['type'] ?? '') === 'fbtext') { $vars['#{'.$var.'}'] = $txt; $has = true; }
+    }
+    return $has ? $vars : lt_vars_append($src, $vars, "\n\n".$txt);
 }
 /** 결과 항목 (메타로 보낼 때: 1·2번 관심 없음 / 3·4번 전환됨) */
 function lt_fb_options()

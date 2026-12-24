@@ -64,17 +64,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $src2 = $src; $src2['var_map'] = json_encode($map, JSON_UNESCAPED_UNICODE);
         // 실제와 똑같이: 관리자용(유입 경로·담당자·접수 수) / 담당자용(상담 결과 링크)
         $cnt = sql_fetch("select count(*) total, sum(received_at >= '".date('Y-m-d')." 00:00:00') today from lt_lead where source_id='{$id}'");
-        $ex = "\n· 유입 경로 : ".meta_platform_label('ig');
-        if (!empty($staff[0])) $ex .= "\n· 담당자 : ".($staff[0]['name'] ? $staff[0]['name'].' ('.lt_phone_fmt($staff[0]['phone']).')' : lt_phone_fmt($staff[0]['phone']));
-        $ex .= "\n· 이 양식 접수 : 오늘 ".number_format((int)$cnt['today'])."건 · 누적 ".number_format((int)$cnt['total'])."건";
+        $bul = lt_bullet($src);
+        $ex = "\n".$bul."유입 경로 : ".meta_platform_label('ig');
+        if (!empty($staff[0])) $ex .= "\n".$bul."담당자 : ".($staff[0]['name'] ? $staff[0]['name'].' ('.lt_phone_fmt($staff[0]['phone']).')' : lt_phone_fmt($staff[0]['phone']));
+        $ex .= "\n".$bul."이 양식 접수 : 오늘 ".number_format((int)$cnt['today'])."건 · 누적 ".number_format((int)$cnt['total'])."건";
         $is_admin_to = !empty($admins[0]['phone']);
-        $fbx = '';
+        $vv = lt_vars_append($src2, $vars, $is_admin_to ? $ex : '');
         if (lt_is_super($mb) && lt_in('fb_on')) {
             $fbt = trim(str_replace("\r", '', (string)lt_in('fb_text'))) ?: lt_fb_default_text();
             $link = 'https://leadtok.kr/lt/r.php?k=TESTLINK00';
-            $fbx = "\n\n".(strpos($fbt, '{링크}') !== false ? str_replace('{링크}', $link, $fbt) : $fbt."\n".$link);
+            $vv = lt_fb_put($src2, $vv, strpos($fbt, '{링크}') !== false ? str_replace('{링크}', $link, $fbt) : $fbt."\n".$link);
         }
-        $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, lt_vars_append($src2, $vars, ($is_admin_to ? $ex : '').$fbx));
+        $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, $vv);
         $msg = $r['ok'] ? lt_phone_fmt($to).' 로 테스트 알림톡을 보냈어요'.($is_admin_to ? '(관리자용)' : '').'.' : '테스트 발송 실패: '.$r['msg'];
         lt_go(LT_URL.'/form_edit.php?id='.$id, $msg.($r['ok'] ? ' 카톡을 확인해 주세요!' : ''), $r['ok'] ? 'ok' : 'err');
     }
@@ -178,7 +179,8 @@ lt_head('발송 설정', 'forms');
           <h2>③ 상담 결과 받기 <span class="lt-badge orange">최고관리자 전용</span></h2>
           <div class="lt-row" style="gap:10px;justify-content:flex-start"><label class="lt-sw"><input type="checkbox" name="fb_on" value="1" <?php echo !empty($src['fb_on']) ? 'checked' : ''; ?>><i></i></label>
             <b>알림톡 맨 아래에 상담 결과 남기기 링크 붙이기</b></div>
-          <p class="lt-muted" style="margin:8px 0">담당자와 관리자 알림톡에 같은 링크가 붙어요. 담당자가 안 남기면 관리자가 눌러서 남길 수 있어요. 누가 누르든 마지막에 고른 결과가 리드 목록에 표시돼요.<br>문구 안의 <b>{링크}</b> 자리에 리드마다 다른 주소가 들어가요.</p>
+          <p class="lt-muted" style="margin:8px 0">담당자와 관리자 알림톡에 같은 링크가 붙어요. 담당자가 안 남기면 관리자가 눌러서 남길 수 있어요. 누가 누르든 마지막에 고른 결과가 리드 목록에 표시돼요.<br>문구 안의 <b>{링크}</b> 자리에 리드마다 다른 주소가 들어가요.<br>
+            템플릿 맨 아래(🔥 문구 다음)에 나오게 하려면, 템플릿 맨 아래에 <b>#{상담결과}</b> 같은 변수를 넣어 승인받고 위 ① 변수 칸에서 <b>상담 결과 남기기 문구</b>를 고르세요. 변수가 없으면 문의내용 끝에 붙어요.</p>
           <textarea name="fb_text" rows="11"><?php echo lt_h($fb_text); ?></textarea>
         </div>
         <?php } ?>
