@@ -222,9 +222,22 @@ function lt_process_lead($lead_id, $force = false)
             $admin_vars[$k] = ($cur === '-' ? '' : $cur).$extra;
         }
     }
+    // 담당자 알림톡만: 상담 결과 남기기 문구 + 링크 (최고관리자 계정 · 양식에서 켰을 때)
+    $staff_vars = $vars;
+    if ($staff && !empty($src['fb_on']) && lt_is_super($lead['mb_id'])) {
+        $link = lt_fb_link($lead);
+        $txt = (string)($src['fb_text'] ?? '') !== '' ? $src['fb_text'] : lt_fb_default_text();
+        $txt = strpos($txt, '{링크}') !== false ? str_replace('{링크}', $link, $txt) : $txt."\n".$link;
+        foreach ((array)json_decode($src['var_map'] ?? '{}', true) as $var => $m) {
+            if (($m['type'] ?? '') !== 'all') continue;
+            $k = '#{'.$var.'}';
+            $cur = $staff_vars[$k] ?? '-';
+            $staff_vars[$k] = ($cur === '-' ? '' : $cur)."\n\n".$txt;
+        }
+    }
     $ok = 0; $fails = [];
     foreach ($targets as $phone => $who) {
-        $r = sol_send_alimtalk($lm, $phone, $src['pf_id'], $src['template_id'], strpos($who, '관리자') === 0 ? $admin_vars : $vars);
+        $r = sol_send_alimtalk($lm, $phone, $src['pf_id'], $src['template_id'], strpos($who, '관리자') === 0 ? $admin_vars : $staff_vars);
         sql_query("insert into lt_send_log set mb_id = '".lt_esc($lead['mb_id'])."', lead_id = '".(int)$lead['id']."',
                    to_phone = '".lt_esc($phone)."', who = '".lt_esc($who)."', ok = '".($r['ok'] ? 1 : 0)."',
                    message = '".lt_esc(mb_substr($r['msg'], 0, 300))."', created_at = '".lt_now()."'");
@@ -383,4 +396,31 @@ function lt_strip_emoji($s)
     $s = preg_replace('/[\x{1F000}-\x{1FAFF}\x{2600}-\x{27BF}\x{2B00}-\x{2BFF}\x{2300}-\x{23FF}\x{FE0F}\x{200D}\x{20E3}\x{3030}\x{303D}\x{3297}\x{3299}\x{E0020}-\x{E007F}]/u', '', (string)$s);
     $s = preg_replace('/\s*:\s*$/u', '', $s);
     return trim(preg_replace('/[ \t]{2,}/u', ' ', $s));
+}
+
+
+/* ── 상담 결과 받기 (담당자가 링크를 눌러 1~4번 선택) ── */
+function lt_fb_default_text()
+{
+    return "📋 상담 결과를 알려 주세요\n\n1번 신청한 적 없음\n2번 전화 안 받음\n3번 통화함\n4번 내방 잡힘\n\n보내 주신 결과로 광고 최적화를 해 드리고 있어요.\n그러니 아래 링크를 눌러 몇 번인지 꼭 남겨 주세요 👇\n{링크}";
+}
+/** 결과 항목 (메타로 보낼 때: 1·2번 관심 없음 / 3·4번 전환됨) */
+function lt_fb_options()
+{
+    return [1 => ['신청한 적 없음', 'no'], 2 => ['전화 안 받음', 'no'], 3 => ['통화함', 'yes'], 4 => ['내방 잡힘', 'yes']];
+}
+function lt_fb_link($lead)
+{
+    $tok = (string)($lead['fb_token'] ?? '');
+    if ($tok === '') {
+        $a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+        for ($try = 0; $try < 5; $try++) {
+            $tok = ''; for ($i = 0; $i < 10; $i++) $tok .= $a[random_int(0, strlen($a) - 1)];
+            if (!sql_fetch("select id from lt_lead where fb_token='{$tok}'")) break;
+        }
+        sql_query("update lt_lead set fb_token='{$tok}' where id='".(int)$lead['id']."'");
+    }
+    // 자동실행(cron)에서도 주소가 맞게: 항상 https://도메인/lt/r.php
+    $host = (PHP_SAPI === 'cli' || empty($_SERVER['HTTP_HOST'])) ? 'leadtok.kr' : preg_replace('/[^A-Za-z0-9.\-:]/', '', $_SERVER['HTTP_HOST']);
+    return 'https://'.$host.'/lt/r.php?k='.$tok;
 }

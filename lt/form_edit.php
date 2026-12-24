@@ -34,6 +34,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                admins='".lt_esc(json_encode($admins, JSON_UNESCAPED_UNICODE))."', staff='".lt_esc(json_encode($staff, JSON_UNESCAPED_UNICODE))."'
                where id='{$id}'");
     if (lt_in('reset_rr')) sql_query("update lt_source set rr_last=-1 where id='{$id}'");
+    // 상담 결과 받기 (최고관리자만 먼저 써요)
+    if (lt_is_super($mb)) {
+        $fbt = trim(str_replace("\r", '', (string)lt_in('fb_text')));
+        sql_query("update lt_source set fb_on='".(lt_in('fb_on') ? 1 : 0)."', fb_text='".lt_esc($fbt)."' where id='{$id}'");
+    }
     if ($tpl_id) { // 최근 사용한 템플릿 기록 (목록 맨 위로)
         $recent = (array)json_decode((string)($lm['tpl_recent'] ?? ''), true);
         $recent[$tpl_id] = time();
@@ -153,6 +158,16 @@ lt_head('발송 설정', 'forms');
             그래서 담당자가 1명이면 신경 쓰지 않아도 되고, 기본값도 꺼짐이 맞아요. 기본값을 켜 두면 설정을 저장할 때마다 순서가 처음으로 돌아가서 오히려 한 사람에게 몰릴 수 있어요.
           </div>
         </div>
+
+        <?php if (lt_is_super($mb)) { $fb_text = (string)($src['fb_text'] ?? '') !== '' ? $src['fb_text'] : lt_fb_default_text(); ?>
+        <div class="lt-card">
+          <h2>③ 상담 결과 받기 <span class="lt-badge orange">최고관리자 전용</span></h2>
+          <div class="lt-row" style="gap:10px;justify-content:flex-start"><label class="lt-sw"><input type="checkbox" name="fb_on" value="1" <?php echo !empty($src['fb_on']) ? 'checked' : ''; ?>><i></i></label>
+            <b>담당자 알림톡 맨 아래에 상담 결과 남기기 링크 붙이기</b></div>
+          <p class="lt-muted" style="margin:8px 0">담당자가 링크를 눌러 1~4번 중 하나를 고르면 리드 목록에 결과가 표시돼요. 관리자 알림톡에는 붙지 않아요.<br>문구 안의 <b>{링크}</b> 자리에 리드마다 다른 주소가 들어가요.</p>
+          <textarea name="fb_text" rows="11"><?php echo lt_h($fb_text); ?></textarea>
+        </div>
+        <?php } ?>
 
         <div class="lt-actions">
           <button class="lt-btn" onclick="document.getElementById('fAct').value='save_on'">저장하고 알림톡 켜기</button>
