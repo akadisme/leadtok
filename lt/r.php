@@ -7,10 +7,10 @@ $opts = lt_fb_options();
 $demo = ($k === 'TESTLINK00'); // 테스트 발송용 링크
 if ($demo) $lead = ['sname' => '테스트 양식', 'name' => '홍길동', 'received_at' => lt_now(), 'fb_result' => 0, 'id' => 0];
 $saved = false;
-if ($lead && !$demo && $_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($lead && $_SERVER['REQUEST_METHOD'] === 'POST') {
     $v = (int)lt_in('v');
     if (isset($opts[$v])) {
-        sql_query("update lt_lead set fb_result='{$v}', fb_at='".lt_now()."' where id='".(int)$lead['id']."'");
+        if (!$demo) sql_query("update lt_lead set fb_result='{$v}', fb_at='".lt_now()."' where id='".(int)$lead['id']."'");
         $lead['fb_result'] = $v; $saved = true;
     }
 }
@@ -30,14 +30,30 @@ h1{font-size:22px;margin:0 0 6px}.sub{font-size:15px;line-height:1.6;margin:0 0 
 .ok{background:#e6f6f4;border:1px solid #0e9f8e;border-radius:12px;padding:12px 14px;font-weight:800;margin-bottom:14px}
 .f{text-align:center;font-size:13px;margin-top:16px}
 </style></head><body><div class="w"><div class="card">
-<?php if (!$lead) { ?>
+<?php if ($saved) { $o = $opts[(int)$lead['fb_result']]; ?>
+  <div style="text-align:center;padding:26px 0 10px">
+    <div style="font-size:64px;line-height:1">✅</div>
+    <h1 style="font-size:26px;margin:16px 0 8px">완료되었습니다</h1>
+    <p class="sub" style="font-size:18px"><b><?php echo (int)$lead['fb_result']; ?>번 <?php echo lt_h($o[0]); ?></b> 결과를 남겼어요.<?php echo $demo ? '<br><span style="font-size:14px">🧪 테스트 링크라 저장되지는 않아요.</span>' : ''; ?></p>
+    <p id="closing" class="sub" style="font-size:14px">잠시 뒤 창이 닫혀요…</p>
+    <button type="button" class="opt" style="justify-content:center;margin-top:6px" onclick="closeMe()">창 닫기</button>
+    <a href="?k=<?php echo lt_h($k); ?>" style="display:block;margin-top:10px;font-size:14px;color:#0b7d73">다른 번호로 바꾸기</a>
+  </div>
+  <script>
+  function closeMe(){
+    try{ if(/KAKAOTALK/i.test(navigator.userAgent)){ location.href='kakaotalk://inappbrowser/close'; } }catch(e){}
+    try{ window.close(); }catch(e){}
+    setTimeout(function(){ var c=document.getElementById('closing'); if(c) c.textContent='창이 닫히지 않으면 화면 위의 ✕ 또는 뒤로 가기를 눌러 주세요.'; }, 700);
+  }
+  setTimeout(closeMe, 1500);
+  </script>
+<?php } elseif (!$lead) { ?>
   <h1>링크를 찾지 못했어요</h1><p class="sub">주소가 잘못됐거나 지워진 리드예요. 알림톡에 있는 링크를 다시 눌러 주세요.</p>
 <?php } else { ?>
   <h1>📋 상담 결과 남기기</h1>
   <p class="sub">이 고객과 상담한 결과를 골라 주세요. 다시 누르면 바뀌어요.</p>
   <div class="info">양식: <b><?php echo lt_h($lead['sname']); ?></b><br>고객: <b><?php echo lt_h($mask($lead['name'] ?: '고객')); ?></b> · <?php echo lt_h(substr($lead['received_at'], 5, 11)); ?> 접수</div>
   <?php if ($demo) { ?><div class="ok" style="background:#fff7d6;border-color:#e0b400">🧪 테스트 링크예요. 실제 리드에서는 여기서 고른 결과가 리드 목록에 저장돼요.</div><?php } ?>
-  <?php if ($saved) { ?><div class="ok">✅ 남겼어요: <?php echo (int)$lead['fb_result']; ?>번 <?php echo lt_h($opts[(int)$lead['fb_result']][0]); ?> · 고마워요!</div><?php } ?>
   <form method="post">
     <?php foreach ($opts as $n => $o) { ?>
       <button class="opt <?php echo $o[1] === 'no' ? 'no' : ''; ?> <?php echo (int)$lead['fb_result'] === $n ? 'on' : ''; ?>" name="v" value="<?php echo $n; ?>"><b><?php echo $n; ?></b><?php echo lt_h($o[0]); ?><?php echo (int)$lead['fb_result'] === $n ? ' ✔' : ''; ?></button>
