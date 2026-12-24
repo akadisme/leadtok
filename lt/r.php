@@ -53,6 +53,10 @@ h1{font-size:22px;margin:0 0 6px}.sub{font-size:15px;line-height:1.6;margin:0 0 
   <h1>📋 상담 결과 남기기</h1>
   <p class="sub">이 고객과 상담한 결과를 골라 주세요. 다시 누르면 바뀌어요.</p>
   <div class="info">양식: <b><?php echo lt_h($lead['sname']); ?></b><br>고객: <b><?php echo lt_h($mask($lead['name'] ?: '고객')); ?></b> · <?php echo lt_h(substr($lead['received_at'], 5, 11)); ?> 접수</div>
+  <?php if ((int)$lead['fb_result'] > 0 && isset($opts[(int)$lead['fb_result']])) { $co = $opts[(int)$lead['fb_result']]; ?>
+  <div class="ok" style="<?php echo $co[1] === 'no' ? 'background:#fff4e3;border-color:#e58a00' : ''; ?>">📌 지금 남겨진 결과: <b><?php echo (int)$lead['fb_result']; ?>번 <?php echo lt_h($co[0]); ?></b>
+    <?php if (!empty($lead['fb_at'])) echo '<br><span style="font-weight:500;font-size:14px">'.lt_h(substr($lead['fb_at'], 5, 11)).'에 남김 · 바꾸려면 아래에서 다시 고르세요</span>'; ?></div>
+  <?php } ?>
   <?php if ($demo) { ?><div class="ok" style="background:#fff7d6;border-color:#e0b400">🧪 테스트 링크예요. 실제 리드에서는 여기서 고른 결과가 리드 목록에 저장돼요.</div><?php } ?>
   <form method="post">
     <?php foreach ($opts as $n => $o) { ?>
