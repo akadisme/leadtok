@@ -56,6 +56,7 @@ lt_review_seed();
 if (function_exists('lt_fb_old_default') && sql_fetch("show columns from lt_source like 'fb_text'")) sql_query("update lt_source set fb_text='".lt_esc(lt_fb_default_text())."' where fb_text='".lt_esc(lt_fb_old_default())."'");
 // 상담 결과 받기 (양식별 켜기·문구 / 리드별 링크·결과)
 if (!sql_fetch("show columns from lt_source like 'fb_on'")) sql_query("alter table lt_source add `fb_on` tinyint NOT NULL DEFAULT 0, add `fb_text` text");
+if (!sql_fetch("show columns from lt_source like 'fb_page'")) sql_query("alter table lt_source add `fb_page` text");
 if (!sql_fetch("show columns from lt_lead like 'fb_token'")) sql_query("alter table lt_lead add `fb_token` varchar(16) NOT NULL DEFAULT '', add `fb_result` tinyint NOT NULL DEFAULT 0, add `fb_at` datetime DEFAULT NULL, add `fb_who` varchar(60) NOT NULL DEFAULT '', add KEY `fb_token` (`fb_token`)");
 // 심사용 계정 이용 기간을 오늘부터 3주로 (이니시스 심사용 · 한 번만)
 if (!lt_setting('review_exp_v2')) { sql_query("update lt_member set expire_date='".date('Y-m-d', strtotime('+21 days'))."' where mb_id='".LT_REVIEW_ID."'"); lt_setting_set('review_exp_v2', lt_now()); }

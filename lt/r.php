@@ -2,7 +2,7 @@
 // 상담 결과 남기기 — 담당자가 알림톡 링크로 들어와 1~4번을 골라요 (로그인 없이 · 리드마다 다른 주소)
 include_once(__DIR__.'/_common.php');
 $k = preg_replace('/[^A-Za-z0-9]/', '', (string)lt_in('k'));
-$lead = strlen($k) >= 8 ? sql_fetch("select l.*, s.name sname from lt_lead l left join lt_source s on s.id=l.source_id where l.fb_token='".lt_esc($k)."'") : null;
+$lead = strlen($k) >= 8 ? sql_fetch("select l.*, s.name sname, s.fb_page from lt_lead l left join lt_source s on s.id=l.source_id where l.fb_token='".lt_esc($k)."'") : null;
 $opts = lt_fb_options();
 $demo = ($k === 'TESTLINK00'); // 테스트 발송용 링크
 if ($demo) $lead = ['sname' => '테스트 양식', 'name' => '홍길동', 'received_at' => lt_now(), 'fb_result' => 0, 'id' => 0];
@@ -52,7 +52,7 @@ h1{font-size:22px;margin:0 0 6px}.sub{font-size:15px;line-height:1.6;margin:0 0 
   <h1>링크를 찾지 못했어요</h1><p class="sub">주소가 잘못됐거나 지워진 리드예요. 알림톡에 있는 링크를 다시 눌러 주세요.</p>
 <?php } else { ?>
   <h1>📋 상담 결과 남기기</h1>
-  <p class="sub">이 고객과 상담한 결과를 골라 주세요. 다시 누르면 바뀌어요.</p>
+  <p class="sub"><?php echo nl2br(lt_h((string)($lead['fb_page'] ?? '') !== '' ? $lead['fb_page'] : lt_fb_page_default())); ?></p>
   <div class="info">양식: <b><?php echo lt_h($lead['sname']); ?></b><br>고객: <b><?php echo lt_h($mask($lead['name'] ?: '고객')); ?></b> · <?php echo lt_h(substr($lead['received_at'], 5, 11)); ?> 접수</div>
   <?php if ((int)$lead['fb_result'] > 0 && isset($opts[(int)$lead['fb_result']])) { $co = $opts[(int)$lead['fb_result']]; ?>
   <div class="ok">📌 지금 남겨진 결과: <b><?php echo (int)$lead['fb_result']; ?>번 <?php echo lt_h($co[0]); ?></b>

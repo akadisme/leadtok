@@ -404,6 +404,8 @@ function lt_fb_default_text()
 {
     return "📋 보내 주신 결과로 메타광고 최적화를 해 드리고 있어요.\n상담 결과를 남겨주세요\n\n1번 신청한 적 없음\n2번 전화 안 받음\n3번 통화함\n4번 내방 잡힘\n\n아래 링크를 눌러 몇 번인지 꼭 남겨 주세요 👇\n{링크}";
 }
+/** 상담 결과 링크 화면 맨 위 안내 문구 기본값 */
+function lt_fb_page_default() { return '보내 주신 결과로 똥콜을 최대한 줄이려고 메타광고 설정을 최적화하고 있어요. 상담 결과를 꼭 남겨 주세요.'; }
 function lt_fb_old_default() { return "📋 상담 결과를 알려 주세요\n\n1번 신청한 적 없음\n2번 전화 안 받음\n3번 통화함\n4번 내방 잡힘\n\n보내 주신 결과로 광고 최적화를 해 드리고 있어요.\n그러니 아래 링크를 눌러 몇 번인지 꼭 남겨 주세요 👇\n{링크}"; }
 /** 문의내용 줄 앞 표시 (최고관리자 양식은 ✅, 그 밖은 ·) */
 function lt_bullet($src) { return (!empty($src['mb_id']) && lt_is_super($src['mb_id'])) ? '✅ ' : '· '; }

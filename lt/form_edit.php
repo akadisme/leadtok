@@ -37,7 +37,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 상담 결과 받기 (최고관리자만 먼저 써요)
     if (lt_is_super($mb)) {
         $fbt = trim(str_replace("\r", '', (string)lt_in('fb_text')));
-        sql_query("update lt_source set fb_on='".(lt_in('fb_on') ? 1 : 0)."', fb_text='".lt_esc($fbt)."' where id='{$id}'");
+        $fbp = trim(str_replace("\r", '', (string)lt_in('fb_page')));
+        sql_query("update lt_source set fb_on='".(lt_in('fb_on') ? 1 : 0)."', fb_text='".lt_esc($fbt)."', fb_page='".lt_esc($fbp)."' where id='{$id}'");
     }
     if ($tpl_id) { // 최근 사용한 템플릿 기록 (목록 맨 위로)
         $recent = (array)json_decode((string)($lm['tpl_recent'] ?? ''), true);
@@ -181,7 +182,10 @@ lt_head('발송 설정', 'forms');
             <b>알림톡 맨 아래에 상담 결과 남기기 링크 붙이기</b></div>
           <p class="lt-muted" style="margin:8px 0">담당자와 관리자 알림톡에 같은 링크가 붙어요. 담당자가 안 남기면 관리자가 눌러서 남길 수 있어요. 누가 누르든 마지막에 고른 결과가 리드 목록에 표시돼요.<br>문구 안의 <b>{링크}</b> 자리에 리드마다 다른 주소가 들어가요.<br>
             템플릿 맨 아래(🔥 문구 다음)에 나오게 하려면, 템플릿 맨 아래에 <b>#{상담결과}</b> 같은 변수를 넣어 승인받고 위 ① 변수 칸에서 <b>상담 결과 남기기 문구</b>를 고르세요. 변수가 없으면 문의내용 끝에 붙어요.</p>
+          <label>알림톡에 붙는 문구</label>
           <textarea name="fb_text" rows="11"><?php echo lt_h($fb_text); ?></textarea>
+          <label>링크를 열면 맨 위에 보이는 안내 문구</label>
+          <textarea name="fb_page" rows="3"><?php echo lt_h((string)($src['fb_page'] ?? '') !== '' ? $src['fb_page'] : lt_fb_page_default()); ?></textarea>
         </div>
         <?php } ?>
 
