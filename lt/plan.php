@@ -147,8 +147,42 @@ lt_head('나의 요금제', 'plan');
   </div>
   <?php } ?>
   <?php } ?>
+
+  <?php // 🔔 알림 설정 — 모든 앱 알림을 여기서 켜고 꺼요
+  $nt_types = [];
+  $r = sql_query("select * from lt_push_type where active=1".($super ? '' : ' and admin_only=0')." order by sort, code");
+  while ($t = sql_fetch_array($r)) $nt_types[$t['grp'] ?: '기타'][] = $t;
+  $nt_devs = (int)sql_fetch("select count(*) c from lt_app_device where mb_id='{$mb}'")['c']; ?>
+  <style>
+  .nt-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 2px;border-bottom:1px solid var(--line)}
+  .nt-row:last-child{border-bottom:0}
+  .nt-row b{font-size:16px;display:block;margin-bottom:3px}
+  .nt-row span{font-size:14px;color:#000;line-height:1.5}
+  .nt-grp{font-size:14px;font-weight:800;color:var(--pri);margin:14px 0 2px}
+  </style>
+  <div class="lt-card" id="notify" style="margin-top:16px;scroll-margin-top:80px">
+    <h2>🔔 앱 알림 설정</h2>
+    <p class="lt-muted" style="margin:0">리드톡 앱으로 받을 알림을 스위치로 켜고 꺼요. 바꾸면 바로 저장돼요. <a href="<?php echo LT_URL; ?>/app/inbox.php">받은 알림 보기</a></p>
+    <?php if (!$nt_devs) { ?><div class="lt-alert info" style="margin-top:10px">아직 이 계정으로 로그인한 리드톡 앱이 없어요. 앱을 깔고 로그인하면 여기서 고른 알림이 휴대폰으로 와요. <a href="<?php echo LT_URL; ?>/app/">📱 앱 받기</a></div><?php } ?>
+    <?php foreach ($nt_types as $g => $list) { ?>
+      <p class="nt-grp"><?php echo lt_h($g); ?></p>
+      <?php foreach ($list as $t) { $on = lt_push_on($member['mb_id'], $t['code']); ?>
+      <div class="nt-row">
+        <div><b><?php echo lt_h($t['title']); ?></b><span><?php echo lt_h($t['descr']); ?></span></div>
+        <label class="lt-sw"><input type="checkbox" class="nt-sw" data-code="<?php echo lt_h($t['code']); ?>" <?php echo $on ? 'checked' : ''; ?>><i></i></label>
+      </div>
+      <?php } ?>
+    <?php } ?>
+  </div>
 </div>
 <script>
+document.querySelectorAll('.nt-sw').forEach(function(c){
+  c.addEventListener('change', function(){
+    var f = new FormData(); f.append('act','set'); f.append('code', c.dataset.code); f.append('on', c.checked ? 1 : 0);
+    f.append('lt_token', <?php echo json_encode(lt_token()); ?>);
+    fetch(<?php echo json_encode(LT_URL.'/app/notify.php'); ?>, {method:'POST', body:f, credentials:'same-origin'}).then(function(r){return r.json()}).then(function(j){ if(!j.ok){ c.checked=!c.checked; alert('저장하지 못했어요. 다시 눌러 주세요.'); } }).catch(function(){ c.checked=!c.checked; alert('인터넷 연결을 확인해 주세요.'); });
+  });
+});
 function calc(){
   if(!document.getElementById('pp')) return;
   var p=document.getElementById('pp'), m=document.getElementById('pm');

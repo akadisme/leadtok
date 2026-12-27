@@ -28,7 +28,7 @@ lt_head('내 정보', 'my');
 ?>
 <div class="lt-wrap">
   <h1 class="lt-h1">내 정보</h1>
-  <p class="lt-desc">계정 정보<?php echo lt_show_key($lm) ? '와 알림톡 API 연결을' : '를'; ?> 관리해요. <a href="<?php echo LT_URL; ?>/app/notify.php">🔔 앱 알림 설정</a></p>
+  <p class="lt-desc">계정 정보<?php echo lt_show_key($lm) ? '와 알림톡 API 연결을' : '를'; ?> 관리해요. <a href="<?php echo LT_URL; ?>/plan.php#notify">🔔 앱 알림 설정</a></p>
 
   <div class="lt-grid c2">
     <div class="lt-card">
@@ -50,7 +50,7 @@ lt_head('내 정보', 'my');
     <div class="lt-card">
       <h2>알림톡 발송</h2>
       <p class="lt-muted"><?php echo lt_h(lt_key_hidden_msg()); ?></p>
-      <div class="lt-actions"><a class="lt-btn sm line" href="<?php echo LT_URL; ?>/app/notify.php">🔔 앱 알림 설정</a></div>
+      <div class="lt-actions"><a class="lt-btn sm line" href="<?php echo LT_URL; ?>/plan.php#notify">🔔 앱 알림 설정</a></div>
     </div>
     <?php } else { ?>
     <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="key">

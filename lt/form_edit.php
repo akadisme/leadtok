@@ -162,7 +162,10 @@ lt_head('발송 설정', 'forms');
 
         <div class="lt-card">
           <h2>② 받을 사람</h2>
-          <label>관리자 <span class="hint">· 모든 리드를 항상 함께 받아요. 한 줄에 한 명 (예: 김본부장 010-1234-5678)</span></label>
+          <style>.lt-info{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:0;background:#e0b400;color:#fff;font-weight:800;font-size:13px;line-height:1;cursor:pointer;vertical-align:middle;padding:0;margin:0 2px}
+          .lt-info-box{display:none;background:#fff7d6;border:1px solid #e0b400;border-radius:8px;padding:9px 12px;margin:6px 0 4px;font-size:14px;color:#000}.lt-info-box.on{display:block}</style>
+          <label>관리자 <button type="button" class="lt-info" title="관리자에 전화번호를 등록하면 리드가 접수될 때 알림톡을 같이 받아볼 수 있어요" onclick="document.getElementById('adminInfo').classList.toggle('on')">!</button> <span class="hint">· 모든 리드를 항상 함께 받아요. 한 줄에 한 명 (예: 김본부장 010-1234-5678)</span></label>
+          <div class="lt-info-box" id="adminInfo">💡 관리자에 전화번호를 등록하면 리드가 접수될 때 알림톡을 같이 받아볼 수 있어요. 비워 두면 담당자에게만 가요.</div>
           <textarea name="admins" placeholder="김본부장 010-1234-5678"><?php echo lt_h($txt(json_decode($src['admins'], true))); ?></textarea>
           <label>담당자 <span class="hint">· 리드 1건마다 위에서부터 한 명씩 차례로 받아요</span></label>
           <textarea name="staff" rows="6" placeholder="박팀장 010-1111-2222&#10;이실장 010-3333-4444"><?php echo lt_h($txt(json_decode($src['staff'], true))); ?></textarea>

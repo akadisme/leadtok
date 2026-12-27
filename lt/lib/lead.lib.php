@@ -162,6 +162,15 @@ function lt_pick_staff($src, $rr)
     return $staff[$next];
 }
 
+// 📥 새 리드 앱 푸시 : "제일풍경채 양식 : 오늘 1건 · 누적 20건" (개인정보는 넣지 않아요)
+function lt_push_new_lead($lead, $src)
+{
+    $cnt = sql_fetch("select count(*) total, sum(received_at >= '".date('Y-m-d')." 00:00:00') today from lt_lead where source_id = '".(int)$src['id']."'");
+    lt_push($lead['mb_id'], 'new_lead', '📥 새 리드가 들어왔어요',
+        $src['name']." 양식 : 오늘 ".number_format((int)$cnt['today'])."건 · 누적 ".number_format((int)$cnt['total'])."건",
+        'leads.php?sid='.(int)$src['id']);
+}
+
 // 리드 1건 알림톡 처리
 function lt_process_lead($lead_id, $force = false)
 {
@@ -183,6 +192,7 @@ function lt_process_lead($lead_id, $force = false)
                 "'".$src['name']."' 양식은 알림톡이 꺼져 있어서 담당자에게 알림톡이 가지 않았어요. 눌러서 켜 주세요.", 'forms.php', 'off_form:'.$src['id'], 3600);
         return $set('off', '알림톡 꺼짐');
     }
+    if (!$force) lt_push_new_lead($lead, $src); // 📥 새 리드 앱 알림 (이름·번호 없이 양식명과 건수만)
     $plan = lt_member_plan($lm);
     if (!$plan) return $set('expired', '이용 기간이 끝나 알림톡을 보내지 않았어요');
     if ($plan['leads'] > 0) {

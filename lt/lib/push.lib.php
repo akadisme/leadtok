@@ -12,6 +12,7 @@ if (!defined('_GNUBOARD_')) exit;
 function lt_push_defaults()
 {
     $d = [
+        'new_lead'      => ['리드', '새 리드가 들어왔을 때', '어느 양식으로 들어왔는지와 오늘·누적 건수를 알려 드려요 (예: 제일풍경채 양식 : 오늘 1건 · 누적 20건)', 1, 0, 1],
         'meta_broken'   => ['꼭 확인', '메타 연결이 끊겼을 때', '페이지 연결이 끊겨 리드를 못 받을 때 바로 알려 드려요', 1, 0, 1],
         'off_form_lead' => ['꼭 확인', '알림톡이 꺼진 양식에 리드가 들어왔을 때', '양식을 켜는 걸 깜빡했을 때 놓치지 않게', 1, 0, 1],
         'new_form'      => ['꼭 확인', '새 양식이 들어왔을 때', '메타에서 새로 만든 양식은 켜야 알림톡이 가요', 1, 0, 1],
@@ -35,8 +36,9 @@ function lt_push_seed()
     $n = 0;
     foreach (lt_push_defaults() as $code => $v) {
         $n += 10;
+        if ($code === 'new_lead') { $n -= 10; $sort = 5; } else $sort = $n; // 새 리드 알림은 맨 위
         sql_query("insert ignore into lt_push_type set code='".lt_esc($code)."', grp='".lt_esc($v[0])."', title='".lt_esc($v[1])."', descr='".lt_esc($v[2])."',
-                   default_on='{$v[3]}', admin_only='{$v[4]}', active='{$v[5]}', sort='{$n}'", false);
+                   default_on='{$v[3]}', admin_only='{$v[4]}', active='{$v[5]}', sort='{$sort}'", false);
     }
 }
 

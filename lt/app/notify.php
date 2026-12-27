@@ -15,6 +15,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && lt_in('act') === 'set') {
     lt_json(['ok' => true, 'on' => $on]);
 }
 
+// 알림 설정 화면은 [나의 요금제]로 모았어요
+header('Location: '.LT_URL.'/plan.php#notify'); exit;
+
 $types = [];
 $r = sql_query("select * from lt_push_type where active=1".($super ? '' : ' and admin_only=0')." order by sort, code");
 while ($t = sql_fetch_array($r)) $types[$t['grp'] ?: '기타'][] = $t;

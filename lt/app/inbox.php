@@ -19,7 +19,7 @@ lt_head('받은 알림', 'inbox');
 </style>
 <div class="lt-wrap" style="max-width:720px">
   <h1 class="lt-h1">📬 받은 알림</h1>
-  <p class="lt-desc">리드톡이 보낸 알림이 최근 100개까지 남아요. <a href="<?php echo LT_URL; ?>/app/notify.php">🔔 알림 설정</a></p>
+  <p class="lt-desc">리드톡이 보낸 알림이 최근 100개까지 남아요. <a href="<?php echo LT_URL; ?>/plan.php#notify">🔔 알림 설정</a></p>
   <div class="lt-card">
     <?php foreach ($rows as $x) { $href = $x['link'] && strpos($x['link'], 'http') === 0 ? $x['link'] : '#'; ?>
       <a class="ib-item<?php echo $x['read_at'] ? '' : ' ib-new'; ?>" href="<?php echo lt_h($href); ?>">
