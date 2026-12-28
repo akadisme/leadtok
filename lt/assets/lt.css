@@ -387,16 +387,30 @@ a:hover{text-decoration:underline}
 @keyframes lp-ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){.lt-logo-wrap::after,.lp-cta,.lp-cta::after,.lp-float,.lp-ping::after{animation:none}}
 .lt-pf-daangn{background:#fff0e6;color:#c4510a}
-/* 로고가 보이는 고르기 목록 (노출 위치) */
-.lt-pick{position:relative;min-width:190px}
-.lt-pick-btn{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 36px 0 14px;min-height:46px;font-size:16px;color:#000;cursor:pointer;font-family:inherit;position:relative;white-space:nowrap}
-.lt-pick-btn:after{content:'';position:absolute;right:15px;top:50%;width:8px;height:8px;border-right:2px solid #555;border-bottom:2px solid #555;transform:translateY(-70%) rotate(45deg)}
-.lt-pick-cur,.lt-pick-list button{display:flex;align-items:center;gap:8px}
-.lt-pick img{width:20px;height:20px;object-fit:contain;flex:none}
-.lt-pick i{font-style:normal;font-size:17px;width:20px;text-align:center;flex:none}
-.lt-pick-list{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:50;overflow:hidden}
-.lt-pick.open .lt-pick-list{display:block}
-.lt-pick-list button{width:100%;background:#fff;border:0;border-bottom:1px solid #f0f0f0;padding:13px 14px;font-size:16px;color:#000;cursor:pointer;font-family:inherit;text-align:left}
-.lt-pick-list button:last-child{border-bottom:0}
-.lt-pick-list button.on{background:#e6f6f4;font-weight:700}
-
+/* ===== 고르기 칸 (휴대폰 기본 선택창 대신 리드톡 디자인) ===== */
+select:not([multiple]):not([size]){-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M1.5 1.5l5.5 5.5 5.5-5.5' fill='none' stroke='%23555' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 14px center/14px 9px;padding-right:40px!important;cursor:pointer;color:#000}
+select.lt-sel-ico{padding-left:42px!important}
+.lt-sel-dim{position:fixed;inset:0;background:rgba(20,30,40,.38);z-index:9998;opacity:0;transition:opacity .18s}
+.lt-sel-dim.on{opacity:1}
+.lt-sel-pop{position:fixed;z-index:9999;background:#fff;border:1px solid #d6dbe0;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;flex-direction:column;overflow:hidden;font-size:16px}
+.lt-sel-pop.sheet{left:0;right:0;bottom:0;border-radius:20px 20px 0 0;border:0;max-height:72vh;transform:translateY(100%);transition:transform .22s ease-out;padding-bottom:env(safe-area-inset-bottom)}
+.lt-sel-pop.sheet.on{transform:none}
+.lt-sel-grip{width:42px;height:5px;border-radius:3px;background:#d0d5da;margin:9px auto 2px;flex:none}
+.lt-sel-title{font-weight:800;font-size:17px;padding:8px 20px 10px;flex:none}
+.lt-sel-find{flex:none;padding:0 14px 8px}
+.lt-sel-pop:not(.sheet) .lt-sel-find{padding:10px 10px 6px}
+.lt-sel-find input{width:100%;border:1px solid #c5ccd3;border-radius:10px;padding:10px 12px 10px 36px;font-size:16px;font-family:inherit;background:#f6f8fa url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24'%3E%3Ccircle cx='11' cy='11' r='7' fill='none' stroke='%23777' stroke-width='2.4'/%3E%3Cpath d='M16.5 16.5L21 21' stroke='%23777' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat 12px center}
+.lt-sel-find input:focus{outline:2px solid var(--pri-l);border-color:var(--pri);background-color:#fff}
+.lt-sel-list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.lt-sel-item{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:0;border-top:1px solid #f0f2f4;padding:13px 16px;font-size:16px;color:#000;text-align:left;cursor:pointer;font-family:inherit;line-height:1.4}
+.lt-sel-pop.sheet .lt-sel-item{padding:15px 20px}
+.lt-sel-item:first-child{border-top:0}
+.lt-sel-item:hover,.lt-sel-item:focus{background:#f4f8f8;outline:none}
+.lt-sel-item.on:focus{background:#d9f0ed}
+.lt-sel-item.on{background:#e6f6f4;font-weight:700}
+.lt-sel-item.on:after{content:'✓';margin-left:auto;color:var(--pri);font-weight:800;font-size:17px}
+.lt-sel-item[disabled]{color:#9aa3ab;cursor:default;background:#fff}
+.lt-sel-item img{width:22px;height:22px;object-fit:contain;flex:none}
+.lt-sel-item i{font-style:normal;width:22px;text-align:center;font-size:18px;flex:none}
+.lt-sel-grp{padding:10px 16px 4px;font-size:13px;font-weight:800;color:var(--pri);background:#fafbfc}
+.lt-sel-none{padding:18px;text-align:center;color:#666}

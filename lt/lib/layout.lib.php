@@ -8,7 +8,7 @@ function lt_head_tags()
         .'<link rel="icon" type="image/png" sizes="192x192" href="'.LT_URL.'/assets/icon/icon192.png">'
         .'<link rel="apple-touch-icon" href="'.LT_URL.'/assets/icon/apple-touch-icon.png">'
         .'<meta property="og:image" content="'.LT_URL.'/assets/icon/icon512.png">'
-        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=30">';
+        .'<link rel="stylesheet" href="'.LT_URL.'/assets/lt.css?v=31">';
 }
 
 function lt_head($title = '', $active = '')
@@ -20,7 +20,7 @@ function lt_head($title = '', $active = '')
 <title><?php echo lt_h(($title ? $title.' · ' : '').$site); ?></title>
 <?php echo lt_seo_tags($title); ?>
 <?php echo lt_head_tags(); ?>
-<script src="<?php echo LT_URL; ?>/assets/lt.js?v=9"></script>
+<script src="<?php echo LT_URL; ?>/assets/lt.js?v=10"></script>
 </head><body>
 <?php
     lt_top_nav($active);

@@ -164,6 +164,11 @@ function meta_platform_icon($key)
 {
     return is_file(LT_PATH.'/assets/pf/'.$key.'.png') ? '<img src="'.LT_URL.'/assets/pf/'.$key.'.png" alt="">' : '<i>'.($key === 'an' ? '📱' : '💬').'</i>';
 }
+// 고르기 칸(<option>)에 붙이는 로고 속성 — lt.js 가 목록과 칸에 로고를 그려요
+function meta_platform_icon_attr($key)
+{
+    return is_file(LT_PATH.'/assets/pf/'.$key.'.png') ? ' data-icon="'.LT_URL.'/assets/pf/'.$key.'.png"' : ' data-emoji="'.($key === 'an' ? '📱' : '💬').'"';
+}
 // 노출 위치 표시 (로고 + 이름) — 로고 파일: lt/assets/pf/<값>.png · 로고 없는 곳(메신저 · 오디언스 네트워크)은 아이콘
 function meta_platform_badge($p)
 {

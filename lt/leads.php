@@ -73,16 +73,10 @@ lt_head('리드 목록', 'leads');
         <?php foreach (['sent' => '발송', 'fail' => '실패', 'off' => '꺼짐', 'limit' => '한도 초과', 'expired' => '기간 만료', 'import' => '가져옴'] as $k => $v) { ?>
           <option value="<?php echo $k; ?>" <?php echo $st === $k ? 'selected' : ''; ?>><?php echo $v; ?></option><?php } ?>
       </select>
-      <?php // 노출 위치 고르기 (로고가 보이게 직접 만든 목록) — 당근이 맨 위
-      $pf_opts = ['' => ['노출 위치 전체', ''], 'daangn' => ['당근', meta_platform_icon('daangn')]];
-      foreach ($pfl as $k => $v) $pf_opts[$k] = [$v[0], meta_platform_icon($k)]; ?>
-      <div class="lt-pick" id="pfPick">
-        <input type="hidden" name="pf" value="<?php echo lt_h($pf); ?>">
-        <button type="button" class="lt-pick-btn"><span class="lt-pick-cur"><?php echo $pf_opts[$pf][1].lt_h($pf_opts[$pf][0]); ?></span></button>
-        <div class="lt-pick-list">
-          <?php foreach ($pf_opts as $k => $o) { ?><button type="button" data-v="<?php echo lt_h($k); ?>" class="<?php echo $pf === (string)$k ? 'on' : ''; ?>"><?php echo $o[1].lt_h($o[0]); ?></button><?php } ?>
-        </div>
-      </div>
+      <select name="pf"><option value="">노출 위치 전체</option>
+        <option value="daangn"<?php echo meta_platform_icon_attr('daangn').($pf === 'daangn' ? ' selected' : ''); ?>>당근</option>
+        <?php foreach ($pfl as $k => $v) { ?><option value="<?php echo $k; ?>"<?php echo meta_platform_icon_attr($k).($pf === $k ? ' selected' : ''); ?>><?php echo $v[0]; ?></option><?php } ?>
+      </select>
       <input type="text" name="q" value="<?php echo lt_h($q); ?>" placeholder="이름·전화·답변 검색">
       <input type="date" name="d1" value="<?php echo lt_h($d1); ?>" class="lt-input"><input type="date" name="d2" value="<?php echo lt_h($d2); ?>" class="lt-input">
       <button class="lt-btn sm auto">찾기</button>
@@ -124,19 +118,4 @@ lt_head('리드 목록', 'leads');
     </div><?php } ?>
   </div>
 </div>
-<script>
-(function(){
-  var p = document.getElementById('pfPick'); if (!p) return;
-  var btn = p.querySelector('.lt-pick-btn'), inp = p.querySelector('input'), cur = p.querySelector('.lt-pick-cur');
-  btn.addEventListener('click', function(e){ e.stopPropagation(); p.classList.toggle('open'); });
-  p.querySelectorAll('.lt-pick-list button').forEach(function(b){
-    b.addEventListener('click', function(){
-      inp.value = b.dataset.v; cur.innerHTML = b.innerHTML;
-      p.querySelectorAll('.lt-pick-list button').forEach(function(x){ x.classList.toggle('on', x === b); });
-      p.classList.remove('open');
-    });
-  });
-  document.addEventListener('click', function(){ p.classList.remove('open'); });
-})();
-</script>
 <?php lt_tail();
