@@ -1,0 +1,75 @@
+name: 리드톡 앱 빌드 (아이폰)
+
+# 아이폰 앱을 GitHub 의 맥 서버에서 만들어요 (맥 컴퓨터 필요 없음)
+# 지금은 애플 개발자 결제 전이라 "서명 없이" 만들어서 문제없이 만들어지는지만 확인해요
+# 결제 후에는 서명 열쇠를 비밀값(Secrets)에 넣고 앱스토어(TestFlight)로 바로 올리게 바꿔요
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/app-ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+          cache: true
+
+      # 아이폰 프로젝트는 저장소에 두지 않고 빌드할 때마다 만들어요 (안드로이드 설정과 섞이지 않게)
+      - name: 아이폰 프로젝트 만들기
+        run: |
+          flutter create --platforms ios --org kr.leadtok --project-name leadtok_app . >/dev/null
+          P=ios/Runner.xcodeproj/project.pbxproj
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = kr\.leadtok\.leadtokApp;/PRODUCT_BUNDLE_IDENTIFIER = kr.leadtok.app;/g' $P
+          sed -i '' 's/PRODUCT_BUNDLE_IDENTIFIER = kr\.leadtok\.leadtokApp\./PRODUCT_BUNDLE_IDENTIFIER = kr.leadtok.app./g' $P
+          sed -i '' 's/IPHONEOS_DEPLOYMENT_TARGET = [0-9.]*;/IPHONEOS_DEPLOYMENT_TARGET = 15.0;/g' $P
+          grep -m1 "PRODUCT_BUNDLE_IDENTIFIER = kr.leadtok.app;" $P
+          # 앱 이름 · 권한 안내 문구 · 리드톡 링크(leadtok://) · 푸시 · 카카오톡/전화 열기
+          PL=ios/Runner/Info.plist
+          B=/usr/libexec/PlistBuddy
+          $B -c "Set :CFBundleDisplayName 리드톡" $PL
+          $B -c "Add :NSCameraUsageDescription string 'QR 코드로 PC 로그인할 때 카메라를 써요'" $PL
+          $B -c "Add :NSPhotoLibraryAddUsageDescription string '받은 엑셀·사진 파일을 저장할 때 써요'" $PL
+          $B -c "Add :ITSAppUsesNonExemptEncryption bool false" $PL
+          $B -c "Add :UIBackgroundModes array" -c "Add :UIBackgroundModes:0 string remote-notification" $PL
+          $B -c "Add :LSApplicationQueriesSchemes array" -c "Add :LSApplicationQueriesSchemes:0 string kakaotalk" -c "Add :LSApplicationQueriesSchemes:1 string tel" -c "Add :LSApplicationQueriesSchemes:2 string sms" -c "Add :LSApplicationQueriesSchemes:3 string https" $PL
+          $B -c "Add :CFBundleURLTypes array" -c "Add :CFBundleURLTypes:0 dict" -c "Add :CFBundleURLTypes:0:CFBundleURLName string kr.leadtok.app" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes array" -c "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string leadtok" $PL
+          $B -c "Add :UISupportedInterfaceOrientations array" -c "Add :UISupportedInterfaceOrientations:0 string UIInterfaceOrientationPortrait" $PL 2>/dev/null || true
+          printf "platform :ios, '15.0'\n" | cat - ios/Podfile > ios/Podfile.new && mv ios/Podfile.new ios/Podfile
+
+      - name: Firebase 파일 (있으면)
+        env:
+          GOOGLE_SERVICE_PLIST: ${{ secrets.LT_APP_GOOGLE_SERVICE_PLIST }}
+        run: |
+          if [ -n "$GOOGLE_SERVICE_PLIST" ]; then printf '%s' "$GOOGLE_SERVICE_PLIST" > ios/Runner/GoogleService-Info.plist; echo "Firebase 파일 넣음"; else echo "Firebase 파일 아직 없음 (푸시 없이 빌드)"; fi
+
+      - name: 아이폰 앱 만들기 (서명 없이)
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign 2>&1 | tee /tmp/ios-build.log
+          test ${PIPESTATUS[0]} -eq 0
+
+      - name: 결과 기록
+        if: always()
+        working-directory: .
+        run: |
+          mkdir -p /tmp/out && cd /tmp/out
+          git init -q && git checkout -q -b app-build-log-ios
+          date '+%Y-%m-%d %H:%M:%S' > when.txt
+          echo "${{ job.status }}" > status.txt
+          tail -n 120 /tmp/ios-build.log > last-log.txt 2>/dev/null || echo "빌드 전 단계에서 멈춤" > last-log.txt
+          git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm "ios build log"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" app-build-log-ios
