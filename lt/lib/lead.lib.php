@@ -236,6 +236,8 @@ function lt_process_lead($lead_id, $force = false)
             $admin_vars[$k] = ($cur === '-' ? '' : $cur).$extra;
         }
     }
+    // 🌙 새벽·아침(0시~8시 전)에 들어온 리드 안내 — 최고관리자 양식만, 관리자·담당자 모두 문의내용 맨 아래에
+    if (($nn = lt_night_note($lead)) !== '') { $vars = lt_vars_append($src, $vars, $nn); $admin_vars = lt_vars_append($src, $admin_vars, $nn); }
     // 상담 결과 남기기 문구 + 링크 (최고관리자 계정 · 양식에서 켰을 때) — 담당자와 관리자 모두 (담당자가 안 남기면 관리자가 남길 수 있게)
     $staff_vars = $vars;
     if (!empty($src['fb_on']) && lt_is_super($lead['mb_id'])) {
@@ -418,6 +420,14 @@ function lt_fb_default_text()
 function lt_fb_page_default() { return '보내 주신 결과로 똥콜을 최대한 줄이려고 메타광고 설정을 최적화하고 있어요. 상담 결과를 꼭 남겨 주세요.'; }
 function lt_fb_old_default() { return "📋 상담 결과를 알려 주세요\n\n1번 신청한 적 없음\n2번 전화 안 받음\n3번 통화함\n4번 내방 잡힘\n\n보내 주신 결과로 광고 최적화를 해 드리고 있어요.\n그러니 아래 링크를 눌러 몇 번인지 꼭 남겨 주세요 👇\n{링크}"; }
 /** 문의내용 줄 앞 표시 (최고관리자 양식은 ✅, 그 밖은 ·) */
+/** 새벽·아침(0시~7시 59분)에 고객이 남긴 리드면 안내 글 (최고관리자 양식만) */
+function lt_night_note($lead)
+{
+    if (empty($lead['mb_id']) || !lt_is_super($lead['mb_id'])) return '';
+    $t = strtotime($lead['lead_time'] ?: $lead['received_at']);
+    if (!$t || (int)date('G', $t) >= 8) return '';
+    return "\n\n🌙 새벽·아침에 온 리드양식이에요.\n오후 늦게 전화해 보세요.";
+}
 function lt_bullet($src) { return (!empty($src['mb_id']) && lt_is_super($src['mb_id'])) ? '✅ ' : '· '; }
 /** 상담 결과 문구 넣기: 템플릿에 '상담 결과 문구' 변수가 있으면 거기(템플릿 맨 아래 등), 없으면 문의내용 끝에 */
 function lt_fb_put($src, $vars, $txt)
