@@ -84,4 +84,6 @@ if (!lt_setting('g5_look_v1') && is_dir(G5_PATH.'/theme/leadtok') && is_dir(G5_P
     lt_setting_set('g5_look_v1', date('Y-m-d H:i:s'));
     echo "로그인·회원가입 화면을 리드톡 디자인으로 바꿨어요\n";
 }
+// 최고관리자는 이용 기간 무제한 (기간 만료·만료 알림·당근 수집 멈춤이 없게) — 매번 확인
+if (!empty($config['cf_admin'])) sql_query("update lt_member set expire_date = '2099-12-31', auto_renew = 0 where mb_id = '".lt_esc($config['cf_admin'])."' and (expire_date is null or expire_date < '2099-12-31')", false);
 echo "리드톡 테이블 준비 완료\n";

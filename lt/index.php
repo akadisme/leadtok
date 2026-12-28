@@ -25,7 +25,7 @@ lt_head('대시보드', 'dash');
 <div class="lt-wrap">
   <h1 class="lt-h1"><?php echo lt_h($member['mb_nick'] ?: $member['mb_name']); ?>님, 반가워요 👋</h1>
   <p class="lt-desc">요금제: <b><?php echo lt_h($plan['name'] ?? '없음'); ?></b>
-     <?php if ($lm['expire_date']) { ?>· <?php echo lt_h($lm['expire_date']); ?>까지<?php } ?></p>
+     <?php if (lt_is_super($lm['mb_id'])) { ?>· 기간 무제한<?php } elseif ($lm['expire_date']) { ?>· <?php echo lt_h($lm['expire_date']); ?>까지<?php } ?></p>
 
   <div class="lt-grid c4">
     <div class="lt-stat"><b><?php echo number_format($today); ?></b><span>오늘 들어온 리드</span></div>
