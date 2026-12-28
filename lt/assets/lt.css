@@ -386,3 +386,17 @@ a:hover{text-decoration:underline}
 .lp-ping::after{content:"";position:absolute;inset:0;border-radius:50%;background:#e5484d;animation:lp-ping 1.8s ease-out infinite;z-index:-1}
 @keyframes lp-ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(2.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){.lt-logo-wrap::after,.lp-cta,.lp-cta::after,.lp-float,.lp-ping::after{animation:none}}
+.lt-pf-daangn{background:#fff0e6;color:#c4510a}
+/* 로고가 보이는 고르기 목록 (노출 위치) */
+.lt-pick{position:relative;min-width:190px}
+.lt-pick-btn{width:100%;display:flex;align-items:center;gap:8px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:0 36px 0 14px;min-height:46px;font-size:16px;color:#000;cursor:pointer;font-family:inherit;position:relative;white-space:nowrap}
+.lt-pick-btn:after{content:'';position:absolute;right:15px;top:50%;width:8px;height:8px;border-right:2px solid #555;border-bottom:2px solid #555;transform:translateY(-70%) rotate(45deg)}
+.lt-pick-cur,.lt-pick-list button{display:flex;align-items:center;gap:8px}
+.lt-pick img{width:20px;height:20px;object-fit:contain;flex:none}
+.lt-pick i{font-style:normal;font-size:17px;width:20px;text-align:center;flex:none}
+.lt-pick-list{display:none;position:absolute;left:0;right:0;top:calc(100% + 4px);background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.15);z-index:50;overflow:hidden}
+.lt-pick.open .lt-pick-list{display:block}
+.lt-pick-list button{width:100%;background:#fff;border:0;border-bottom:1px solid #f0f0f0;padding:13px 14px;font-size:16px;color:#000;cursor:pointer;font-family:inherit;text-align:left}
+.lt-pick-list button:last-child{border-bottom:0}
+.lt-pick-list button.on{background:#e6f6f4;font-weight:700}
+
