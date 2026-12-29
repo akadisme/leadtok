@@ -89,4 +89,11 @@ if (!empty($config['cf_admin'])) {
     sql_query("update lt_member set expire_date = '2099-12-31', auto_renew = 0 where mb_id = '".lt_esc($config['cf_admin'])."' and (expire_date is null or expire_date < '2099-12-31')", false);
     sql_query("update lt_member set plan = 'agency' where mb_id = '".lt_esc($config['cf_admin'])."' and plan in ('none','trial','')", false);
 }
+// 알림톡 딜러사 발송: 양식별 채널·템플릿 / 회원별 발송 경로·2단계 인증
+if (!sql_fetch("show columns from lt_source like 'tpl_ref'")) sql_query("alter table lt_source add `tpl_ref` varchar(40) NOT NULL DEFAULT ''");
+if (!sql_fetch("show columns from lt_member like 'msg_via'")) {
+    sql_query("alter table lt_member add `msg_via` varchar(8) NOT NULL DEFAULT '', add `otp_on` tinyint NOT NULL DEFAULT 0");
+    // 최고관리자는 지금 쓰는 솔라피 그대로 (딜러사로 옮길 때 관리자 화면에서 바꿔요)
+    if (!empty($config['cf_admin'])) sql_query("update lt_member set msg_via='solapi' where mb_id='".lt_esc($config['cf_admin'])."'");
+}
 echo "리드톡 테이블 준비 완료\n";

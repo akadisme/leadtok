@@ -28,6 +28,14 @@ include_once(LT_PATH.'/lib/lead.lib.php');
 include_once(LT_PATH.'/lib/push.lib.php');
 include_once(LT_PATH.'/lib/review.inc.php');
 include_once(LT_PATH.'/lib/inicis.lib.php');
+include_once(LT_PATH.'/lib/wiset.lib.php');
+include_once(LT_PATH.'/lib/wallet.lib.php');
+include_once(LT_PATH.'/lib/msg.lib.php');
+include_once(LT_PATH.'/lib/secure.lib.php');
+include_once(LT_PATH.'/lib/api.lib.php');
 include_once(LT_PATH.'/lib/layout.lib.php');
 include_once(LT_PATH.'/lib/chat.lib.php');
 include_once(LT_PATH.'/lib/terms.lib.php');
+
+// 새 기기 로그인 알림 (로그인 직후 리드톡 화면을 열 때 바로 보냄 · 놓친 건 자동실행이 보냄)
+if (!empty($member['mb_id']) && PHP_SAPI !== 'cli') lt_login_alerts($member['mb_id']);

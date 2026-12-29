@@ -152,14 +152,24 @@ function lt_contacts_from_text($text)
 }
 
 /* ---------------- 요금제 ---------------- */
+/** 새 요금제(베이직 무료 · 프로 8,900 · 대행사 19,800) 켜졌는지 — 관리자 > 알림톡·충전 > 새 요금제 */
+function lt_new_plans() { return lt_setting('new_plans', '0') === '1'; }
 function lt_plans()
 {
+    if (lt_new_plans()) return [
+        'basic'  => ['name' => '베이직', 'price' => 0, 'forms' => 3, 'leads' => 400, 'rr' => false, 'pages' => 1, 'excel' => false, 'push' => false, 'free' => true,
+                     'desc' => '리드폼 3개 · 월 리드 400건 · 담당자 1명 + 관리자'],
+        'pro'    => ['name' => '프로', 'price' => (int)lt_setting('price2_pro', 8900), 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 1, 'excel' => true, 'push' => true,
+                     'desc' => '리드폼·리드 무제한 · 담당자 순번 배정 · 엑셀 받기 · 리드 접수 앱 알림'],
+        'agency' => ['name' => '대행사', 'price' => (int)lt_setting('price2_agency', 19800), 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 0, 'excel' => true, 'push' => true,
+                     'desc' => '여러 광고주 페이지 연결 · 프로 기능 모두'],
+    ];
     return [
-        'basic'  => ['name' => '베이직', 'price' => (int)lt_setting('price_basic', 9900),  'forms' => 3, 'leads' => 300, 'rr' => false, 'pages' => 1, 'excel' => false,
+        'basic'  => ['name' => '베이직', 'price' => (int)lt_setting('price_basic', 9900),  'forms' => 3, 'leads' => 300, 'rr' => false, 'pages' => 1, 'excel' => false, 'push' => true,
                      'desc' => '리드폼 3개 · 월 리드 300건'],
-        'pro'    => ['name' => '프로',   'price' => (int)lt_setting('price_pro', 19800),   'forms' => 0, 'leads' => 0,   'rr' => true,  'pages' => 1, 'excel' => true,
+        'pro'    => ['name' => '프로',   'price' => (int)lt_setting('price_pro', 19800),   'forms' => 0, 'leads' => 0,   'rr' => true,  'pages' => 1, 'excel' => true, 'push' => true,
                      'desc' => '리드폼 무제한 · 담당자 순번 배정 · 엑셀 받기'],
-        'agency' => ['name' => '대행사', 'price' => (int)lt_setting('price_agency', 49500), 'forms' => 0, 'leads' => 0,   'rr' => true,  'pages' => 0, 'excel' => true,
+        'agency' => ['name' => '대행사', 'price' => (int)lt_setting('price_agency', 49500), 'forms' => 0, 'leads' => 0,   'rr' => true,  'pages' => 0, 'excel' => true, 'push' => true,
                      'desc' => '여러 광고주 페이지·채널 관리 · 프로 기능 모두'],
     ];
 }
@@ -183,6 +193,10 @@ function lt_member($mb_id, $create = true)
     $mb_id = (string)$mb_id;
     if ($mb_id === '') return null;
     $row = sql_fetch("select * from lt_member where mb_id = '".lt_esc($mb_id)."'");
+    if (!$row && $create && lt_new_plans()) { // 새 요금제: 체험 없이 베이직(무료)으로 시작
+        sql_query("insert into lt_member (mb_id, plan, expire_date, created_at) values ('".lt_esc($mb_id)."', 'basic', NULL, '".lt_now()."')");
+        $row = sql_fetch("select * from lt_member where mb_id = '".lt_esc($mb_id)."'");
+    }
     if (!$row && $create) {
         $days = (int)lt_setting('trial_days', 14);
         $exp  = date('Y-m-d', strtotime("+{$days} days"));
@@ -205,13 +219,58 @@ function lt_is_super($mb_id)
 function lt_member_active($lm)
 {
     if ($lm && lt_is_super($lm['mb_id'])) return true;
+    if ($lm && lt_new_plans()) return true; // 새 요금제: 기간이 끝나도 베이직(무료)으로 계속 써요
     if (!$lm || !$lm['plan'] || $lm['plan'] === 'none') return false;
     return $lm['expire_date'] && $lm['expire_date'] >= date('Y-m-d');
 }
 function lt_member_plan($lm)
 {
     if ($lm && lt_is_super($lm['mb_id'])) return lt_plan_info('admin');
+    if ($lm && lt_new_plans()) {
+        $paid = in_array($lm['plan'], ['pro', 'agency'], true) && $lm['expire_date'] && $lm['expire_date'] >= date('Y-m-d');
+        return lt_plan_info($paid ? $lm['plan'] : 'basic');
+    }
     return lt_member_active($lm) ? lt_plan_info($lm['plan']) : null;
+}
+/** 지금 실제로 쓰는 요금제 키 */
+function lt_member_plan_key($lm)
+{
+    if ($lm && lt_is_super($lm['mb_id'])) return 'admin';
+    if ($lm && lt_new_plans()) return in_array($lm['plan'], ['pro', 'agency'], true) && $lm['expire_date'] && $lm['expire_date'] >= date('Y-m-d') ? $lm['plan'] : 'basic';
+    return $lm['plan'] ?? 'none';
+}
+
+/**
+ * 새 요금제 켜기 — 기존 회원 옮기기 (한 번만)
+ *  · 무료 체험·없음 → 베이직(무료)
+ *  · 유료 회원: 남은 날짜 × 예전 월요금 ÷ 30 = 남은 가치 → 새 요금제 기준 날짜로 바꿔서 바로 적용
+ *    (예전 베이직은 새 베이직이 무료라 프로로 옮겨요)
+ */
+function lt_new_plans_migrate()
+{
+    if (lt_setting('new_plans_migrated', '') !== '') return 0;
+    $old = ['basic' => (int)lt_setting('price_basic', 9900), 'pro' => (int)lt_setting('price_pro', 19800), 'agency' => (int)lt_setting('price_agency', 49500)];
+    $new = ['pro' => (int)lt_setting('price2_pro', 8900), 'agency' => (int)lt_setting('price2_agency', 19800)];
+    $n = 0; $today = date('Y-m-d');
+    $r = sql_query("select * from lt_member");
+    while ($m = sql_fetch_array($r)) {
+        if (lt_is_super($m['mb_id'])) continue;
+        $id = lt_esc($m['mb_id']);
+        if (isset($old[$m['plan']]) && $m['expire_date'] && $m['expire_date'] >= $today) {
+            $to = $m['plan'] === 'agency' ? 'agency' : 'pro';
+            $left = max(1, (int)floor((strtotime($m['expire_date']) - strtotime($today)) / 86400));
+            $days = max(1, (int)round($left * $old[$m['plan']] / max(1, $new[$to])));
+            $exp = date('Y-m-d', strtotime("+{$days} days"));
+            $bn = in_array($m['bill_next'] ?? '', ['basic', ''], true) ? '' : (($m['bill_next'] === 'agency') ? 'agency' : 'pro');
+            sql_query("update lt_member set plan='{$to}', expire_date='{$exp}', bill_next='".lt_esc($bn)."' where mb_id='{$id}'");
+            lt_push($m['mb_id'], 'paid', '🎁 새 요금제로 옮겨 드렸어요', '남은 기간을 새 '.($to === 'agency' ? '대행사' : '프로').' 요금제로 바꿔 '.$exp.'까지 쓸 수 있어요.', 'plan.php');
+        } else {
+            sql_query("update lt_member set plan='basic', expire_date=NULL where mb_id='{$id}'");
+        }
+        $n++;
+    }
+    lt_setting_set('new_plans_migrated', lt_now());
+    return $n;
 }
 function lt_days_left($lm)
 {

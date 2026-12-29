@@ -37,6 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $cur = lt_member_plan($lm);
+if (lt_new_plans() && $lm['plan'] !== lt_member_plan_key($lm) && !lt_is_super($member['mb_id'])) $lm['plan'] = lt_member_plan_key($lm);
 $super = lt_is_super($member['mb_id']);
 $billing = !empty($lm['bill_key']);               // 카드 정기결제 등록됨
 $bill_on = $billing && !empty($lm['auto_renew']);  // 정기결제 켜짐
@@ -51,6 +52,7 @@ lt_head('나의 요금제', 'plan');
   <p class="lt-desc"><?php echo $in_app ? '지금 쓰는 요금제와 기간을 볼 수 있어요.' : '지금 쓰는 요금제와 기간을 보고, 카드 정기결제를 시작하거나 해지해요.'; ?></p>
   <?php if ($res) { ?><div class="lt-card" style="<?php echo $res['status'] === 'paid' ? 'background:#e6f6f4;border-color:var(--pri)' : 'background:#fff0f0;border-color:#d63c3c'; ?>">
     <?php echo $res['status'] === 'paid' ? '✅ <b>결제가 끝났어요!</b> '.lt_h($plans[$res['plan']]['name'] ?? '').' · '.number_format($res['price']).'원 · '.lt_h($res['msg']) : '⚠️ <b>결제가 끝나지 않았어요.</b> '.lt_h($res['msg'] ?: '결제창을 닫았거나 카드 등록이 취소됐어요.'); ?></div><?php } ?>
+  <?php if (lt_new_plans() && !$in_app) echo lt_included_table_html(); ?>
   <?php if ($ini_test && !$in_app && !$super) { ?><div class="lt-card" style="background:#fff7d6;border-color:#e0b400"><b>🧪 테스트 결제 중이에요.</b> 금액은 실제와 같고, 테스트로 결제된 금액은 이니시스에서 자동으로 취소돼요.</div><?php } ?>
 
   <div class="lt-card">
@@ -61,8 +63,12 @@ lt_head('나의 요금제', 'plan');
         <?php if ($super) { ?>
           <div class="lt-muted">기간·폼 개수·리드 수 제한 없이 모든 기능을 쓸 수 있어요.</div>
         <?php } else { ?>
+          <?php if (lt_new_plans() && lt_member_plan_key($lm) === 'basic') { $used = lt_month_lead_count($member['mb_id']); ?>
+          <div>무료 · 기간 제한 없이 써요 · 이번 달 리드 <b><?php echo number_format($used); ?></b> / <?php echo number_format($cur['leads']); ?>건</div>
+          <?php } else { ?>
           <div><?php echo $lm['expire_date'] ? lt_h($lm['expire_date']).'까지' : ''; ?>
             <?php echo lt_member_active($lm) ? ' · 남은 '.max(0, lt_days_left($lm)).'일' : ' <span class="lt-badge orange">기간 만료</span>'; ?></div>
+          <?php } ?>
           <?php if ($cur) { ?><div class="lt-muted"><?php echo lt_h($cur['desc']); ?></div><?php } ?>
         <?php } ?>
       </div>
@@ -87,9 +93,12 @@ lt_head('나의 요금제', 'plan');
     <?php foreach ($plans as $k => $p) { ?>
     <div class="lp-price <?php echo $k === 'pro' ? 'best' : ''; ?>">
       <h3><?php echo lt_h($p['name']); ?></h3>
-      <div class="won"><?php echo number_format($p['price']); ?>원<span class="lt-muted"> / 월</span></div>
+      <div class="won"><?php echo !empty($p['free']) ? '무료' : number_format($p['price']).'원<span class="lt-muted"> / 월</span>'; ?></div>
       <p class="lt-muted"><?php echo lt_h($p['desc']); ?></p>
       <?php if ($super) { ?>
+      <?php } elseif (!empty($p['free']) && !$bill_on) { ?>
+        <?php if (lt_member_plan_key($lm) === 'basic') { ?><div class="lt-btn line" style="width:100%;text-align:center;cursor:default">✔ 지금 쓰는 요금제</div>
+        <?php } else { ?><p class="lt-muted" style="text-align:center;margin:8px 0 0">유료 기간이 끝나면 자동으로 베이직(무료)이 돼요</p><?php } ?>
       <?php } elseif ($bill_on) { ?>
         <?php if ($k === $next) { ?><div class="lt-btn line" style="width:100%;text-align:center;cursor:default"><?php echo $k === $lm['plan'] ? '✔ 지금 쓰는 요금제' : '✔ 다음 결제일부터 적용'; ?></div>
         <?php } else { ?><form method="post"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="next"><input type="hidden" name="plan" value="<?php echo $k; ?>">
@@ -122,7 +131,7 @@ lt_head('나의 요금제', 'plan');
     <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?>
       <h2>무통장 입금으로 신청하기</h2>
       <label>요금제</label>
-      <select name="plan" id="pp" onchange="calc()"><?php foreach ($plans as $k => $p) echo '<option value="'.$k.'" data-price="'.$p['price'].'" '.($k === 'pro' ? 'selected' : '').'>'.lt_h($p['name']).' · 월 '.number_format($p['price']).'원</option>'; ?></select>
+      <select name="plan" id="pp" onchange="calc()"><?php foreach ($plans as $k => $p) if (empty($p['free'])) echo '<option value="'.$k.'" data-price="'.$p['price'].'" '.($k === 'pro' ? 'selected' : '').'>'.lt_h($p['name']).' · 월 '.number_format($p['price']).'원</option>'; ?></select>
       <label>기간</label>
       <select name="months" id="pm" onchange="calc()"><?php foreach ($month_opts as $m => $d) echo '<option value="'.(int)$m.'" data-dc="'.(int)$d.'">'.(int)$m.'개월'.($d ? ' ('.(int)$d.'% 할인)' : '').'</option>'; ?></select>
       <label>입금자명</label><input type="text" name="depositor" required value="<?php echo lt_h($member['mb_name']); ?>">

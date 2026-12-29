@@ -68,6 +68,12 @@ if ((int)date('G') >= 10 && lt_setting('plan_push_day') !== date('Y-m-d')) {
 
 // 하루 한 번(오전 10시 이후) 카드 정기결제 — 결제일이 된 회원을 자동 결제
 $bill = ['ok' => 0, 'fail' => 0];
+// 알림톡(딜러사) 처리 중 결과 확인 · 예약 발송 · 템플릿 검수 상태
+if (lt_setting('wt_on', '0') === '1' || lt_setting('wt_fake', '0') === '1') {
+    $mc = lt_msg_cron(); 
+    if ($mc['poll'] || $mc['sched']) echo date('H:i')." 알림톡 결과 {$mc['poll']}건 · 예약 {$mc['sched']}묶음\n";
+    lt_tpl_sync();
+}
 if ((int)date('G') >= 10 && lt_setting('bill_run_day') !== date('Y-m-d')) {
     lt_setting_set('bill_run_day', date('Y-m-d'));
     $bill = lt_bill_run();
@@ -76,3 +82,6 @@ if ((int)date('G') >= 10 && lt_setting('bill_run_day') !== date('Y-m-d')) {
 lt_setting_set('meta_poll_last', (string)$start);
 echo date('Y-m-d H:i:s')." 페이지 {$np}개 확인 · 놓친 리드 {$new}건 처리 · 새 양식 {$fs}개".($bill['ok'] + $bill['fail'] ? " · 정기결제 {$bill['ok']}건 완료 {$bill['fail']}건 실패" : '')."\n";
 flock($lockf, LOCK_UN);
+
+// 놓친 새 기기 로그인 알림
+if (function_exists('lt_login_alerts')) lt_login_alerts();

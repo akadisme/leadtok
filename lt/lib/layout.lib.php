@@ -44,6 +44,10 @@ function lt_top_nav($active = '')
         'my'     => ['내 정보', LT_URL.'/my.php'],
         'plan'   => ['나의 요금제', LT_URL.'/plan.php'],
     ];
+    if ($is_member && lt_setting('wt_on') === '1') { // 딜러사 알림톡이 켜지면: 발송 콘솔 · 충전금
+        $menu = array_slice($menu, 0, 3, true) + ['mdash' => ['발송·통계', LT_URL.'/msg/']] + array_slice($menu, 3, null, true);
+        $menu['wallet'] = ['충전금', LT_URL.'/wallet.php'];
+    }
     $need = ($is_admin === 'super' && function_exists('cd_chat_need_count')) ? cd_chat_need_count() : 0;
     // 앱: 새 버전이 있으면 메뉴 버튼과 메뉴에 N 표시
     $app_new = false;
@@ -96,6 +100,16 @@ function lt_notice_bars($active = '')
         $lm = lt_member($member['mb_id']);
         if (lt_is_super($lm['mb_id'])) {
             // 최고관리자는 안내 띠 없음
+        } elseif (lt_new_plans()) { // 새 요금제: 베이직 리드 한도 · 충전금 띠
+            $pl = lt_member_plan($lm);
+            if ($pl && $pl['leads'] > 0) {
+                $u = lt_month_lead_count($lm['mb_id']);
+                if ($u >= $pl['leads']) echo '<div class="lt-wrap"><div class="lt-alert err">⛔ 이번 달 무료 리드 '.number_format($pl['leads']).'건을 다 써서 알림톡을 멈췄어요. 리드는 계속 저장돼요. <a class="lt-btn xs" href="'.LT_URL.'/plan.php">프로로 올리기 →</a></div></div>';
+                elseif ($u >= $pl['leads'] - 20) echo '<div class="lt-wrap"><div class="lt-alert warn">📈 이번 달 무료 리드 '.number_format($u).' / '.number_format($pl['leads']).'건 · 다 쓰면 알림톡이 멈춰요. <a class="lt-btn xs" href="'.LT_URL.'/plan.php">요금제 보기 →</a></div></div>';
+            }
+            if (lt_setting('wt_on') === '1' && function_exists('lt_wallet_balance') && !lt_wallet_exempt($lm['mb_id']) && lt_wallet_balance($lm['mb_id']) < lt_msg_price() && $active !== 'wallet'
+                && sql_fetch("select id from lt_source where mb_id='".lt_esc($lm['mb_id'])."' and active=1 and template_id like 'wt:%' limit 1"))
+                echo '<div class="lt-wrap"><div class="lt-alert err">⛔ 충전금이 없어서 알림톡을 보내지 못하고 있어요. 리드는 계속 저장돼요.'.(lt_is_app() ? ' PC나 휴대폰 인터넷에서 충전해 주세요.' : ' <a class="lt-btn xs" href="'.LT_URL.'/wallet.php">충전하기 →</a>').'</div></div>';
         } elseif (!lt_member_active($lm)) {
             echo '<div class="lt-wrap"><div class="lt-alert warn">이용 기간이 끝났어요. 리드는 계속 저장되지만 알림톡은 보내지 않아요. <a href="'.LT_URL.'/plan.php">요금제 선택하기 →</a></div></div>';
         } elseif ($lm['plan'] === 'trial') {
@@ -189,7 +203,7 @@ function lt_seo_tags($title = '')
     global $config;
     $seo = $GLOBALS['lt_seo'] ?? [];
     $site = lt_setting('site_name', '리드톡');
-    $desc = $seo['desc'] ?? '메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 소중한 고객 문의를 담당자 카카오톡 알림톡으로 바로 받아보는 리드톡. 담당자 순번 배정, 리드 목록, 14일 무료 체험.';
+    $desc = $seo['desc'] ?? '메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 소중한 고객 문의를 담당자 카카오톡 알림톡으로 바로 받아보는 리드톡. 담당자 순번 배정, 리드 목록, '.(lt_new_plans() ? '베이직 무료' : '14일 무료 체험').'.';
     $base = rtrim(G5_URL, '/');
     $path = strtok((string)($_SERVER['REQUEST_URI'] ?? '/lt/'), '?');
     $url = $seo['url'] ?? ($base.$path);
@@ -227,4 +241,28 @@ function lt_help_shot($slug)
         'fast-lead-response' => '<div class="ms-time"><b>⏱ 5분</b><span>안에 전화하면<br>통화 연결이 훨씬 잘 돼요</span></div>',
     ];
     return isset($m[$slug]) ? '<div class="lp-shot lt-help-shot">'.$m[$slug].'</div>' : '';
+}
+
+/** 새 요금제: "월 구독료에 포함된 것" 표 (요금제 화면 맨 위 · 메인) */
+function lt_included_table_html()
+{
+    $rows = [
+        ['🔗 메타 리드폼 자동 연결', '페이스북으로 한 번 로그인하면 페이지·양식을 불러와 바로 연결', '메이크(Make) 가입 + 시나리오 직접 만들기 + 웹훅 설정'],
+        ['🥕 당근 리드폼 연결', '구글 시트만 공유하면 5분마다 자동으로 확인', '시트 감시 시나리오 따로 만들기'],
+        ['📝 내 카카오 채널로 알림톡', '내 채널 이름으로 발송, 템플릿 등록 화면 제공, 리드 정보 자동 입력', '솔라피 따로 가입·충전 + 메이크로 직접 연결'],
+        ['👥 담당자 배정 <span class="lt-badge">팀/대행사</span>', '리드 1건마다 담당자에게 차례로 + 관리자는 항상 함께', '순번 계산 시나리오 직접 만들기'],
+        ['📋 리드 목록 · 엑셀', '들어온 리드를 한곳에서 보고 엑셀로 받기', '시트에 따로 모으기'],
+        ['🔔 리드 접수 앱 알림', '새 리드가 오면 휴대폰 앱으로 바로 알림', '없음'],
+        ['🏢 여러 페이지 연결 <span class="lt-badge">대행사</span>', '광고주 페이지 여러 개를 한 계정에서', '페이지마다 시나리오 따로'],
+    ];
+    ob_start(); ?>
+<div class="lt-card lt-incl">
+  <h2 style="margin-top:0">월 구독료에 포함된 것</h2>
+  <p class="lt-muted" style="margin-top:-4px">알림톡은 충전금에서 1통 <?php echo number_format(function_exists('lt_msg_price') ? lt_msg_price() : 13); ?>원씩 빠져요</p>
+  <div class="lt-scroll"><table class="lt-table">
+    <tr><th>기능</th><th style="color:var(--pri-d)">리드톡</th><th>따로 하면</th></tr>
+    <?php foreach ($rows as $r) echo '<tr><td style="white-space:nowrap"><b>'.$r[0].'</b></td><td>'.lt_h($r[1]).'</td><td class="lt-muted">'.lt_h($r[2]).'</td></tr>'; ?>
+  </table></div>
+</div>
+<?php return ob_get_clean();
 }

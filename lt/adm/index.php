@@ -66,6 +66,8 @@ lt_head('관리자', 'adm');
     <?php $chat_need = cd_chat_need_count(); ?>
     <a href="<?php echo LT_URL; ?>/adm/chat.php">고객센터 채팅 <?php echo $chat_need ? '<span class="lt-badge red">'.$chat_need.'</span>' : ''; ?></a>
     <a href="<?php echo LT_URL; ?>/adm/push.php">앱·푸시</a>
+    <?php $wreq = (int)sql_fetch("select count(*) c from lt_wallet_req where status='req'")['c']; ?>
+    <a href="<?php echo LT_URL; ?>/adm/msg.php">알림톡·충전 <?php echo $wreq ? '<span class="lt-badge red">'.$wreq.'</span>' : ''; ?></a>
     <a href="?tab=settings" class="<?php echo $tab === 'settings' ? 'on' : ''; ?>">설정</a>
     <a href="?tab=errors" class="<?php echo $tab === 'errors' ? 'on' : ''; ?>">오류 기록</a>
     <a href="<?php echo G5_ADMIN_URL; ?>/">그누보드 관리</a>

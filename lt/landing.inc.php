@@ -2,9 +2,12 @@
 if (!defined('_GNUBOARD_')) exit;
 $plans = lt_plans();
 $days = (int)lt_setting('trial_days', 14);
+$np = lt_new_plans();
+$trial_txt = $np ? '베이직 무료로 시작' : $days.'일 무료 체험';
 // 검색엔진·AI 검색용 구조화 정보 (서비스 · 요금 · 자주 묻는 질문)
 $lp_faq = [
-    ['카카오 알림톡을 쓰려면 무엇이 필요한가요?', '내 카카오톡 채널과 알림톡 발송 API 키가 필요해요. [내 정보]에 API 키를 넣으면 채널 연결과 템플릿 등록은 리드톡 화면에서 바로 할 수 있어요.'],
+    lt_new_plans() ? ['카카오 알림톡을 쓰려면 무엇이 필요한가요?', '충전만 하면 돼요. 내 카카오 채널이 있으면 리드톡에서 바로 연결하고 템플릿을 등록할 수 있고, 채널이 없으면 리드톡 기본 채널로 보낼 수 있어요. 1통 '.lt_msg_price().'원이에요.']
+                   : ['카카오 알림톡을 쓰려면 무엇이 필요한가요?', '내 카카오톡 채널과 알림톡 발송 API 키가 필요해요. [내 정보]에 API 키를 넣으면 채널 연결과 템플릿 등록은 리드톡 화면에서 바로 할 수 있어요.'],
     ['메타 리드폼은 어떻게 연결하나요?', '[페이스북 연결] 버튼을 눌러 로그인하고 페이지를 고르면 끝이에요. 메타 화면에서 따로 설정할 것이 없어요.'],
     ['당근 리드폼도 되나요?', '당근 리드폼은 구글 시트로 쌓이기 때문에, 그 시트를 리드톡 안내 이메일로 공유하고 주소를 붙여넣으면 몇 분마다 새 문의를 확인해 알림톡을 보내요.'],
     ['이용 기간이 끝나면 리드가 사라지나요?', '아니요. 리드는 계속 안전하게 저장되고, 알림톡 발송만 멈춰요. 요금제를 다시 고르면 바로 이어서 쓸 수 있어요.'],
@@ -16,7 +19,7 @@ $GLOBALS['lt_seo'] = [
     'jsonld' => [
         ['@context' => 'https://schema.org', '@type' => 'SoftwareApplication', 'name' => '리드톡', 'alternateName' => 'LeadTok',
          'applicationCategory' => 'BusinessApplication', 'operatingSystem' => 'Web', 'url' => rtrim(G5_URL, '/').'/lt/', 'inLanguage' => 'ko-KR',
-         'description' => '메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 고객 문의를 담당자 카카오톡 알림톡으로 바로 보내 주는 서비스. 담당자 순번 배정, 리드 목록·엑셀, '.$days.'일 무료 체험.',
+         'description' => '메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 고객 문의를 담당자 카카오톡 알림톡으로 바로 보내 주는 서비스. 담당자 순번 배정, 리드 목록·엑셀, '.$trial_txt.'.',
          'offers' => $offers,
          'publisher' => ['@type' => 'Organization', 'name' => lt_setting('company_name', '(주)금와')]],
         ['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(function ($f) { return ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]]; }, $lp_faq)],
@@ -85,19 +88,21 @@ lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
 <section class="lp-sec" id="price" style="background:#fff">
   <div class="lt-wrap">
     <h2>부담 없는 요금</h2>
-    <p class="sub"><?php echo $days; ?>일 무료 체험 후 필요한 요금제를 골라 주세요 · 알림톡 발송비는 연결한 발송 서비스에서 따로 결제돼요</p>
+    <p class="sub"><?php echo $np ? '베이직은 무료 · 필요할 때 프로·대행사로 올려요' : $days.'일 무료 체험 후 필요한 요금제를 골라 주세요 · 알림톡 발송비는 연결한 발송 서비스에서 따로 결제돼요'; ?></p>
+    <?php if ($np) echo '<div style="margin-bottom:18px">'.lt_included_table_html().'</div>'; ?>
     <div class="lt-grid c3">
       <?php foreach ($plans as $k => $p) { ?>
       <div class="lp-price <?php echo $k === 'pro' ? 'best' : ''; ?>">
         <?php if ($k === 'pro') echo '<span class="lt-badge green">가장 많이 골라요</span>'; ?>
         <h3><?php echo lt_h($p['name']); ?></h3>
-        <div class="won"><?php echo number_format($p['price']); ?>원<span class="lt-muted"> / 월</span></div>
+        <div class="won"><?php echo !empty($p['free']) ? '무료' : number_format($p['price']).'원<span class="lt-muted"> / 월</span>'; ?></div>
         <ul>
           <li><?php echo $p['forms'] ? '리드폼 '.$p['forms'].'개' : '리드폼 무제한'; ?></li>
           <li><?php echo $p['leads'] ? '월 리드 '.number_format($p['leads']).'건' : '리드 수 무제한'; ?></li>
           <li><?php echo $p['rr'] ? '담당자 순번 배정' : '담당자 1명 + 관리자'; ?></li>
           <li><?php echo $p['pages'] ? '페이스북 페이지 '.$p['pages'].'개' : '여러 광고주 페이지 관리'; ?></li>
           <li><?php echo $p['excel'] ? '엑셀 받기' : '리드 목록 보기'; ?></li>
+          <?php if ($np) echo '<li>'.($p['push'] ? '리드 접수 앱 알림' : '<span class="lt-muted">앱 알림 없음</span>').'</li>'; ?>
         </ul>
         <a class="lt-btn <?php echo $k === 'pro' ? '' : 'line'; ?>" href="<?php echo G5_BBS_URL; ?>/register.php">무료로 시작하기</a>
       </div>

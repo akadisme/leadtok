@@ -7,6 +7,7 @@ if (lt_is_super($member['mb_id'])) lt_go(LT_URL.'/plan.php', '최고관리자는
 $plans = lt_plans();
 $plan = lt_in('plan');
 if (!isset($plans[$plan])) lt_go(LT_URL.'/plan.php', '요금제를 골라 주세요.', 'err');
+if (!empty($plans[$plan]['free'])) lt_go(LT_URL.'/plan.php', '베이직은 무료라 결제하지 않아도 돼요.');
 if (!empty($lm['bill_key']) && !empty($lm['auto_renew'])) lt_go(LT_URL.'/plan.php', '이미 카드 정기결제 중이에요. 요금제 변경은 나의 요금제에서 해 주세요.', 'err');
 $why = lt_ini_ready();
 $p = $plans[$plan];

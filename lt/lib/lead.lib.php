@@ -192,16 +192,19 @@ function lt_process_lead($lead_id, $force = false)
                 "'".$src['name']."' 양식은 알림톡이 꺼져 있어서 담당자에게 알림톡이 가지 않았어요. 눌러서 켜 주세요.", 'forms.php', 'off_form:'.$src['id'], 3600);
         return $set('off', '알림톡 꺼짐');
     }
-    if (!$force) lt_push_new_lead($lead, $src); // 📥 새 리드 앱 알림 (이름·번호 없이 양식명과 건수만)
     $plan = lt_member_plan($lm);
+    if (!$force && (!$plan || !empty($plan['push']) || !lt_new_plans())) lt_push_new_lead($lead, $src); // 📥 새 리드 앱 알림 (새 요금제: 프로·대행사만)
     if (!$plan) return $set('expired', '이용 기간이 끝나 알림톡을 보내지 않았어요');
     if ($plan['leads'] > 0) {
         $used = lt_month_lead_count($lead['mb_id']);
         if ($used >= $plan['leads']) {
             lt_push($lead['mb_id'], 'lead_limit', '⛔ 이번 달 리드 한도를 다 썼어요', '이번 달 리드 '.$plan['leads'].'건을 다 써서 알림톡을 보내지 않고 있어요. 요금제를 올리면 바로 다시 보내요.', 'plan.php', 'limit100:'.date('Ym'), 40 * 86400);
+            if (lt_new_plans()) lt_sys_notice($lead['mb_id'], '이번 달 베이직 무료 리드 '.number_format($plan['leads']).'건을 다 써서 알림톡을 멈췄어요. 리드는 계속 저장돼요. 프로 요금제로 올리면 바로 다시 보내요.', 'limit'.date('Ym'));
             return $set('limit', '이번 달 리드 한도('.$plan['leads'].'건)를 넘었어요');
         }
-        if ($used + 1 >= ceil($plan['leads'] * 0.8))
+        if (lt_new_plans() && $used + 1 >= $plan['leads'] - 20)
+            lt_push($lead['mb_id'], 'lead_limit', '📈 이번 달 무료 리드가 거의 다 찼어요', '이번 달 '.($used + 1).'건 / '.$plan['leads'].'건이에요. 넘으면 알림톡이 멈춰요(리드는 저장돼요).', 'plan.php', 'limit95:'.date('Ym'), 40 * 86400);
+        elseif (!lt_new_plans() && $used + 1 >= ceil($plan['leads'] * 0.8))
             lt_push($lead['mb_id'], 'lead_limit', '📈 이번 달 리드 한도의 80%를 썼어요', '이번 달 '.($used + 1).'건 / '.$plan['leads'].'건이에요. 한도를 넘으면 알림톡이 멈춰요.', 'plan.php', 'limit80:'.date('Ym'), 40 * 86400);
     }
     if (!$src['template_id'] || !$src['pf_id']) return $set('off', '템플릿이 연결되지 않았어요');
@@ -248,8 +251,10 @@ function lt_process_lead($lead_id, $force = false)
         $admin_vars = lt_fb_put($src, $admin_vars, $txt);
     }
     $ok = 0; $fails = [];
+    $wt = lt_use_wt($lm) && strpos((string)$src['template_id'], 'wt:') === 0; $gid = '';
     foreach ($targets as $phone => $who) {
-        $r = sol_send_alimtalk($lm, $phone, $src['pf_id'], $src['template_id'], strpos($who, '관리자') === 0 ? $admin_vars : $staff_vars);
+        $vv = strpos($who, '관리자') === 0 ? $admin_vars : $staff_vars;
+        $r = $wt ? lt_wt_send_lead($lm, $src, $lead, $phone, $who, $vv, $gid) : sol_send_alimtalk($lm, $phone, $src['pf_id'], $src['template_id'], $vv);
         sql_query("insert into lt_send_log set mb_id = '".lt_esc($lead['mb_id'])."', lead_id = '".(int)$lead['id']."',
                    to_phone = '".lt_esc($phone)."', who = '".lt_esc($who)."', ok = '".($r['ok'] ? 1 : 0)."',
                    message = '".lt_esc(mb_substr($r['msg'], 0, 300))."', created_at = '".lt_now()."'");

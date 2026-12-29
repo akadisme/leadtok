@@ -5,6 +5,7 @@ $mb = lt_esc($member['mb_id']);
 $tab = lt_in('tab', 'ch');
 if (!in_array($tab, ['ch', 'tpl', 'log'], true)) $tab = 'ch';
 $back = function ($t, $extra = '') { return LT_URL.'/kakao.php?tab='.$t.$extra; };
+if (lt_use_wt($lm)) { include __DIR__.'/kakao_wt.php'; exit; } // 딜러사(엠앤와이즈) 발송
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     lt_check_token();

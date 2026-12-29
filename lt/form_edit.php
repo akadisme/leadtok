@@ -14,7 +14,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     // 저장
     $tpl_id = trim(lt_in('template_id'));
     $pf_id = ''; $tpl_name = '';
-    if ($tpl_id) {
+    $wt = lt_use_wt($lm);
+    if ($tpl_id && $wt) { // 딜러사: 템플릿 + 보낼 채널
+        $t = lt_tpl_row((int)preg_replace('/^wt:/', '', $tpl_id));
+        $chs = lt_channels_for($member['mb_id']);
+        $pf_id = (string)lt_in('channel_sk');
+        if (!$t || !isset($chs[$pf_id])) lt_go(LT_URL.'/form_edit.php?id='.$id, '템플릿과 보낼 채널을 다시 골라 주세요.', 'err');
+        if (!lt_tpl_usable($t, $chs[$pf_id], $member['mb_id'])) lt_go(LT_URL.'/form_edit.php?id='.$id, '이 템플릿은 고른 채널에서 쓸 수 없어요. (내 채널 템플릿은 그 채널로만 보낼 수 있어요)', 'err');
+        $tpl_name = $t['name'];
+    } elseif ($tpl_id) {
         $t = sol_template($lm, $tpl_id);
         if (!$t) lt_go(LT_URL.'/form_edit.php?id='.$id, '템플릿을 불러오지 못했어요. [내 정보]의 알림톡 API 연결을 확인해 주세요.', 'err');
         $pf_id = $t['channelId'] ?? '';
@@ -76,7 +84,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $link = 'https://leadtok.kr/lt/r.php?k=TESTLINK00';
             $vv = lt_fb_put($src2, $vv, strpos($fbt, '{링크}') !== false ? str_replace('{링크}', $link, $fbt) : $fbt."\n".$link);
         }
-        $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, $vv);
+        if ($wt) { $gid = ''; $fake['id'] = 0; $r = lt_wt_send_lead($lm, array_merge($src, ['template_id' => $tpl_id, 'pf_id' => $pf_id, 'name' => $name]), $fake, lt_phone($to), '테스트 발송', $vv, $gid); }
+        else $r = sol_send_alimtalk($lm, $to, $pf_id, $tpl_id, $vv);
         $msg = $r['ok'] ? lt_phone_fmt($to).' 로 테스트 알림톡을 보냈어요'.($is_admin_to ? '(관리자용)' : '').'.' : '테스트 발송 실패: '.$r['msg'];
         lt_go(LT_URL.'/form_edit.php?id='.$id, $msg.($r['ok'] ? ' 카톡을 확인해 주세요!' : ''), $r['ok'] ? 'ok' : 'err');
     }
@@ -94,17 +103,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // 화면
-$has_key = !empty($lm['solapi_key']);
-$templates = $has_key ? sol_templates($lm, 'APPROVED') : [];
+$wt = lt_use_wt($lm);
+$chname = []; $wt_chs = [];
+if ($wt) { // 딜러사: 리드톡 공용 템플릿 + 내 템플릿 · 채널은 따로 골라요
+    $has_key = true;
+    $wt_chs = lt_channels_for($member['mb_id']);
+    $templates = array_map('lt_tpl_as_sol', array_filter(lt_tpls_for($member['mb_id'], true), function ($t) { return !$t['hidden']; }));
+    foreach ($wt_chs as $c) $chname[$c['sender_key']] = $c['yellow_id'] ?: ($c['name'] ?: '리드톡');
+} else {
+    $has_key = !empty($lm['solapi_key']);
+    $templates = $has_key ? sol_templates($lm, 'APPROVED') : [];
+    if ($has_key) foreach (sol_channels($lm) as $c) $chname[$c['channelId']] = $c['searchId'];
+}
 $tpl_js = [];
-$chname = [];
-if ($has_key) foreach (sol_channels($lm) as $c) $chname[$c['channelId']] = $c['searchId'];
 $hidden_t = array_filter((array)json_decode((string)($lm['hidden_tpls'] ?? ''), true));
 foreach ($templates as $t) {
     if (in_array($t['templateId'], $hidden_t, true) && $t['templateId'] !== $src['template_id']) continue; // 숨긴 템플릿은 빼기
     $tpl_js[$t['templateId']] = ['name' => $t['name'], 'content' => $t['content'] ?? '', 'vars' => sol_template_all_vars($t),
         'title' => $t['emphasizeTitle'] ?? '', 'sub' => $t['emphasizeSubtitle'] ?? '', 'emph' => ($t['emphasizeType'] ?? '') === 'TEXT',
-        'ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'extra' => $t['extra'] ?? '', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? [])];
+        'ch' => $chname[$t['channelId'] ?? ''] ?? '채널명', 'extra' => $t['extra'] ?? '', 'buttons' => array_map(function ($b) { return $b['buttonName'] ?? ''; }, $t['buttons'] ?? []), 'shared' => !empty($t['shared'])];
 }
 // 최근 사용한 템플릿을 맨 위로
 $recent = (array)json_decode((string)($lm['tpl_recent'] ?? ''), true);
@@ -148,11 +165,17 @@ lt_head('발송 설정', 'forms');
               if (!$glist) continue; ?>
               <optgroup label="<?php echo lt_h($glabel); ?>">
               <?php foreach ($glist as $tid => $t) { ?>
-                <option value="<?php echo lt_h($tid); ?>" <?php echo $src['template_id'] === $tid ? 'selected' : ''; ?>><?php echo lt_h($t['name']); ?></option>
+                <option value="<?php echo lt_h($tid); ?>" <?php echo $src['template_id'] === $tid ? 'selected' : ''; ?>><?php echo lt_h($t['name']).(!empty($t['shared']) ? ' (리드톡 공용)' : ''); ?></option>
               <?php } ?>
               </optgroup>
             <?php } ?>
           </select>
+          <?php if ($wt) { $cur_sk = $src['pf_id'] && isset($wt_chs[$src['pf_id']]) ? $src['pf_id'] : array_key_first($wt_chs); ?>
+          <label>보낼 카카오 채널 <span class="hint">(고객 카톡에 보이는 이름)</span></label>
+          <select name="channel_sk" id="chSel"><?php foreach ($wt_chs as $sk => $c) echo '<option value="'.lt_h($sk).'" '.($sk === $cur_sk ? 'selected' : '').'>'.lt_h(lt_channel_label($c)).'</option>'; ?></select>
+          <?php if (!$wt_chs) echo '<p class="lt-alert warn">보낼 채널이 아직 없어요. <a href="'.LT_URL.'/kakao.php?tab=ch">채널 연결하기 →</a></p>'; ?>
+          <p class="lt-muted" style="margin-top:4px">💡 내 채널 템플릿은 그 채널로만 보낼 수 있고, <b>리드톡 공용</b> 템플릿은 모든 채널에서 쓸 수 있어요. 1통 <?php echo number_format(lt_msg_price()); ?>원 · <a href="<?php echo LT_URL; ?>/wallet.php">충전금 <?php echo number_format(lt_wallet_balance($member['mb_id'])); ?>원</a></p>
+          <?php } ?>
           <?php if ($has_key && !$tpl_js) { ?><p class="lt-muted">승인된 템플릿이 없어요. <a href="<?php echo LT_URL; ?>/kakao.php?tab=tpl">템플릿 만들기 →</a></p><?php } ?>
 
           <h3>템플릿 칸에 넣을 내용</h3>

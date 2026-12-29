@@ -132,6 +132,11 @@ function lt_bill_run()
         if (lt_is_super($lm['mb_id'])) continue;
         $plan = ($lm['bill_next'] && isset($plans[$lm['bill_next']])) ? $lm['bill_next'] : $lm['plan'];
         if (!isset($plans[$plan])) continue;
+        if (!empty($plans[$plan]['free'])) { // 무료 베이직으로 내려가기: 결제 없이 정기결제 멈춤
+            sql_query("update lt_member set plan='basic', expire_date=NULL, auto_renew=0, bill_next='' where mb_id='".lt_esc($lm['mb_id'])."'");
+            lt_push($lm['mb_id'], 'paid', '베이직(무료)으로 바뀌었어요', '정기결제는 멈췄어요. 언제든 나의 요금제에서 다시 올릴 수 있어요.', 'plan.php');
+            continue;
+        }
         $price = $plans[$plan]['price'];
         sql_query("update lt_member set bill_try='{$today}' where mb_id='".lt_esc($lm['mb_id'])."'");
         $oid = lt_bill_new($lm['mb_id'], $plan, $price, 'renew');

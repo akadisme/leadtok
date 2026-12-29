@@ -1,0 +1,210 @@
+<?php
+// 관리자 · 알림톡·충전 — 딜러사(엠앤와이즈) 설정 · 리드톡 기본 채널 · 공용 템플릿 · 충전 내역 · 세금계산서/환불 신청 · 충전금 조정
+include_once(dirname(__DIR__).'/_common.php');
+lt_require_admin();
+$tab = lt_in('tab', 'conf');
+$self = LT_URL.'/adm/msg.php';
+$super = $member['mb_id'];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    lt_check_token();
+    $act = lt_in('act');
+    $go = function ($t, $msg, $type = 'ok', $extra = '') use ($self) { lt_go($self.'?tab='.$t.$extra, $msg, $type); };
+    if ($act === 'conf') {
+        foreach (['wt_id', 'wt_gubun', 'wt_group', 'wt_ip'] as $k) lt_setting_set($k, trim((string)lt_in($k)));
+        if (trim((string)lt_in('wt_key')) !== '') lt_setting_set('wt_key', lt_enc(trim((string)lt_in('wt_key'))));
+        lt_setting_set('wt_on', lt_in('wt_on') ? '1' : '0');
+        lt_setting_set('wt_fake', lt_in('wt_fake') ? '1' : '0');
+        lt_setting_set('msg_price', (string)max(1, (int)lt_in('msg_price')));
+        $mv = lt_in('super_via') ? 'wiset' : 'solapi';
+        sql_query("update lt_member set msg_via='{$mv}' where mb_id='".lt_esc($super)."'");
+        $go('conf', '알림톡 설정을 저장했어요.');
+    }
+    if ($act === 'plans') {
+        lt_setting_set('price2_pro', (string)max(0, (int)lt_in('price2_pro')));
+        lt_setting_set('price2_agency', (string)max(0, (int)lt_in('price2_agency')));
+        lt_setting_set('notice_tpl', (string)(int)lt_in('notice_tpl'));
+        lt_setting_set('console_notice', trim((string)lt_in('console_notice')));
+        lt_setting_set('otp_tpl', (string)(int)lt_in('otp_tpl'));
+        $on = lt_in('new_plans') ? '1' : '0'; $was = lt_new_plans();
+        lt_setting_set('new_plans', $on);
+        $n = ($on === '1' && !$was) ? lt_new_plans_migrate() : 0;
+        $go('conf', $on === '1' ? '새 요금제를 켰어요.'.($n ? ' 기존 회원 '.$n.'명을 새 요금제로 옮겼어요.' : '') : '새 요금제 설정을 저장했어요. (꺼짐)');
+    }
+    if ($act === 'test_conn') {
+        $r = lt_wt_admin('GET', 'v1', 'template/category/all');
+        $n = $r['ok'] && is_array($r['data']) ? count($r['data']) : 0;
+        if ($n) { lt_setting_set('wt_tpl_cats', json_encode($r['data'], JSON_UNESCAPED_UNICODE)); lt_setting_set('wt_tpl_cats_at', (string)time()); }
+        $go('conf', $n ? '딜러사 연결 성공! 템플릿 카테고리 '.$n.'개를 받았어요.' : '연결 실패: '.($r['msg'] ?? '').' — custGubun 값과, 딜러사에 이 서버 IP를 등록했는지 확인해 주세요.', $n ? 'ok' : 'err');
+    }
+    if ($act === 'def_token') {
+        $yid = trim(lt_in('yellowId')); if ($yid !== '' && $yid[0] !== '@') $yid = '@'.$yid;
+        $ph = preg_replace('/[^0-9]/', '', lt_in('phone'));
+        $r = lt_wt_sender_token($yid, $ph);
+        if (!$r['ok']) $go('conf', '인증번호 요청 실패: '.$r['msg'], 'err');
+        set_session('lt_wt_def', json_encode(['y' => $yid, 'p' => $ph]));
+        $go('conf', '채널 관리자 카카오톡으로 인증번호를 보냈어요.');
+    }
+    if ($act === 'def_create') {
+        $q = json_decode((string)get_session('lt_wt_def'), true);
+        if (!$q) $go('conf', '인증번호부터 요청해 주세요.', 'err');
+        $r = lt_wt_sender_create(trim(lt_in('token')), $q['p'], $q['y'], trim(lt_in('categoryCode')));
+        if (!$r['ok'] || empty($r['data']['senderKey'])) $go('conf', '등록 실패: '.($r['msg'] ?: '발신프로필키 없음'), 'err');
+        lt_def_channel_set($r['data']['senderKey'], $q['y'], $r['data']['name'] ?? '리드톡');
+        set_session('lt_wt_def', '');
+        $go('conf', '리드톡 기본 채널을 등록하고 그룹에 넣었어요.');
+    }
+    if ($act === 'def_manual') { // 딜러사에서 받은 발신프로필키를 직접 넣기
+        $sk = trim(lt_in('sk'));
+        if ($sk === '') { lt_setting_set('wt_default_sk', ''); $go('conf', '기본 채널을 비웠어요.'); }
+        lt_def_channel_set($sk, trim(lt_in('yid')), trim(lt_in('name')) ?: '리드톡');
+        $go('conf', '기본 채널을 저장했어요.');
+    }
+    if ($act === 'tpl_save' || $act === 'tpl_save_inspect') {
+        $grp = lt_wt_conf()['group'];
+        if ($grp === '' && !lt_in('tpl_id')) $go('tpl', '먼저 [설정]에 발신프로필 그룹키를 넣어 주세요.', 'err');
+        $r = lt_tpl_save('', $grp, 'G', (int)lt_in('tpl_id'), $act === 'tpl_save_inspect');
+        $go('tpl', $r['msg'], $r['ok'] ? 'ok' : 'err', $r['ok'] ? '' : '&mode=edit&id='.(int)lt_in('tpl_id'));
+    }
+    if (strpos($act, 'tpl_') === 0) { $r = lt_tpl_action('', (int)lt_in('tpl_id'), substr($act, 4)); $go('tpl', $r['msg'], $r['ok'] ? 'ok' : 'err'); }
+    if ($act === 'sync_all') { $n = lt_tpl_sync("(insp in ('REQ','REG') or dormant=1) and deleted=0", 200); $go('tpl', '템플릿 '.(int)$n.'개 상태를 새로 받았어요.'); }
+    if ($act === 'req_done' || $act === 'req_no') {
+        $q = sql_fetch("select * from lt_wallet_req where id='".(int)lt_in('id')."' and status='req'");
+        if (!$q) $go('reqs', '신청을 찾지 못했어요.', 'err');
+        $memo = trim(lt_in('memo'));
+        if ($act === 'req_done' && $q['kind'] === 'refund') {
+            $r = lt_wallet_add($q['mb_id'], -(int)$q['amount'], 'payback', 'REQ'.$q['id'], '충전금 환불'.($memo ? ' · '.$memo : ''));
+            if (!$r) $go('reqs', '잔액이 모자라 환불 처리를 못 했어요. (회원이 그 사이 사용했어요)', 'err');
+        }
+        sql_query("update lt_wallet_req set status='".($act === 'req_done' ? 'done' : 'no')."', memo='".lt_esc($memo)."', done_at='".lt_now()."' where id='".(int)$q['id']."'");
+        $what = $q['kind'] === 'tax' ? '세금계산서' : '충전금 환불';
+        lt_push($q['mb_id'], 'paid', $act === 'req_done' ? '✅ '.$what.' 처리 완료' : '⚠️ '.$what.' 신청 반려', number_format($q['amount']).'원'.($memo ? ' · '.$memo : ''), 'wallet.php?tab='.($q['kind'] === 'tax' ? 'charges' : 'refund'));
+        $go('reqs', $what.' 신청을 '.($act === 'req_done' ? '처리 완료' : '반려').'했어요.');
+    }
+    if ($act === 'adjust') {
+        $id = trim(lt_in('mb_id')); $amt = (int)lt_in('amount');
+        if (!lt_member($id) || $amt === 0) $go('wallet', '회원 아이디와 금액(+/-)을 확인해 주세요.', 'err');
+        $r = lt_wallet_add($id, $amt, 'admin', 'ADM'.date('ymdHis'), '관리자 조정'.(lt_in('memo') ? ' · '.lt_in('memo') : ''));
+        $go('wallet', $r ? $id.' 님 충전금을 '.($amt > 0 ? '+' : '').number_format($amt).'원 조정했어요.' : '잔액이 모자라요.', $r ? 'ok' : 'err');
+    }
+}
+
+/** 기본 채널 저장 + 그룹 넣기 */
+function lt_def_channel_set($sk, $yid, $name)
+{
+    lt_setting_set('wt_default_sk', $sk); lt_setting_set('wt_default_yid', $yid); lt_setting_set('wt_default_name', $name);
+    sql_query("insert into lt_channel set mb_id='', sender_key='".lt_esc($sk)."', yellow_id='".lt_esc($yid)."', name='".lt_esc($name)."', status='A', in_group=0, created_at='".lt_now()."'
+               on duplicate key update mb_id='', yellow_id=values(yellow_id), name=values(name), status='A'");
+    $g = lt_wt_group_add($sk);
+    if ($g['ok'] || strpos((string)$g['msg'], '이미') !== false) sql_query("update lt_channel set in_group=1 where sender_key='".lt_esc($sk)."'");
+}
+
+$c = lt_wt_conf();
+lt_head('알림톡·충전 관리', 'adm');
+$cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='req'")['c'];
+?>
+<div class="lt-wrap">
+  <h1 class="lt-h1">알림톡·충전 관리</h1>
+  <div class="lt-tabs">
+    <a href="<?php echo LT_URL; ?>/adm/">← 관리자</a>
+    <?php foreach (['conf' => '딜러사·기본 채널', 'tpl' => '공용 템플릿', 'channels' => '회원 채널', 'charges' => '충전 내역', 'reqs' => '신청 처리'.($cnt_req ? ' <span class="lt-badge red">'.$cnt_req.'</span>' : ''), 'wallet' => '회원 잔액'] as $k => $v) echo '<a href="?tab='.$k.'" class="'.($tab === $k ? 'on' : '').'">'.$v.'</a>'; ?>
+  </div>
+
+<?php if ($tab === 'conf') { $sv = sql_fetch("select msg_via from lt_member where mb_id='".lt_esc($super)."'")['msg_via'] ?? 'solapi'; $def = lt_default_channel(); $dq = json_decode((string)get_session('lt_wt_def'), true); ?>
+  <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="conf">
+    <h2>딜러사(엠앤와이즈) 연결</h2>
+    <div class="lt-grid c2">
+      <label class="lt-toggle"><input type="checkbox" name="wt_on" value="1" <?php echo lt_setting('wt_on') === '1' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>딜러사 알림톡 켜기</b> · 회원 알림톡·충전금·발송 화면이 열려요</span></label>
+      <label class="lt-toggle"><input type="checkbox" name="wt_fake" value="1" <?php echo $c['fake'] ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span>테스트 모드 · 실제로 보내지 않고 성공 처리</span></label>
+    </div>
+    <div class="lt-grid c2">
+      <div><label>고객사 ID</label><input type="text" name="wt_id" value="<?php echo lt_h($c['id']); ?>"></div>
+      <div><label>고객사 KEY <span class="hint"><?php echo $c['key'] !== '' ? '· 저장됨 (바꿀 때만 입력)' : ''; ?></span></label><input type="password" name="wt_key" autocomplete="new-password"></div>
+      <div><label>custGubun <span class="hint">· 발신프로필·템플릿 API</span></label><input type="text" name="wt_gubun" value="<?php echo lt_h($c['gubun']); ?>"></div>
+      <div><label>발신프로필 그룹키 <span class="hint">· 공용 템플릿용</span></label><input type="text" name="wt_group" value="<?php echo lt_h($c['group']); ?>"></div>
+      <div><label>딜러사 서버 IP</label><input type="text" name="wt_ip" value="<?php echo lt_h($c['ip']); ?>"></div>
+      <div><label>회원 단가 (원/통, 부가세 포함)</label><input type="number" name="msg_price" value="<?php echo lt_msg_price(); ?>" min="1"></div>
+    </div>
+    <label class="lt-toggle" style="margin-top:10px"><input type="checkbox" name="super_via" value="1" <?php echo $sv === 'wiset' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span>최고관리자(나)도 딜러사로 보내기 · 끄면 지금처럼 솔라피로 보내요</span></label>
+    <p class="lt-muted">⚠️ 딜러사에 이 서버 공인 IP를 8443·8445 포트로 등록해야 연결돼요. 최고관리자는 충전금이 빠지지 않아요.</p>
+    <div class="lt-actions"><button class="lt-btn">저장</button><button class="lt-btn gray" name="act" value="test_conn">연결 확인</button></div>
+  </form>
+
+  <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="plans">
+    <h2>새 요금제 (베이직 무료 · 프로 · 대행사)</h2>
+    <label class="lt-toggle"><input type="checkbox" name="new_plans" value="1" <?php echo lt_new_plans() ? 'checked' : ''; ?> onchange="if(this.checked&&!confirm('새 요금제를 켤까요?\n· 무료 체험 회원 → 베이직(무료)\n· 유료 회원 → 남은 기간을 새 요금 기준으로 바꿔 바로 적용\n· 이니시스 심사가 끝난 뒤에 켜 주세요')){this.checked=false}"><span class="lt-toggle-ui"></span><span><b>새 요금제 켜기</b><?php echo lt_setting('new_plans_migrated') ? ' · 회원 옮기기 완료 '.substr(lt_setting('new_plans_migrated'), 0, 16) : ''; ?></span></label>
+    <div class="lt-grid c2"><div><label>프로 월 요금</label><input type="number" name="price2_pro" value="<?php echo (int)lt_setting('price2_pro', 8900); ?>"></div>
+      <div><label>대행사 월 요금</label><input type="number" name="price2_agency" value="<?php echo (int)lt_setting('price2_agency', 19800); ?>"></div></div>
+    <label>회원 안내 알림톡 템플릿 <span class="hint">· 베이직 한도 초과 안내 등 · 공용 템플릿 중 #{내용} 변수 하나짜리 · 회원 충전금에서 1통 차감</span></label>
+    <select name="notice_tpl"><option value="0">보내지 않음</option><?php $nr = sql_query("select id, name, insp from lt_tpl where mb_id='' and deleted=0 order by id desc"); while ($x = sql_fetch_array($nr)) echo '<option value="'.(int)$x['id'].'" '.((int)lt_setting('notice_tpl') === (int)$x['id'] ? 'selected' : '').'>'.lt_h($x['name'].' · '.lt_wt_insp_label($x['insp'])).'</option>'; ?></select>
+    <label>2단계 인증 템플릿 <span class="hint">· 공용 템플릿 중 #{인증번호} 변수 하나짜리 · 비용은 리드톡 부담</span></label>
+    <select name="otp_tpl"><option value="0">사용 안 함 (회원 2단계 인증 꺼짐)</option><?php $nr = sql_query("select id, name, insp from lt_tpl where mb_id='' and deleted=0 order by id desc"); while ($x = sql_fetch_array($nr)) echo '<option value="'.(int)$x['id'].'" '.((int)lt_setting('otp_tpl') === (int)$x['id'] ? 'selected' : '').'>'.lt_h($x['name'].' · '.lt_wt_insp_label($x['insp'])).'</option>'; ?></select>
+    <label>발송 현황 화면 공지 <span class="hint">· 회원 [발송 현황]에 보여요</span></label><textarea name="console_notice" rows="2"><?php echo lt_h(lt_setting('console_notice', '')); ?></textarea>
+    <div class="lt-actions"><button class="lt-btn">저장</button></div>
+  </form>
+
+  <div class="lt-card lt-form">
+    <h2>리드톡 기본 채널</h2>
+    <p class="lt-muted">내 채널이 없는 회원은 이 채널로 보내요. 지금: <?php echo $def ? '<b>'.lt_h(lt_channel_label($def)).'</b> · 그룹 '.($def['in_group'] ? '들어감' : '<span style="color:#d63c3c">안 들어감</span>') : '<b>없음</b>'; ?></p>
+    <form method="post"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="def_token">
+      <div class="lt-grid c2"><div><label>채널 검색용 아이디</label><input type="text" name="yellowId" value="<?php echo lt_h($dq['y'] ?? ($def['yellow_id'] ?? '')); ?>" placeholder="@리드톡"></div>
+        <div><label>채널 관리자 휴대폰</label><input type="text" inputmode="tel" name="phone" value="<?php echo lt_h($dq['p'] ?? ''); ?>"></div></div>
+      <button class="lt-btn gray">인증번호 받기</button></form>
+    <?php if ($dq) { ?><form method="post" style="margin-top:12px"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="def_create">
+      <div class="lt-grid c2"><div><label>인증번호</label><input type="text" name="token"></div>
+        <div><label>업종</label><select name="categoryCode"><?php foreach (lt_wt_sender_categories() as $x) echo '<option value="'.lt_h($x['code'] ?? '').'">'.lt_h($x['name'] ?? '').'</option>'; ?></select></div></div>
+      <button class="lt-btn">기본 채널 등록</button></form><?php } ?>
+    <details style="margin-top:14px"><summary class="lt-muted">발신프로필키를 이미 받았으면 직접 넣기</summary>
+      <form method="post"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="def_manual">
+        <div class="lt-grid c2"><div><label>발신프로필키</label><input type="text" name="sk" value="<?php echo lt_h($def['sender_key'] ?? ''); ?>"></div><div><label>채널 아이디</label><input type="text" name="yid" value="<?php echo lt_h($def['yellow_id'] ?? ''); ?>"></div>
+          <div><label>채널 이름</label><input type="text" name="name" value="<?php echo lt_h($def['name'] ?? '리드톡'); ?>"></div></div>
+        <button class="lt-btn gray">저장</button></form></details>
+  </div>
+
+<?php } elseif ($tab === 'tpl') {
+    if (lt_in('mode') === 'edit') { $t = (int)lt_in('id') ? lt_tpl_row((int)lt_in('id')) : null; if ($t && $t['mb_id'] !== '') $t = null;
+        echo '<p class="lt-muted">공용 템플릿은 그룹에 든 모든 채널(리드톡 기본 채널 + 회원 채널)에서 바로 쓸 수 있어요. 리드 알림용이면 #{폼이름} #{이름} #{연락처} 같은 변수를 넣어 주세요.</p>';
+        echo lt_tpl_form_html($t, lt_wt_tpl_categories());
+    } else { $r = sql_query("select * from lt_tpl where mb_id='' and deleted=0 order by id desc"); ?>
+  <div class="lt-row" style="margin-bottom:10px"><form method="post" class="auto"><?php echo lt_token_field(); ?><button class="lt-btn gray" name="act" value="sync_all">검수 상태 새로 받기</button></form><a class="lt-btn" href="?tab=tpl&mode=edit">+ 공용 템플릿</a></div>
+  <div class="lt-card"><div class="lt-scroll"><table class="lt-table"><tr><th>이름</th><th>코드</th><th>상태</th><th>내용</th><th></th></tr>
+  <?php $n = 0; while ($t = sql_fetch_array($r)) { $n++; ?>
+    <tr><td><b><?php echo lt_h($t['name']); ?></b></td><td class="lt-muted"><?php echo lt_h($t['code']); ?></td><td><?php echo lt_h(lt_wt_insp_label($t['insp'])); ?></td>
+      <td style="max-width:360px;white-space:pre-wrap;font-size:13px"><?php echo lt_h(mb_strimwidth($t['content'], 0, 160, '…')); ?></td>
+      <td><form method="post" class="auto" style="display:flex;gap:4px;flex-wrap:wrap"><?php echo lt_token_field(); ?><input type="hidden" name="tpl_id" value="<?php echo (int)$t['id']; ?>">
+        <?php if (in_array($t['insp'], ['REG', 'REJ'], true)) { ?><a class="lt-btn xs" href="?tab=tpl&mode=edit&id=<?php echo (int)$t['id']; ?>">고치기</a><button class="lt-btn xs" name="act" value="tpl_inspect">검수 신청</button><?php } ?>
+        <?php if ($t['insp'] === 'REQ') { ?><button class="lt-btn xs gray" name="act" value="tpl_cancel">검수 취소</button><?php } ?>
+        <button class="lt-btn xs gray" name="act" value="tpl_sync">새로고침</button><button class="lt-btn xs gray" name="act" value="<?php echo $t['hidden'] ? 'tpl_show' : 'tpl_hide'; ?>"><?php echo $t['hidden'] ? '보이기' : '숨기기'; ?></button></form></td></tr>
+  <?php } if (!$n) echo '<tr><td colspan="5" class="lt-muted">공용 템플릿이 없어요.</td></tr>'; ?></table></div></div>
+<?php } } elseif ($tab === 'channels') { $r = sql_query("select * from lt_channel where status<>'D' order by id desc limit 300"); ?>
+  <div class="lt-card"><div class="lt-scroll"><table class="lt-table"><tr><th>회원</th><th>채널</th><th>발신프로필키</th><th>그룹</th><th>상태</th><th>연결일</th></tr>
+  <?php while ($x = sql_fetch_array($r)) echo '<tr><td>'.lt_h($x['mb_id'] ?: '(기본)').'</td><td>'.lt_h(lt_channel_label($x)).'</td><td class="lt-muted">'.lt_h(substr($x['sender_key'], 0, 12)).'…</td><td>'.($x['in_group'] ? '✅' : '-').'</td><td>'.lt_h($x['status']).'</td><td>'.substr($x['created_at'], 0, 10).'</td></tr>'; ?>
+  </table></div></div>
+<?php } elseif ($tab === 'charges') { $r = sql_query("select * from lt_charge where status in ('paid','fail') order by id desc limit 300");
+    $sum = sql_fetch("select sum(amount) s, count(*) c from lt_charge where status='paid' and paid_at>='".date('Y-m-01')."'"); ?>
+  <p class="lt-desc">이번 달 충전 <?php echo number_format((int)$sum['c']); ?>건 · <?php echo number_format((int)$sum['s']); ?>원</p>
+  <div class="lt-card"><div class="lt-scroll"><table class="lt-table"><tr><th>일시</th><th>회원</th><th>금액</th><th>구분</th><th>카드</th><th>상태</th><th>세금계산서</th></tr>
+  <?php while ($x = sql_fetch_array($r)) echo '<tr><td>'.substr($x['paid_at'] ?: $x['created_at'], 0, 16).'</td><td>'.lt_h($x['mb_id']).'</td><td>'.number_format($x['amount']).'</td><td>'.($x['kind'] === 'auto' ? '자동' : '충전').'</td><td>'.lt_h($x['card']).'</td><td>'.($x['status'] === 'paid' ? '완료' : '실패 · '.lt_h($x['msg'])).'</td><td>'.($x['tax'] ? '신청' : '').'</td></tr>'; ?>
+  </table></div></div>
+<?php } elseif ($tab === 'reqs') { $st = lt_in('st', 'req'); $r = sql_query("select * from lt_wallet_req where status='".lt_esc($st)."' order by id desc limit 200"); ?>
+  <div class="lt-tabs"><?php foreach (['req' => '처리 대기', 'done' => '완료', 'no' => '반려'] as $k => $v) echo '<a href="?tab=reqs&st='.$k.'" class="'.($st === $k ? 'on' : '').'">'.$v.'</a>'; ?></div>
+  <?php $n = 0; while ($q = sql_fetch_array($r)) { $n++; $d = (array)json_decode((string)$q['data'], true); ?>
+  <div class="lt-card"><div class="lt-row" style="align-items:flex-start"><div>
+    <span class="lt-badge <?php echo $q['kind'] === 'tax' ? '' : 'orange'; ?>"><?php echo $q['kind'] === 'tax' ? '🧾 세금계산서' : '💸 환불'; ?></span>
+    <b><?php echo lt_h($q['mb_id']); ?></b> · <b><?php echo number_format($q['amount']); ?>원</b> · <span class="lt-muted"><?php echo substr($q['created_at'], 0, 16); ?><?php echo $q['ref'] ? ' · '.lt_h($q['ref']) : ''; ?></span>
+    <div class="lt-muted" style="margin-top:6px"><?php if ($q['kind'] === 'tax') echo '사업자번호 '.lt_h($d['no'] ?? '').' · '.lt_h($d['name'] ?? '').' · 대표 '.lt_h($d['ceo'] ?? '').' · '.lt_h($d['email'] ?? '').'<br>'.lt_h($d['addr'] ?? '').'<br>공급가액 '.number_format(round($q['amount'] / 1.1)).'원 + 부가세 '.number_format($q['amount'] - round($q['amount'] / 1.1)).'원 → 홈택스에서 발행 후 [완료]';
+      else echo lt_h(($d['bank'] ?? '').' '.($d['account'] ?? '').' · 예금주 '.($d['holder'] ?? '')).($d['reason'] ?? '' ? '<br>사유: '.lt_h($d['reason']) : '').'<br>지금 잔액 '.number_format(lt_wallet_balance($q['mb_id'])).'원 · 계좌 이체 후 [완료]를 누르면 잔액에서 빠져요'; ?></div>
+    <?php if ($q['memo']) echo '<div class="lt-muted">메모: '.lt_h($q['memo']).'</div>'; ?></div>
+    <?php if ($q['status'] === 'req') { ?><form method="post" style="min-width:200px"><?php echo lt_token_field(); ?><input type="hidden" name="id" value="<?php echo (int)$q['id']; ?>">
+      <input type="text" name="memo" placeholder="메모 (회원에게도 보여요)"><div class="lt-actions"><button class="lt-btn xs" name="act" value="req_done">완료</button><button class="lt-btn xs gray" name="act" value="req_no">반려</button></div></form><?php } ?>
+  </div></div>
+  <?php } if (!$n) echo '<div class="lt-card lt-muted">신청이 없어요.</div>'; ?>
+<?php } elseif ($tab === 'wallet') { $r = sql_query("select * from lt_wallet order by balance desc limit 300"); ?>
+  <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="adjust">
+    <h2>충전금 조정</h2><div class="lt-grid c2"><div><label>회원 아이디</label><input type="text" name="mb_id"></div><div><label>금액 (빼려면 -)</label><input type="number" name="amount"></div></div>
+    <label>메모</label><input type="text" name="memo" placeholder="예: 무통장 입금 확인, 이벤트 지급"><div class="lt-actions"><button class="lt-btn">조정</button></div></form>
+  <div class="lt-card"><table class="lt-table"><tr><th>회원</th><th>잔액</th><th>자동충전</th><th>충전용 카드</th></tr>
+  <?php while ($x = sql_fetch_array($r)) echo '<tr><td>'.lt_h($x['mb_id']).'</td><td><b>'.number_format($x['balance']).'</b></td><td>'.($x['auto_on'] ? number_format($x['auto_below']).' 미만 → '.number_format($x['auto_amount']) : '-').'</td><td>'.lt_h($x['card_name']).'</td></tr>'; ?></table></div>
+<?php } ?>
+</div>
+<?php lt_tail();
