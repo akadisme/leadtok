@@ -16,6 +16,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         lt_setting_set('wt_on', lt_in('wt_on') ? '1' : '0');
         lt_setting_set('wt_fake', lt_in('wt_fake') ? '1' : '0');
         lt_setting_set('msg_price', (string)max(1, (int)lt_in('msg_price')));
+        lt_setting_set('wt_default_uuid', trim((string)lt_in('def_uuid')));
+        $dsk = trim((string)lt_in('def_sk'));
+        if ($dsk !== '' && $dsk !== lt_setting('wt_default_sk', '')) lt_def_channel_set($dsk, trim((string)lt_in('def_yid')), trim((string)lt_in('def_name')) ?: '리드톡');
+        if ($dsk !== '' && lt_wt_conf()['group'] !== '' && ($dc = lt_default_channel()) && empty($dc['in_group'])) lt_def_channel_set($dsk, $dc['yellow_id'], $dc['name']); // 그룹키를 새로 넣으면 기본 채널도 그룹에
+        if ($dsk !== '' && trim((string)lt_in('def_yid')) !== '') { lt_setting_set('wt_default_yid', trim((string)lt_in('def_yid'))); sql_query("update lt_channel set yellow_id='".lt_esc(trim((string)lt_in('def_yid')))."' where sender_key='".lt_esc($dsk)."'"); }
         $mv = lt_in('super_via') ? 'wiset' : 'solapi';
         sql_query("update lt_member set msg_via='{$mv}' where mb_id='".lt_esc($super)."'");
         $go('conf', '알림톡 설정을 저장했어요.');
@@ -61,9 +66,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $go('conf', '기본 채널을 저장했어요.');
     }
     if ($act === 'tpl_save' || $act === 'tpl_save_inspect') {
-        $grp = lt_wt_conf()['group'];
-        if ($grp === '' && !lt_in('tpl_id')) $go('tpl', '먼저 [설정]에 발신프로필 그룹키를 넣어 주세요.', 'err');
-        $r = lt_tpl_save('', $grp, 'G', (int)lt_in('tpl_id'), $act === 'tpl_save_inspect');
+        $grp = lt_wt_conf()['group']; $dsk = (string)lt_setting('wt_default_sk', '');
+        if ($grp === '' && $dsk === '' && !lt_in('tpl_id')) $go('tpl', '먼저 [딜러사·기본 채널]에 발신 프로필키를 넣어 주세요.', 'err');
+        // 그룹키가 있으면 그룹 템플릿(모든 회원 채널에서 사용), 없으면 리드톡 기본 채널 템플릿
+        $r = lt_tpl_save('', $grp !== '' ? $grp : $dsk, $grp !== '' ? 'G' : 'S', (int)lt_in('tpl_id'), $act === 'tpl_save_inspect');
         $go('tpl', $r['msg'], $r['ok'] ? 'ok' : 'err', $r['ok'] ? '' : '&mode=edit&id='.(int)lt_in('tpl_id'));
     }
     if (strpos($act, 'tpl_') === 0) { $r = lt_tpl_action('', (int)lt_in('tpl_id'), substr($act, 4)); $go('tpl', $r['msg'], $r['ok'] ? 'ok' : 'err'); }
@@ -95,6 +101,7 @@ function lt_def_channel_set($sk, $yid, $name)
     lt_setting_set('wt_default_sk', $sk); lt_setting_set('wt_default_yid', $yid); lt_setting_set('wt_default_name', $name);
     sql_query("insert into lt_channel set mb_id='', sender_key='".lt_esc($sk)."', yellow_id='".lt_esc($yid)."', name='".lt_esc($name)."', status='A', in_group=0, created_at='".lt_now()."'
                on duplicate key update mb_id='', yellow_id=values(yellow_id), name=values(name), status='A'");
+    if (lt_wt_conf()['group'] === '') return; // 그룹키를 받으면 그때 그룹에 넣어요
     $g = lt_wt_group_add($sk);
     if ($g['ok'] || strpos((string)$g['msg'], '이미') !== false) sql_query("update lt_channel set in_group=1 where sender_key='".lt_esc($sk)."'");
 }
@@ -118,10 +125,14 @@ $cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='re
       <label class="lt-toggle"><input type="checkbox" name="wt_fake" value="1" <?php echo $c['fake'] ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span>테스트 모드 · 실제로 보내지 않고 성공 처리</span></label>
     </div>
     <div class="lt-grid c2">
-      <div><label>고객사 ID</label><input type="text" name="wt_id" value="<?php echo lt_h($c['id']); ?>"></div>
-      <div><label>고객사 KEY <span class="hint"><?php echo $c['key'] !== '' ? '· 저장됨 (바꿀 때만 입력)' : ''; ?></span></label><input type="password" name="wt_key" autocomplete="new-password"></div>
-      <div><label>custGubun <span class="hint">· 발신프로필·템플릿 API</span></label><input type="text" name="wt_gubun" value="<?php echo lt_h($c['gubun']); ?>"></div>
-      <div><label>발신프로필 그룹키 <span class="hint">· 공용 템플릿용</span></label><input type="text" name="wt_group" value="<?php echo lt_h($c['group']); ?>"></div>
+      <?php $dfc = lt_default_channel(); ?>
+      <div><label>발신프로필 UUID</label><input type="text" name="def_uuid" value="<?php echo lt_h(lt_setting('wt_default_uuid', '')); ?>"></div>
+      <div><label>발신프로필 <span class="hint">· 예: @readtik</span></label><input type="text" name="def_yid" value="<?php echo lt_h($dfc['yellow_id'] ?? ''); ?>"><input type="hidden" name="def_name" value="<?php echo lt_h($dfc['name'] ?? '리드톡'); ?>"></div>
+      <div><label>발신 프로필키</label><input type="text" name="def_sk" value="<?php echo lt_h($dfc['sender_key'] ?? ''); ?>"></div>
+      <div><label>알림톡 발송 시 사용되는 고객사ID(토픽)</label><input type="text" name="wt_id" value="<?php echo lt_h($c['id']); ?>"></div>
+      <div><label>API 문서 내 고객사 KEY <span class="hint"><?php echo $c['key'] !== '' ? '· 저장됨 (바꿀 때만 입력)' : ''; ?></span></label><input type="password" name="wt_key" autocomplete="new-password"></div>
+      <div><label>템플릿·발신프로필 API 호출 시 사용되는 고객사ID(custGubun)</label><input type="text" name="wt_gubun" value="<?php echo lt_h($c['gubun']); ?>"></div>
+      <div><label>발신프로필 그룹키 <span class="hint">· 아직 안 받았으면 비워 두기</span></label><input type="text" name="wt_group" value="<?php echo lt_h($c['group']); ?>"></div>
       <div><label>딜러사 서버 IP</label><input type="text" name="wt_ip" value="<?php echo lt_h($c['ip']); ?>"></div>
       <div><label>회원 단가 (원/통, 부가세 포함)</label><input type="number" name="msg_price" value="<?php echo lt_msg_price(); ?>" min="1"></div>
     </div>

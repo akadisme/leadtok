@@ -24,7 +24,7 @@ function lt_default_channel()
     $c = sql_fetch("select * from lt_channel where sender_key='".lt_esc($sk)."'");
     if (!$c) {
         sql_query("insert ignore into lt_channel set mb_id='', sender_key='".lt_esc($sk)."', yellow_id='".lt_esc(lt_setting('wt_default_yid', ''))."',
-                   name='".lt_esc(lt_setting('wt_default_name', '리드톡'))."', status='A', in_group=1, created_at='".lt_now()."'");
+                   name='".lt_esc(lt_setting('wt_default_name', '리드톡'))."', status='A', in_group=0, created_at='".lt_now()."'");
         $c = sql_fetch("select * from lt_channel where sender_key='".lt_esc($sk)."'");
     }
     return $c;
@@ -44,7 +44,8 @@ function lt_channel_label($c) { return !empty($c['is_default']) || ($c['mb_id'] 
 /** 회원이 쓸 수 있는 템플릿 (본인 것 + 공용) · $approved=true 면 승인된 것만 */
 function lt_tpls_for($mb_id, $approved = false)
 {
-    $w = "deleted=0 and (mb_id='".lt_esc($mb_id)."' or (mb_id='' and key_type='G'))";
+    $dsk = lt_esc((string)lt_setting('wt_default_sk', '')); // 그룹키가 없을 때는 리드톡 기본 채널에 등록한 공용 템플릿
+    $w = "deleted=0 and (mb_id='".lt_esc($mb_id)."' or (mb_id='' and (key_type='G'".($dsk !== '' ? " or sender_key='{$dsk}'" : '')."))) ";
     if ((string)$mb_id !== '') { // 리드톡 시스템 템플릿(회원 안내·로그인 인증번호)은 회원 목록에서 빼요
         $sys = array_filter([(int)lt_setting('notice_tpl', 0), (int)lt_setting('otp_tpl', 0)]);
         if ($sys) $w .= " and id not in (".implode(',', $sys).")";
@@ -61,6 +62,7 @@ function lt_tpl_usable($t, $c, $mb_id)
 {
     if (!$t || !$c || $t['deleted'] || $t['insp'] !== 'APR' || $t['block']) return false;
     if ($t['mb_id'] === '' && $t['key_type'] === 'G') return !empty($c['in_group']) && (($c['mb_id'] ?? '') === '' || $c['mb_id'] === $mb_id);
+    if ($t['mb_id'] === '') return $t['sender_key'] === $c['sender_key'] && ($c['mb_id'] ?? '') === ''; // 기본 채널 공용 템플릿은 기본 채널로만
     return $t['mb_id'] === $mb_id && $t['sender_key'] === $c['sender_key'];
 }
 function lt_tpl_buttons($t) { return array_values(array_filter((array)json_decode((string)$t['buttons'], true))); }
