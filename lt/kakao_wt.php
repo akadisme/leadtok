@@ -137,9 +137,11 @@ $why = lt_wt_admin_ready();
       <div style="flex:1;min-width:0">
         <b style="font-size:17px"><?php echo lt_h($t['name']); ?></b>
         <?php echo $t['mb_id'] === '' ? ' <span class="lt-badge">리드톡 공용</span>' : ''; ?>
+        <span class="lt-badge"><?php echo lt_tpl_type_label($t); ?></span>
         <span class="lt-badge <?php echo $t['insp'] === 'APR' ? 'green' : ($t['insp'] === 'REJ' ? 'red' : 'orange'); ?>"><?php echo lt_h(lt_wt_insp_label($t['insp'])); ?></span>
         <?php echo $t['dormant'] ? '<span class="lt-badge orange">휴면</span>' : ''; ?><?php echo $t['block'] ? '<span class="lt-badge red">차단</span>' : ''; ?>
         <div class="lt-muted" style="margin:4px 0"><?php echo lt_h($mine ? lt_channel_label($chs[$t['sender_key']] ?? ['name' => $t['sender_key']]) : '그룹에 든 모든 채널에서 사용'); ?> · 코드 <?php echo lt_h($t['code']); ?></div>
+        <?php if (!empty($t['image_url'])) echo '<img src="'.lt_h($t['image_url']).'" alt="" style="display:block;max-width:240px;aspect-ratio:2/1;object-fit:cover;border-radius:8px;margin-bottom:6px">'; ?>
         <div style="white-space:pre-wrap;background:#f6f8fa;border-radius:10px;padding:12px;font-size:14px;max-height:180px;overflow:auto"><?php echo $t['emph_type'] === 'TEXT' ? '<b>'.lt_h($t['title'])."</b>\n" : ''; ?><?php echo lt_h($t['content']); ?></div>
         <?php if ($last && $t['insp'] === 'REJ') echo '<div class="lt-alert err" style="margin-top:8px">반려 사유: '.lt_h($last['content'] ?? '').'</div>'; ?>
       </div>

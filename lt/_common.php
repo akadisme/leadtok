@@ -31,6 +31,7 @@ include_once(LT_PATH.'/lib/inicis.lib.php');
 include_once(LT_PATH.'/lib/wiset.lib.php');
 include_once(LT_PATH.'/lib/wallet.lib.php');
 include_once(LT_PATH.'/lib/msg.lib.php');
+include_once(LT_PATH.'/lib/tpl_form.lib.php');
 include_once(LT_PATH.'/lib/secure.lib.php');
 include_once(LT_PATH.'/lib/api.lib.php');
 include_once(LT_PATH.'/lib/layout.lib.php');

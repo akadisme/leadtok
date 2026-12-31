@@ -96,4 +96,8 @@ if (!sql_fetch("show columns from lt_member like 'msg_via'")) {
     // 최고관리자는 지금 쓰는 솔라피 그대로 (딜러사로 옮길 때 관리자 화면에서 바꿔요)
     if (!empty($config['cf_admin'])) sql_query("update lt_member set msg_via='solapi' where mb_id='".lt_esc($config['cf_admin'])."'");
 }
+// 알림톡 템플릿 4가지 모양(기본·강조표기·이미지·리스트) · 예약 발송용 추가 값
+if (!sql_fetch("show columns from lt_tpl like 'image_url'"))
+    sql_query("alter table lt_tpl add `image_name` varchar(200) NOT NULL DEFAULT '', add `image_url` varchar(500) NOT NULL DEFAULT '', add `header` varchar(50) NOT NULL DEFAULT '', add `highlight` text, add `item` text, add `security` tinyint NOT NULL DEFAULT 0");
+if (!sql_fetch("show columns from lt_msg like 'xtra'")) sql_query("alter table lt_msg add `xtra` text");
 echo "리드톡 테이블 준비 완료\n";

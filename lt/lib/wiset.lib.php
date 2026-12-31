@@ -87,6 +87,7 @@ function lt_wt_send($msgs)
             if (!empty($m['title'])) $row['title'] = (string)$m['title'];
             if (!empty($m['button'])) $row['button'] = array_values($m['button']);
             if (!empty($m['msgType'])) $row['msgType'] = $m['msgType'];
+            foreach (['header', 'itemHighlight', 'item'] as $xk) if (!empty($m[$xk])) $row[$xk] = $m[$xk]; // 리스트형
             $body[] = $row;
         }
         $r = lt_wt_http('POST', 8443, '/v3/A/'.rawurlencode($c['id']).'/messages',
@@ -141,7 +142,7 @@ function lt_wt_admin($method, $ver, $path, $params = [], $files = null)
         if ($params) $p .= '?'.http_build_query($params);
         $r = lt_wt_http('GET', 8445, $p, $headers);
     } elseif ($files !== null) {
-        $r = lt_wt_http('POST', 8445, $p, $headers, array_merge($params, $files));
+        $r = lt_wt_http('POST', 8445, $p, $headers, array_merge(lt_wt_flat($params), $files));
     } else {
         $headers[] = 'Content-Type: application/x-www-form-urlencoded; charset=utf-8';
         $r = lt_wt_http('POST', 8445, $p, $headers, lt_wt_form($params));
@@ -149,7 +150,19 @@ function lt_wt_admin($method, $ver, $path, $params = [], $files = null)
     $j = $r['json'];
     $code = (string)($j['code'] ?? $r['code']);
     $ok = $code === '200';
-    return ['ok' => $ok, 'code' => $code, 'msg' => $ok ? '' : lt_wt_code_msg($code, $j['message'] ?? ($r['error'] ?: '')), 'data' => $j['data'] ?? null];
+    return ['ok' => $ok, 'code' => $code, 'msg' => $ok ? '' : lt_wt_code_msg($code, $j['message'] ?? ($r['error'] ?: '')), 'data' => $j['data'] ?? null, 'json' => $j];
+}
+/** 파일 보낼 때(multipart): buttons[0].name => 값 처럼 펼친 배열 */
+function lt_wt_flat($params, $prefix = '')
+{
+    $out = [];
+    foreach ($params as $k => $v) {
+        $key = $prefix === '' ? $k : (is_int($k) ? $prefix.'['.$k.']' : $prefix.'.'.$k);
+        if (is_array($v)) $out += lt_wt_flat($v, $key);
+        elseif ($v === null) continue;
+        else $out[$key] = is_bool($v) ? ($v ? 'true' : 'false') : (string)$v;
+    }
+    return $out;
 }
 /** buttons[0].name=.. 형태로 펼치기 */
 function lt_wt_form($params, $prefix = '')
@@ -195,8 +208,33 @@ function lt_wt_tpl_create($sk, $type, $d) { return lt_wt_admin('POST', 'v1', 'te
 function lt_wt_tpl_update($sk, $type, $code, $d)
 {
     $n = ['senderKey' => $sk, 'senderKeyType' => $type, 'templateCode' => $code, 'newSenderKey' => $sk, 'newSenderKeyType' => $type];
-    foreach ($d as $k => $v) $n[$k === 'securityFlag' || $k === 'buttons' ? $k : 'new'.ucfirst($k)] = $v;
+    foreach ($d as $k => $v) $n[in_array($k, ['securityFlag', 'adultFlag', 'buttons', 'quickReplies'], true) ? $k : 'new'.ucfirst($k)] = $v;
     return lt_wt_admin('POST', 'v1', 'template/update', $n);
+}
+/** 이미지형 템플릿 등록/수정 (파일 같이) */
+function lt_wt_tpl_create_img($sk, $type, $d, $path, $name)
+{
+    return lt_wt_admin('POST', 'v1', 'template/create_with_image', array_merge(['senderKey' => $sk, 'senderKeyType' => $type], $d), ['image' => new CURLFile($path, mime_content_type($path) ?: 'image/jpeg', $name)]);
+}
+function lt_wt_tpl_update_img($sk, $type, $code, $d, $path, $name)
+{
+    $n = ['senderKey' => $sk, 'senderKeyType' => $type, 'templateCode' => $code, 'newSenderKey' => $sk, 'newSenderKeyType' => $type];
+    foreach ($d as $k => $v) $n[in_array($k, ['securityFlag', 'adultFlag', 'buttons', 'quickReplies'], true) ? $k : 'new'.ucfirst($k)] = $v;
+    return lt_wt_admin('POST', 'v1', 'template/update_with_image', $n, ['image' => new CURLFile($path, mime_content_type($path) ?: 'image/jpeg', $name)]);
+}
+/** 리스트형 이미지 올리기: $kind = template(2:1) | itemHighlight(1:1 썸네일) → 이미지 주소 */
+function lt_wt_img_upload($kind, $path, $name)
+{
+    $r = lt_wt_admin('POST', 'v1', 'image/alimtalk/'.($kind === 'itemHighlight' ? 'itemHighlight' : 'template'), [], ['image' => new CURLFile($path, mime_content_type($path) ?: 'image/jpeg', $name)]);
+    $url = (string)($r['json']['image'] ?? ($r['data']['image'] ?? (is_string($r['data']) ? $r['data'] : '')));
+    return ['ok' => $r['ok'] && $url !== '', 'url' => $url, 'msg' => $r['ok'] && $url === '' ? '이미지 주소를 받지 못했어요' : $r['msg']];
+}
+/** 검수 요청 + 의견·파일 */
+function lt_wt_tpl_request_file($sk, $type, $code, $comment, $files)
+{
+    $f = []; $i = 1;
+    foreach ($files as $x) { if ($i > 5) break; $f['attachment'.$i++] = new CURLFile($x['tmp_name'], mime_content_type($x['tmp_name']) ?: 'application/octet-stream', $x['name']); }
+    return lt_wt_admin('POST', 'v1', 'template/request_with_file', ['senderKey' => $sk, 'senderKeyType' => $type, 'templateCode' => $code, 'comment' => $comment], $f);
 }
 function lt_wt_tpl_get($sk, $type, $code) { return lt_wt_admin('GET', 'v1', 'template', ['senderKey' => $sk, 'senderKeyType' => $type, 'templateCode' => $code]); }
 function lt_wt_tpl_request($sk, $type, $code, $comment = '') { return lt_wt_admin('POST', 'v1', 'template/request', ['senderKey' => $sk, 'senderKeyType' => $type, 'templateCode' => $code, 'comment' => $comment]); }
@@ -249,6 +287,9 @@ function lt_wt_fake_admin($method, $path, $p)
     if ($path === 'category/all') return $ok([['code' => '00100010001', 'name' => '부동산,분양'], ['code' => '00300040001', 'name' => '서비스업,기타']]);
     if ($path === 'template/category/all') return $ok([['code' => '999999', 'name' => '기타', 'groupName' => '기타'], ['code' => '004001', 'name' => '상담 접수 안내', 'groupName' => '예약/상담']]);
     if (in_array($path, ['template/create', 'template/update'], true)) return $ok(['inspectionStatus' => 'REG', 'status' => 'R']);
+    if (in_array($path, ['template/create_with_image', 'template/update_with_image'], true)) return $ok(['inspectionStatus' => 'REG', 'status' => 'R', 'templateEmphasizeType' => 'IMAGE', 'templateImageName' => 'test.jpg', 'templateImageUrl' => 'https://placehold.co/800x400/fee500/333?text=Leadtok']);
+    if (strpos($path, 'image/alimtalk/') === 0) return ['ok' => true, 'code' => '200', 'msg' => '', 'data' => null, 'json' => ['code' => '200', 'image' => strpos($path, 'itemHighlight') ? 'https://placehold.co/200x200/0e9f8e/fff?text=LT' : 'https://placehold.co/800x400/fee500/333?text=Leadtok']];
+    if ($path === 'template/request_with_file') return $ok();
     if ($path === 'template/request') return $ok(['inspectionStatus' => 'REQ']);
     if ($path === 'template') return $ok(['inspectionStatus' => 'APR', 'status' => 'R', 'comments' => []]);
     if ($path === 'template/last_modified') return $ok(['list' => [], 'hasNext' => false]);
