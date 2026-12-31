@@ -86,6 +86,8 @@ function lt_tpl_save($mb_id, $sk, $type, $edit_id = 0, $inspect = false)
     if (mb_strlen($d['templateContent']) + mb_strlen($d['templateExtra'] ?? '') > $max) return $err('내용과 부가정보를 합쳐 '.number_format($max).'자까지 쓸 수 있어요.');
     if ($emph === 'ITEM_LIST' && mb_strlen($d['templateExtra'] ?? '') > 200) return $err('리스트형은 부가정보를 200자까지 쓸 수 있어요.');
     if ($emph === 'TEXT' && ($d['templateTitle'] === '' || $d['templateSubtitle'] === '')) return $err('강조표기형은 강조 제목과 보조 문구를 모두 넣어 주세요.');
+    if (strpos($d['templateExtra'] ?? '', '#{') !== false) return $err('부가정보에는 #{변수}를 쓸 수 없어요. 바뀌는 값은 내용에 넣어 주세요.');
+    if ($emph === 'TEXT' && strpos($d['templateSubtitle'], '#{') !== false) return $err('강조 보조 문구에는 #{변수}를 쓸 수 없어요. 보낼 때 바뀌지 않고 그대로 나가요. 바뀌는 값은 강조 제목이나 내용에 넣어 주세요.');
     if ($type === 'G' && in_array($d['templateMessageType'], ['AD', 'MI'], true)) return $err('공용(그룹) 템플릿에는 [채널 추가] 버튼을 넣을 수 없어요. 버튼을 빼고 저장해 주세요.');
     if (count($d['buttons']) > 5) return $err('버튼은 5개까지 넣을 수 있어요.');
     foreach ($d['buttons'] as $b) if ($b['linkType'] === 'WL' && !preg_match('#^https?://#', $b['linkMo'] ?? '')) return $err("'".$b['name']."' 버튼의 모바일 주소를 https:// 로 시작하게 넣어 주세요.");
@@ -173,7 +175,7 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
         'ITEM_LIST' => ['리스트형', '항목을 표처럼 정리해 보여 줘요. 접수 내역·예약 정보처럼 여러 항목이 있을 때 써요.'],
     ];
     $samples = [
-        ['name' => '상담 접수 안내', 'emph' => 'TEXT', 'title' => '상담 접수 완료', 'sub' => '#{현장명}', 'content' => "#{고객명}님, 상담 신청이 접수되었습니다.\n\n담당자가 확인 후 곧 연락드리겠습니다.\n\n■ 접수일시: #{접수일시}\n■ 연락처: #{연락처}", 'extra' => '문의: 상담 전용 번호로 연락 주세요.'],
+        ['name' => '상담 접수 안내', 'emph' => 'TEXT', 'title' => '상담 접수 완료', 'sub' => '상담 안내', 'content' => "#{고객명}님, #{현장명} 상담 신청이 접수되었습니다.\n\n담당자가 확인 후 곧 연락드리겠습니다.\n\n■ 접수일시: #{접수일시}\n■ 연락처: #{연락처}", 'extra' => '문의: 상담 전용 번호로 연락 주세요.'],
         ['name' => '방문 예약 확인', 'emph' => 'NONE', 'content' => "#{고객명}님, 방문 예약이 확정되었습니다.\n\n■ 방문일시: #{방문일시}\n■ 장소: #{장소}\n\n변경이 필요하시면 회신 부탁드립니다.", 'extra' => ''],
         ['name' => '새 리드 알림', 'emph' => 'ITEM_LIST', 'header' => '새 리드 접수', 'content' => "새 리드가 접수되었어요.\n#{내용}", 'items' => [['양식', '#{폼이름}'], ['이름', '#{이름}'], ['연락처', '#{연락처}']], 'extra' => ''],
         ['name' => '회원가입 환영', 'emph' => 'NONE', 'content' => "#{고객명}님, 가입해 주셔서 감사합니다.\n\n이 메시지는 회원가입 시 알림 수신에 동의한 회원님께 발송됩니다.", 'extra' => ''],
@@ -210,7 +212,7 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
       <label>템플릿 이름 <span class="hint">· 받는 사람에게는 보이지 않아요 (예: 상담 접수 알림)</span></label>
       <input type="text" name="name" id="tpName" value="<?php echo lt_h($t['name']); ?>" maxlength="100" required>
       <div class="tp-only tp-TEXT">
-        <label>강조 보조 문구 <span class="hint">· 50자 이내 · 제목 위에 작게 보여요</span></label><input type="text" name="emSub" id="tpSub" value="<?php echo lt_h($t['subtitle']); ?>" maxlength="50" placeholder="예: 그린파크 시티">
+        <label>강조 보조 문구 <span class="hint">· 50자 이내 · 제목 위에 작게 보여요 · <b>변수 사용 불가</b> · 모든 발송에 똑같이 나가요</span></label><input type="text" name="emSub" id="tpSub" value="<?php echo lt_h($t['subtitle']); ?>" maxlength="50" placeholder="예: 상담 안내">
         <label>강조 제목 <span class="hint">· 50자 이내 · 변수 사용 가능</span></label><input type="text" name="emTitle" id="tpTitle" value="<?php echo lt_h($t['title']); ?>" maxlength="50" placeholder="예: 상담 접수 완료">
       </div>
       <label>내용 <span class="hint">· 바뀌는 곳은 #{고객명} 처럼 써요</span></label>
@@ -340,7 +342,7 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
   function draw(){
     var t=emph(); F.querySelectorAll('.tp-only').forEach(function(e){e.style.display=e.classList.contains('tp-'+t)?(e.tagName==='SPAN'?'inline':'block'):'none'});
     $('tpTypeHelp').innerHTML='<b>도움말</b> · '+esc(HELP[t]);
-    $('pvTitle').innerHTML=t==='TEXT'?hl($('tpTitle').value||'강조 제목'):''; $('pvSub').innerHTML=t==='TEXT'?hl($('tpSub').value):'';
+    $('pvTitle').innerHTML=t==='TEXT'?hl($('tpTitle').value||'강조 제목'):''; $('pvSub').innerHTML=t==='TEXT'?($('tpSub').value.indexOf('#{')>=0?'<span style="color:#d63c3c">⚠️ 보조 문구에는 변수를 쓸 수 없어요</span>':esc($('tpSub').value)):'';
     var showImg=(t==='IMAGE'||t==='ITEM_LIST')&&IMG&&!(t==='ITEM_LIST'&&on('img_del'));
     $('pvImg').innerHTML=showImg?'<img src="'+esc(IMG)+'" alt="">':(t==='IMAGE'?'<div style="aspect-ratio:2/1;background:#f1f3f5;display:flex;align-items:center;justify-content:center;color:#99a;font-size:13px">이미지를 올리면 여기에 보여요</div>':'');
     var L='';
