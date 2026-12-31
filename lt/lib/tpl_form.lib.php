@@ -346,7 +346,11 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
   function on(n){var e=F.querySelector('[name='+n+']');return e&&e.checked}
   function draw(){
     var t=emph(); F.querySelectorAll('.tp-only').forEach(function(e){e.style.display=e.classList.contains('tp-'+t)?(e.tagName==='SPAN'?'inline':'block'):'none'});
-    [['tpTitle','tpTitleCnt'],['tpSub','tpSubCnt']].forEach(function(a){var n=$(a[0]).value.length;$(a[1]).textContent=n+' / 50자';$(a[1]).style.color=n>=50?'#d63c3c':''});
+    function bl(x){var n=0;for(var c of x)n+=c.charCodeAt(0)<128?1:2;return n}
+    (function(){var n=$('tpSub').value.length;$('tpSubCnt').textContent=n+' / 50자';$('tpSubCnt').style.color=n>=50?'#d63c3c':''})();
+    (function(){var v=$('tpTitle').value,n=v.length,fixed=v.replace(/#\{[^}]+\}/g,''),fb=bl(fixed),hasVar=/#\{/.test(v),left=Math.floor((50-fb)/2);
+      var msg=n+' / 50자';if(hasVar)msg+=' · 보낼 때 변수 자리에 한글 약 '+Math.max(0,left)+'자까지';else if(fb>50)msg+=' · 보낼 때 잘려요(한글 약 25자까지)';
+      $('tpTitleCnt').textContent=msg;$('tpTitleCnt').style.color=(n>=50||fb>50||(hasVar&&left<8))?'#d63c3c':''})();
     $('tpTypeHelp').innerHTML='<b>도움말</b> · '+esc(HELP[t]);
     $('pvTitle').innerHTML=t==='TEXT'?hl($('tpTitle').value||'강조 제목'):''; $('pvSub').innerHTML=t==='TEXT'?($('tpSub').value.indexOf('#{')>=0?'<span style="color:#d63c3c">⚠️ 보조 문구에는 변수를 쓸 수 없어요</span>':esc($('tpSub').value)):'';
     var showImg=(t==='IMAGE'||t==='ITEM_LIST')&&IMG&&!(t==='ITEM_LIST'&&on('img_del'));

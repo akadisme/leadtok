@@ -94,10 +94,10 @@ function lt_tpl_render($t, $vars)
         if (!empty($b['linkAnd'])) $x['scheme_android'] = $rep($b['linkAnd']);
         $btn[] = $x;
     }
-    $out = ['message' => mb_substr($rep($t['content']), 0, 1300), 'title' => $t['emph_type'] === 'TEXT' ? mb_substr($rep($t['title']), 0, 50) : '', 'button' => $btn,
+    $out = ['message' => mb_substr($rep($t['content']), 0, 1300), 'title' => $t['emph_type'] === 'TEXT' ? lt_bytes_cut($rep($t['title']), 50) : '', 'button' => $btn,
             'msgType' => !empty($t['image_url']) || $t['emph_type'] === 'IMAGE' ? 'AI' : ''];
     if ($t['emph_type'] === 'ITEM_LIST') { // 리스트형: 헤더·하이라이트·목록도 같이 (변수 채워서)
-        if (!empty($t['header'])) $out['header'] = mb_substr($rep($t['header']), 0, 16);
+        if (!empty($t['header'])) $out['header'] = lt_bytes_cut($rep($t['header']), 16);
         $hl = json_decode((string)($t['highlight'] ?? ''), true);
         if ($hl) $out['itemHighlight'] = ['title' => $rep($hl['title'] ?? ''), 'description' => $rep($hl['description'] ?? '')];
         $it = json_decode((string)($t['item'] ?? ''), true);
@@ -378,3 +378,13 @@ function lt_sys_notice($mb_id, $text, $key)
 }
 
 function lt_tpl_type_label($t) { return ['TEXT' => '강조표기형', 'IMAGE' => '이미지첨부형', 'ITEM_LIST' => '리스트형'][$t['emph_type'] ?? ''] ?? '기본형'; }
+
+/** 딜러사 바이트 기준으로 자르기 (영문·숫자 1, 한글 등 2) — 강조 제목 50 · 헤더 16 */
+function lt_bytes_len($s) { $n = 0; foreach (preg_split('//u', (string)$s, -1, PREG_SPLIT_NO_EMPTY) as $c) $n += strlen($c) === 1 ? 1 : 2; return $n; }
+function lt_bytes_cut($s, $max)
+{
+    $s = (string)$s; if (lt_bytes_len($s) <= $max) return $s;
+    $o = ''; $n = 0;
+    foreach (preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY) as $c) { $w = strlen($c) === 1 ? 1 : 2; if ($n + $w > $max - 2) break; $o .= $c; $n += $w; }
+    return rtrim($o).'…';
+}
