@@ -149,7 +149,7 @@ lt_head('관리자', 'adm');
         <li><b>서비스 약관 URL</b> <?php echo lt_h(LT_URL.'/terms.php'); ?></li>
       </ul>
       <label>앱 ID</label><input type="text" name="meta_app_id" value="<?php echo $S('meta_app_id'); ?>">
-      <label>앱 시크릿 <span class="hint"><?php echo lt_setting('meta_app_secret') ? '(저장됨 · 바꿀 때만 입력)' : ''; ?></span></label><input type="password" name="meta_app_secret" autocomplete="new-password">
+      <label>앱 시크릿 <?php echo lt_setting('meta_app_secret') ? '<span class="lt-badge green">저장됨</span>' : ''; ?></label><input type="password" name="meta_app_secret" autocomplete="new-password" placeholder="<?php echo lt_setting('meta_app_secret') ? '✔ 저장됨 · 바꿀 때만 새로 입력' : '메타 앱 시크릿 코드를 넣어 주세요'; ?>">
       <label>웹훅 확인 토큰 <span class="hint">(메타 웹훅 설정의 '토큰 확인'에 똑같이 입력)</span></label><input type="text" name="meta_verify_token" value="<?php echo $S('meta_verify_token'); ?>">
       <label>비즈니스 로그인 구성 ID <span class="hint">(비즈니스 유형 앱이면 입력, 비우면 권한 목록 방식)</span></label><input type="text" name="meta_config_id" value="<?php echo $S('meta_config_id'); ?>">
       <label>요청 권한 <span class="hint">(구성 ID를 안 쓸 때)</span></label><input type="text" name="meta_scope" value="<?php echo $S('meta_scope', meta_default_scope()); ?>">
