@@ -175,9 +175,9 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
         'ITEM_LIST' => ['리스트형', '항목을 표처럼 정리해 보여 줘요. 접수 내역·예약 정보처럼 여러 항목이 있을 때 써요.'],
     ];
     $samples = [
-        ['name' => '상담 접수 안내', 'emph' => 'TEXT', 'title' => '상담 접수 완료', 'sub' => '상담 안내', 'content' => "#{고객명}님, #{현장명} 상담 신청이 접수되었습니다.\n\n담당자가 확인 후 곧 연락드리겠습니다.\n\n■ 접수일시: #{접수일시}\n■ 연락처: #{연락처}", 'extra' => '문의: 상담 전용 번호로 연락 주세요.'],
+        ['name' => '새 리드 알림(강조형)', 'emph' => 'TEXT', 'title' => '#{폼이름}', 'sub' => '새 리드 알림', 'content' => "#{담당자}님, 새 문의가 접수되었어요.\n\n■ 고객명: #{고객명}\n■ 연락처: #{연락처}\n■ 접수일시: #{접수일시}\n\n#{문의내용}\n\n빠르게 연락해 보세요.", 'extra' => '', 'btn' => ['리드 보기', 'https://leadtok.kr/lt/leads.php']],
         ['name' => '방문 예약 확인', 'emph' => 'NONE', 'content' => "#{고객명}님, 방문 예약이 확정되었습니다.\n\n■ 방문일시: #{방문일시}\n■ 장소: #{장소}\n\n변경이 필요하시면 회신 부탁드립니다.", 'extra' => ''],
-        ['name' => '새 리드 알림', 'emph' => 'ITEM_LIST', 'header' => '새 리드 접수', 'content' => "새 리드가 접수되었어요.\n#{내용}", 'items' => [['양식', '#{폼이름}'], ['이름', '#{이름}'], ['연락처', '#{연락처}']], 'extra' => ''],
+        ['name' => '새 리드 알림(리스트형)', 'emph' => 'ITEM_LIST', 'header' => '새 리드 접수', 'content' => "새 리드가 접수되었어요.\n#{내용}", 'items' => [['양식', '#{폼이름}'], ['이름', '#{이름}'], ['연락처', '#{연락처}']], 'extra' => ''],
         ['name' => '회원가입 환영', 'emph' => 'NONE', 'content' => "#{고객명}님, 가입해 주셔서 감사합니다.\n\n이 메시지는 회원가입 시 알림 수신에 동의한 회원님께 발송됩니다.", 'extra' => ''],
     ];
     ob_start(); ?>
@@ -384,6 +384,7 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
   F.querySelectorAll('[data-sample]').forEach(function(b){b.addEventListener('click',function(){var s=SAMPLES[b.dataset.sample];if(($('tpContent').value||$('tpName').value)&&!confirm('지금 쓴 내용을 샘플로 바꿀까요?'))return;
     $('tpName').value=s.name;$('tpContent').value=s.content;$('tpExtra').value=s.extra||'';F.querySelector('input[name=emph][value='+s.emph+']').checked=true;
     $('tpTitle').value=s.title||'';$('tpSub').value=s.sub||'';
+    if(s.btn){var r=F.querySelector('.tp-btn');r.style.display='';r.querySelector('select').value='WL';r.querySelector('input[type=text]').value=s.btn[0];r.querySelector('input[name="btn_mo[]"]').value=s.btn[1]}
     if(s.emph==='ITEM_LIST'){F.querySelector('[name=lh_on]').checked=!!s.header;$('tpHeader').value=s.header||'';F.querySelector('[name=it_on]').checked=true;
       var it=F.querySelectorAll('.tp-item');while(it.length<s.items.length){$('tpAddItem').click();it=F.querySelectorAll('.tp-item')}
       it.forEach(function(r,i){r.children[0].value=s.items[i]?s.items[i][0]:'';r.children[1].value=s.items[i]?s.items[i][1]:''})}

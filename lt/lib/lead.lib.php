@@ -88,6 +88,8 @@ function lt_var_options($src)
 function lt_guess_var($var, $src)
 {
     $v = mb_strtolower($var);
+    if (preg_match('/(폼|양식|form)/u', $v)) return 'form'; // '폼이름'이 고객 이름으로 잡히지 않게 먼저
+    if (preg_match('/(담당)/u', $v)) return 'assignee';
     if (preg_match('/(고객명|이름|성명|성함|name)/u', $v)) return 'name';
     if (preg_match('/(연락처|전화|휴대폰|핸드폰|phone)/u', $v)) return 'phone';
     if (preg_match('/(일시|시간|날짜|접수)/u', $v)) return 'time';
