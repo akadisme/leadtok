@@ -283,7 +283,7 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
       <div id="tpInspBox">
         <div class="tp-help" style="margin-top:10px">ℹ️ <b>의견 제출 안내</b> · 카카오 검수자가 참고할 의견이에요. 받는 사람에게는 보이지 않아요.</div>
         <label>검수자 참고 의견 (선택)</label>
-        <textarea name="insp_comment" rows="3" maxlength="500" placeholder="예) 분양 상담을 신청한 고객에게만 보내는 접수 안내 메시지입니다."></textarea>
+        <textarea name="insp_comment" rows="3" maxlength="500" placeholder="예) 상담을 신청한 고객에게만 보내는 접수 안내 메시지입니다."></textarea>
         <label class="tp-drop small"><input type="file" name="insp_files[]" multiple accept=".png,.jpg,.jpeg,.gif,.pdf,.hwp,.doc,.docx"><span>📎 검수팀에 전달할 파일 첨부 (선택) · png·jpg·gif·pdf·hwp·doc · 최대 5개</span></label>
       </div>
       <div class="tp-warn"><b>⛔ 이런 경우 반려돼요</b><ul><li>광고성 내용 (할인·이벤트·홍보 문구)</li><li>받는 사람과 보내는 이유가 분명하지 않은 내용</li><li>혜택을 조건으로 개인정보 입력 등을 유도하는 내용</li><li>앱 설치를 유도하는 내용</li></ul></div>
