@@ -135,7 +135,7 @@ $cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='re
       <div><label>발신프로필 <span class="hint">· 예: @readtik</span></label><input type="text" name="def_yid" value="<?php echo lt_h($dfc['yellow_id'] ?? ''); ?>"><input type="hidden" name="def_name" value="<?php echo lt_h($dfc['name'] ?? '리드톡'); ?>"></div>
       <div><label>발신 프로필키</label><input type="text" name="def_sk" value="<?php echo lt_h($dfc['sender_key'] ?? ''); ?>"></div>
       <div><label>알림톡 발송 시 사용되는 고객사ID(토픽)</label><input type="text" name="wt_id" value="<?php echo lt_h($c['id']); ?>"></div>
-      <div><label>API 문서 내 고객사 KEY <span class="hint"><?php echo $c['key'] !== '' ? '· 저장됨 (바꿀 때만 입력)' : ''; ?></span></label><input type="password" name="wt_key" autocomplete="new-password"></div>
+      <div><label>API 문서 내 고객사 KEY</label><input type="password" name="wt_key" autocomplete="new-password" placeholder="<?php echo $c['key'] !== '' ? '✔ 저장됨 · 바꿀 때만 새로 입력' : '받은 고객사 KEY를 넣어 주세요'; ?>"></div>
       <div><label>템플릿·발신프로필 API 호출 시 사용되는 고객사ID(custGubun)</label><input type="text" name="wt_gubun" value="<?php echo lt_h($c['gubun']); ?>"></div>
       <div><label>발신프로필 그룹키 <span class="hint">· 아직 안 받았으면 비워 두기</span></label><input type="text" name="wt_group" value="<?php echo lt_h($c['group']); ?>"></div>
       <div><label>딜러사 서버 IP</label><input type="text" name="wt_ip" value="<?php echo lt_h($c['ip']); ?>"></div>
