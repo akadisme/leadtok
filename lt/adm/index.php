@@ -157,10 +157,16 @@ lt_head('관리자', 'adm');
     </div>
     <div class="lt-card">
       <h2>구글 (당근 시트 읽기)</h2>
+      <?php if (function_exists('gs_sa_email') && gs_sa_email() !== '') echo '<p>✅ 연결됨 · 회원이 당근 시트를 공유할 메일: <b>'.lt_h(gs_sa_email()).'</b></p>'; ?>
       <p class="lt-muted">구글 클라우드에서 만든 <b>서비스 계정 JSON 키</b> 내용을 통째로 붙여넣어 주세요.
         <?php echo gs_sa_email() ? '<br>현재: <b>'.lt_h(gs_sa_email()).'</b>' : ''; ?></p>
       <textarea name="google_sa_json" rows="5" placeholder="{ &quot;type&quot;: &quot;service_account&quot;, ... } (바꿀 때만 입력)"></textarea>
 
+      <?php if (lt_new_plans()) { // 새 요금제가 켜져 있으면 옛 요금제 칸은 숨김 (값은 그대로 보관)
+        foreach (['price_basic' => 9900, 'price_pro' => 19800, 'price_agency' => 49500, 'trial_days' => 14, 'month_discounts' => '{"1":0,"3":0,"6":0,"12":0}'] as $hk => $hd) echo '<input type="hidden" name="'.$hk.'" value="'.$S($hk, $hd).'">'; ?>
+      <h2 style="margin-top:20px">요금</h2>
+      <p class="lt-muted">새 요금제를 쓰고 있어요. 요금은 [알림톡·충전] 화면에서 정해요.</p>
+      <?php } else { ?>
       <h2 style="margin-top:20px">요금</h2>
       <div class="lt-grid c3">
         <div><label>베이직</label><input type="number" name="price_basic" value="<?php echo $S('price_basic', 9900); ?>"></div>
@@ -170,6 +176,7 @@ lt_head('관리자', 'adm');
       <label>무료 체험 일수</label><input type="number" name="trial_days" value="<?php echo $S('trial_days', 14); ?>">
       <label>기간별 할인 <span class="hint">(개월:할인% · 예: {"1":0,"3":0,"6":10,"12":20})</span></label>
       <input type="text" name="month_discounts" value="<?php echo $S('month_discounts', '{"1":0,"3":0,"6":0,"12":0}'); ?>">
+      <?php } ?>
       <div class="lt-row" style="gap:10px;justify-content:flex-start;margin-top:14px"><label class="lt-sw"><input type="checkbox" name="bank_show" value="1" <?php echo lt_setting('bank_show', '0') === '1' ? 'checked' : ''; ?>><i></i></label>
         <b>무통장 입금 신청 보이기</b> <span class="lt-muted">(끄면 회원 화면에 카드 정기결제만 보여요)</span></div>
       <label>입금 계좌 안내</label><textarea name="bank_info" rows="3" placeholder="○○은행 000-0000-0000 (주)금와"><?php echo $S('bank_info'); ?></textarea>
