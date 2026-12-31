@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     lt_check_token();
     $act = lt_in('act');
     $go = function ($t, $msg, $type = 'ok', $extra = '') use ($self) { lt_go($self.'?tab='.$t.$extra, $msg, $type); };
-    if ($act === 'conf') {
+    if ($act === 'conf' || $act === 'test_conn') { // [연결 확인]도 먼저 화면 값을 저장해요 (켜기 스위치가 다시 꺼지지 않게)
         foreach (['wt_id', 'wt_gubun', 'wt_group', 'wt_ip'] as $k) lt_setting_set($k, trim((string)lt_in($k)));
         if (trim((string)lt_in('wt_key')) !== '') lt_setting_set('wt_key', lt_enc(trim((string)lt_in('wt_key'))));
         lt_setting_set('wt_on', lt_in('wt_on') ? '1' : '0');
@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($dsk !== '' && trim((string)lt_in('def_yid')) !== '') { lt_setting_set('wt_default_yid', trim((string)lt_in('def_yid'))); sql_query("update lt_channel set yellow_id='".lt_esc(trim((string)lt_in('def_yid')))."' where sender_key='".lt_esc($dsk)."'"); }
         $mv = lt_in('super_via') ? 'wiset' : 'solapi';
         sql_query("update lt_member set msg_via='{$mv}' where mb_id='".lt_esc($super)."'");
-        $go('conf', '알림톡 설정을 저장했어요.');
+        if ($act === 'conf') $go('conf', '알림톡 설정을 저장했어요.');
     }
     if ($act === 'plans') {
         lt_setting_set('price2_pro', (string)max(0, (int)lt_in('price2_pro')));
@@ -142,7 +142,7 @@ $cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='re
       <div><label>회원 단가 (원/통, 부가세 포함)</label><input type="number" name="msg_price" value="<?php echo lt_msg_price(); ?>" min="1"></div>
     </div>
     <label class="lt-toggle" style="margin-top:10px"><input type="checkbox" name="super_via" value="1" <?php echo $sv === 'wiset' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span>최고관리자(나)도 딜러사로 보내기 · 끄면 지금처럼 솔라피로 보내요</span></label>
-    <p class="lt-muted">⚠️ 딜러사에 이 서버 공인 IP를 8443·8445 포트로 등록해야 연결돼요. 최고관리자는 충전금이 빠지지 않아요.</p>
+    <p class="lt-muted"><?php echo !empty($cn['ok']) ? '' : '⚠️ 딜러사에 이 서버 공인 IP를 8443·8445 포트로 등록해야 연결돼요. '; ?>최고관리자는 충전금이 빠지지 않아요. 스위치를 바꾼 뒤에는 [저장]을 눌러 주세요.</p>
     <div class="lt-actions"><button class="lt-btn">저장</button><button class="lt-btn gray" name="act" value="test_conn">연결 확인</button></div>
   </form>
 
