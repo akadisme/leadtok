@@ -40,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $r = lt_wt_admin('GET', 'v1', 'template/category/all');
         $n = $r['ok'] && is_array($r['data']) ? count($r['data']) : 0;
         if ($n) { lt_setting_set('wt_tpl_cats', json_encode($r['data'], JSON_UNESCAPED_UNICODE)); lt_setting_set('wt_tpl_cats_at', (string)time()); }
+        lt_setting_set('wt_conn', json_encode(['ok' => $n > 0, 't' => date('Y-m-d H:i'), 'msg' => $n ? '' : (string)($r['msg'] ?? '')], JSON_UNESCAPED_UNICODE)); // 마지막 연결 확인 결과
         $go('conf', $n ? '딜러사 연결 성공! 템플릿 카테고리 '.$n.'개를 받았어요.' : '연결 실패: '.($r['msg'] ?? '').' — custGubun 값과, 딜러사에 이 서버 IP를 등록했는지 확인해 주세요.', $n ? 'ok' : 'err');
     }
     if ($act === 'def_token') {
@@ -119,7 +120,11 @@ $cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='re
 
 <?php if ($tab === 'conf') { $sv = sql_fetch("select msg_via from lt_member where mb_id='".lt_esc($super)."'")['msg_via'] ?? 'solapi'; $def = lt_default_channel(); $dq = json_decode((string)get_session('lt_wt_def'), true); ?>
   <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="conf">
-    <h2>딜러사(엠앤와이즈) 연결</h2>
+    <?php $cn = json_decode((string)lt_setting('wt_conn', ''), true); ?>
+    <div class="lt-row" style="justify-content:flex-start;gap:10px;flex-wrap:wrap"><h2 style="margin:0">딜러사(엠앤와이즈) 연결</h2>
+      <?php if (!$cn) echo '<span class="lt-badge">아직 [연결 확인] 전</span>';
+            elseif ($cn['ok']) echo '<span class="lt-badge green" style="font-size:14px">✅ 연결 완료 · '.lt_h($cn['t']).' 확인</span>';
+            else echo '<span class="lt-badge red" style="font-size:14px">⚠️ 연결 안 됨 · '.lt_h($cn['t']).'</span> <span class="lt-muted">'.lt_h($cn['msg']).'</span>'; ?></div>
     <div class="lt-grid c2">
       <label class="lt-toggle"><input type="checkbox" name="wt_on" value="1" <?php echo lt_setting('wt_on') === '1' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>딜러사 알림톡 켜기</b> · 회원 알림톡·충전금·발송 화면이 열려요</span></label>
       <label class="lt-toggle"><input type="checkbox" name="wt_fake" value="1" <?php echo $c['fake'] ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span>테스트 모드 · 실제로 보내지 않고 성공 처리</span></label>
