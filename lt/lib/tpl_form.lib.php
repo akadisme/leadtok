@@ -210,8 +210,8 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
       <label>템플릿 이름 <span class="hint">· 받는 사람에게는 보이지 않아요 (예: 상담 접수 알림)</span></label>
       <input type="text" name="name" id="tpName" value="<?php echo lt_h($t['name']); ?>" maxlength="100" required>
       <div class="tp-only tp-TEXT">
-        <label>강조 제목 <span class="hint">· 50자 이내 · 변수 사용 가능</span></label><input type="text" name="emTitle" id="tpTitle" value="<?php echo lt_h($t['title']); ?>" maxlength="50" placeholder="예: 상담 접수 완료">
         <label>강조 보조 문구 <span class="hint">· 50자 이내 · 제목 위에 작게 보여요</span></label><input type="text" name="emSub" id="tpSub" value="<?php echo lt_h($t['subtitle']); ?>" maxlength="50" placeholder="예: 그린파크 시티">
+        <label>강조 제목 <span class="hint">· 50자 이내 · 변수 사용 가능</span></label><input type="text" name="emTitle" id="tpTitle" value="<?php echo lt_h($t['title']); ?>" maxlength="50" placeholder="예: 상담 접수 완료">
       </div>
       <label>내용 <span class="hint">· 바뀌는 곳은 #{고객명} 처럼 써요</span></label>
       <textarea name="content" id="tpContent" rows="9" required placeholder="#{고객명}님, 상담 신청이 접수되었습니다."><?php echo lt_h($t['content']); ?></textarea>
