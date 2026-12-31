@@ -159,8 +159,8 @@ lt_head('관리자', 'adm');
       <h2>구글 (당근 시트 읽기)</h2>
       <?php if (function_exists('gs_sa_email') && gs_sa_email() !== '') echo '<p>✅ 연결됨 · 회원이 당근 시트를 공유할 메일: <b>'.lt_h(gs_sa_email()).'</b></p>'; ?>
       <p class="lt-muted">구글 클라우드에서 만든 <b>서비스 계정 JSON 키</b> 내용을 통째로 붙여넣어 주세요.
-        <?php echo gs_sa_email() ? '<br>현재: <b>'.lt_h(gs_sa_email()).'</b>' : ''; ?></p>
-      <textarea name="google_sa_json" rows="5" placeholder="{ &quot;type&quot;: &quot;service_account&quot;, ... } (바꿀 때만 입력)"></textarea>
+</p>
+      <textarea name="google_sa_json" rows="5" placeholder="<?php echo gs_sa_email() ? '✔ 저장됨 · 바꿀 때만 새 키 내용을 붙여 넣으세요' : '{ &quot;type&quot;: &quot;service_account&quot;, ... } 내려받은 키 파일 내용을 통째로 붙여 넣으세요'; ?>"></textarea>
 
       <?php if (lt_new_plans()) { // 새 요금제가 켜져 있으면 옛 요금제 칸은 숨김 (값은 그대로 보관)
         foreach (['price_basic' => 9900, 'price_pro' => 19800, 'price_agency' => 49500, 'trial_days' => 14, 'month_discounts' => '{"1":0,"3":0,"6":0,"12":0}'] as $hk => $hd) echo '<input type="hidden" name="'.$hk.'" value="'.$S($hk, $hd).'">'; ?>
