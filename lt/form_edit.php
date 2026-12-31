@@ -247,6 +247,9 @@ var GUESS = <?php echo json_encode((object)$guess, JSON_UNESCAPED_UNICODE); ?>;
 var SAMPLE = {name:'홍길동', phone:'010-1234-5678', time:'<?php echo date('Y-m-d H:i'); ?>', form:<?php echo json_encode($src['name'], JSON_UNESCAPED_UNICODE); ?>, all:'✅ 질문1: 답변\n✅ 질문2: 답변', assignee:'담당자', campaign:'예시 캠페인', adset:'예시 광고 세트'};
 function guess(v){
   var s = String(v).toLowerCase();
+  if (/(상품|현장|업체|브랜드)/.test(s)) return 'fixed';
+  if (/(폼|양식|form)/.test(s)) return 'form';
+  if (/(담당)/.test(s)) return 'assignee';
   if (/(고객명|이름|성명|성함|name)/.test(s)) return 'name';
   if (/(연락처|전화|휴대폰|핸드폰|phone)/.test(s)) return 'phone';
   if (/(일시|시간|날짜|접수)/.test(s)) return 'time';
@@ -272,7 +275,7 @@ function render(){
     sel += '<option value="fixed"'+(cur==='fixed'?' selected':'')+'>직접 입력한 문구</option></select>';
     var row = document.createElement('div'); row.className='lt-row'; row.style.margin='8px 0';
     row.innerHTML = '<input type="hidden" name="var_name[]" value="'+esc(v)+'"><b class="auto" style="min-width:110px">#{'+esc(v)+'}</b>'+sel+
-      '<input type="text" name="var_fixed[]" placeholder="직접 입력" value="'+esc(fx)+'" oninput="render2()" style="'+(cur==='fixed'?'':'display:none')+'">';
+      '<input type="text" name="var_fixed[]" placeholder="'+(/(상품|현장|업체|브랜드)/.test(v)?'예: 그린파크 시티 (비우면 폼 이름)':'직접 입력')+'" value="'+esc(fx)+'" oninput="render2()" style="'+(cur==='fixed'?'':'display:none')+'">';
     box.appendChild(row);
   });
   render2();
@@ -283,7 +286,7 @@ function render2(){
   document.querySelectorAll('#varBox .lt-row').forEach(function(r){
     var n = r.querySelector('[name="var_name[]"]').value, s = r.querySelector('select').value, f = r.querySelector('[name="var_fixed[]"]');
     f.style.display = s==='fixed' ? '' : 'none';
-    vals[n] = s==='fixed' ? (f.value||'-') : (SAMPLE[s] !== undefined ? SAMPLE[s] : (s.indexOf('q:')===0 ? '['+OPTS[s].replace('답변: ','')+' 답변]' : '-'));
+    vals[n] = s==='fixed' ? (f.value||(/(상품|현장|업체|브랜드)/.test(n)&&SAMPLE.form!==undefined?SAMPLE.form:'-')) : (SAMPLE[s] !== undefined ? SAMPLE[s] : (s.indexOf('q:')===0 ? '['+OPTS[s].replace('답변: ','')+' 답변]' : '-'));
   });
   var sub = function(x){ return String(x||'').replace(/#\{([^}]+)\}/g,function(m,n){return vals[n]!==undefined?vals[n]:m;}); };
   ltKakaoRender(document.getElementById('pvKK'), { ch: t.ch, emph: t.emph, sub: sub(t.sub), title: sub(t.title),

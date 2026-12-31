@@ -88,6 +88,7 @@ function lt_var_options($src)
 function lt_guess_var($var, $src)
 {
     $v = mb_strtolower($var);
+    if (preg_match('/(상품|현장|업체|브랜드)/u', $v)) return 'fixed'; // 상품명 등: 폼마다 직접 입력 (비우면 폼 이름)
     if (preg_match('/(폼|양식|form)/u', $v)) return 'form'; // '폼이름'이 고객 이름으로 잡히지 않게 먼저
     if (preg_match('/(담당)/u', $v)) return 'assignee';
     if (preg_match('/(고객명|이름|성명|성함|name)/u', $v)) return 'name';
@@ -135,7 +136,7 @@ function lt_build_vars($src, $lead, $assignee = '')
         elseif ($type === 'campaign') $val = $lead['campaign_name'] ?? '';
         elseif ($type === 'adset') $val = $lead['adset_name'] ?? '';
         elseif ($type === 'platform') $val = meta_platform_label($lead['platform'] ?? '');
-        elseif ($type === 'fixed') $val = $m['value'] ?? '';
+        elseif ($type === 'fixed') $val = trim((string)($m['value'] ?? '')) !== '' ? $m['value'] : (preg_match('/(상품|현장|업체|브랜드)/u', $var) ? $src['name'] : '');
         elseif ($type === 'fbtext') $val = '';   // 상담 결과 문구 (보낼 때 채워요)
         elseif (strpos($type, 'q:') === 0) {
             $k = substr($type, 2);
