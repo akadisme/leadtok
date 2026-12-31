@@ -344,7 +344,8 @@ function lt_tpl_save($mb_id, $sk, $type, $edit_id = 0, $inspect = false)
 {
     $d = lt_tpl_post_fields();
     if ($d['templateName'] === '' || trim($d['templateContent']) === '') return ['ok' => false, 'msg' => '템플릿 이름과 내용을 넣어 주세요.', 'id' => 0];
-    if (mb_strlen($d['templateContent']) > 1000) return ['ok' => false, 'msg' => '내용은 1,000자까지 쓸 수 있어요.', 'id' => 0];
+    if (mb_strlen($d['templateContent']) > 1300) return ['ok' => false, 'msg' => '내용은 1,300자까지 쓸 수 있어요.', 'id' => 0];
+    if ($type === 'G' && in_array($d['templateMessageType'], ['AD', 'MI'], true)) return ['ok' => false, 'msg' => '공용(그룹) 템플릿에는 [채널 추가] 버튼을 넣을 수 없어요. 버튼을 빼고 저장해 주세요.', 'id' => 0];
     $old = $edit_id ? lt_tpl_row($edit_id) : null;
     if ($old && ($old['mb_id'] !== $mb_id)) return ['ok' => false, 'msg' => '고칠 수 없는 템플릿이에요.', 'id' => 0];
     if ($old) {
@@ -403,7 +404,7 @@ function lt_tpl_form_html($t, $cats, $hidden = [])
       <div class="lt-grid c2"><div><label>강조 제목 (#{변수} 가능)</label><input type="text" name="emTitle" id="tpTitle" value="<?php echo lt_h($t['title']); ?>" maxlength="50"></div>
         <div><label>강조 보조 문구</label><input type="text" name="emSub" id="tpSub" value="<?php echo lt_h($t['subtitle']); ?>" maxlength="50"></div></div>
     </div>
-    <label>내용 <span class="hint">· 바뀌는 곳은 #{고객명} 처럼 써요 · 1,000자까지</span></label>
+    <label>내용 <span class="hint">· 바뀌는 곳은 #{고객명} 처럼 써요 · 1,300자까지</span></label>
     <textarea name="content" id="tpContent" rows="10" maxlength="1000" required><?php echo lt_h($t['content']); ?></textarea>
     <div class="tp-vars"><?php foreach (['고객명', '연락처', '접수일시', '문의내용', '현장명', '담당자'] as $v) echo '<button type="button" class="lt-btn xs gray" data-v="#{'.$v.'}">#{'.$v.'}</button> '; ?>
       <span class="lt-muted" id="tpCount">0 / 1000</span></div>
