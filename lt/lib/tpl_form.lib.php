@@ -147,7 +147,7 @@ function lt_tpl_save($mb_id, $sk, $type, $edit_id = 0, $inspect = false)
             $files[] = ['name' => $n, 'tmp_name' => $_FILES['insp_files']['tmp_name'][$i]];
         }
     $q = $files ? lt_wt_tpl_request_file($sk, $type, $code, $comment !== '' ? $comment : '검수 부탁드립니다.', $files) : lt_wt_tpl_request($sk, $type, $code, $comment);
-    if ($q['ok']) sql_query("update lt_tpl set insp='REQ', updated_at='".lt_now()."' where id='{$id}'");
+    if ($q['ok']) { sql_query("update lt_tpl set insp='REQ', updated_at='".lt_now()."' where id='{$id}'"); lt_mail_tpl(lt_tpl_row($id), 'req'); }
     return ['ok' => true, 'msg' => $q['ok'] ? '등록하고 검수를 신청했어요. 보통 1~2 영업일 안에 결과가 나와요.' : '저장했지만 검수 신청 실패: '.$q['msg'], 'id' => $id];
 }
 

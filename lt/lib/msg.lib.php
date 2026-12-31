@@ -159,6 +159,7 @@ function lt_tpl_sync($where = "insp in ('REQ','REG') and deleted=0", $limit = 50
         $before = $t['insp'];
         lt_tpl_store($t['mb_id'], $g['data'], lt_tpl_row_as_wt($t)); // 응답에 빠진 칸은 지금 값 그대로
         $after = $g['data']['inspectionStatus'] ?? $before;
+        if ($before !== $after && in_array($after, ['APR', 'REJ'], true) && function_exists('lt_mail_tpl')) lt_mail_tpl(lt_tpl_row((int)$t['id']), $after === 'APR' ? 'apr' : 'rej');
         if ($before !== $after && $t['mb_id'] !== '' && in_array($after, ['APR', 'REJ'], true))
             lt_push($t['mb_id'], 'tpl_result', $after === 'APR' ? '✅ 알림톡 템플릿이 승인됐어요' : '❌ 알림톡 템플릿이 반려됐어요',
                 "'".$t['name']."' ".($after === 'APR' ? '템플릿을 이제 쓸 수 있어요.' : '템플릿이 반려됐어요. 사유를 확인하고 고쳐서 다시 신청해 주세요.'), 'kakao.php?tab=tpl');
@@ -343,7 +344,7 @@ function lt_tpl_action($mb_id, $id, $act)
     $t = lt_tpl_row($id);
     if (!$t || $t['mb_id'] !== $mb_id) return ['ok' => false, 'msg' => '템플릿을 찾지 못했어요.'];
     $r = ['ok' => true, 'msg' => ''];
-    if ($act === 'inspect') { $r = lt_wt_tpl_request($t['sender_key'], $t['key_type'], $t['code']); if ($r['ok']) sql_query("update lt_tpl set insp='REQ' where id='".(int)$id."'"); $r['msg'] = $r['ok'] ? '검수를 신청했어요.' : '실패: '.$r['msg']; }
+    if ($act === 'inspect') { $r = lt_wt_tpl_request($t['sender_key'], $t['key_type'], $t['code']); if ($r['ok']) sql_query("update lt_tpl set insp='REQ' where id='".(int)$id."'"); if ($r['ok']) lt_mail_tpl($t, 'req'); $r['msg'] = $r['ok'] ? '검수를 신청했어요.' : '실패: '.$r['msg']; }
     elseif ($act === 'cancel') { $r = lt_wt_tpl_cancel_request($t['sender_key'], $t['key_type'], $t['code']); if ($r['ok']) sql_query("update lt_tpl set insp='REG' where id='".(int)$id."'"); $r['msg'] = $r['ok'] ? '검수를 취소했어요. 이제 고칠 수 있어요.' : '실패: '.$r['msg']; }
     elseif ($act === 'unapprove') { $r = lt_wt_tpl_cancel_approval($t['sender_key'], $t['key_type'], $t['code']); if ($r['ok']) sql_query("update lt_tpl set insp='REG' where id='".(int)$id."'"); $r['msg'] = $r['ok'] ? '승인을 취소했어요. 고친 뒤 다시 검수를 신청해 주세요.' : '실패: '.$r['msg']; }
     elseif ($act === 'wake') { $r = lt_wt_tpl_dormant_release($t['sender_key'], $t['key_type'], $t['code']); if ($r['ok']) sql_query("update lt_tpl set dormant=0 where id='".(int)$id."'"); $r['msg'] = $r['ok'] ? '휴면을 풀었어요.' : '실패: '.$r['msg']; }

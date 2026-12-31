@@ -98,7 +98,7 @@ lt_head('내 정보', 'my');
     <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="otp">
       <div class="lt-row"><h2 style="margin:0">🔐 2단계 인증</h2><label class="lt-sw"><input type="checkbox" name="otp_on" value="1" <?php echo !empty($lm['otp_on']) ? 'checked' : ''; ?> onchange="this.form.submit()" <?php echo !$otp_ready && empty($lm['otp_on']) ? 'disabled' : ''; ?>><i></i></label></div>
       <p class="lt-muted">켜 두면 처음 보는 기기에서 로그인할 때 휴대폰(<?php echo lt_h(lt_phone_fmt($member['mb_hp']) ?: '번호 없음'); ?>) 카카오톡으로 인증번호를 한 번 더 확인해요. 한 번 인증한 기기는 다시 묻지 않아요.<?php echo !$otp_ready ? '<br>· 지금은 준비 중이에요.' : ''; ?></p>
-      <p class="lt-muted">새 기기에서 로그인하면 2단계 인증과 상관없이 앱으로 알려 드려요.</p>
+      <p class="lt-muted">새 기기에서 로그인하면 2단계 인증과 상관없이 앱과 메일로 알려 드려요.</p>
     </form>
     <div class="lt-card"><h2>최근 로그인</h2>
       <table class="lt-table"><?php $n = 0; while ($l = sql_fetch_array($logs)) { $n++; echo '<tr><td>'.substr($l['created_at'], 2, 14).'</td><td>'.lt_h(lt_ua_label($l['ua'])).'</td><td class="lt-muted">'.lt_h($l['ip']).'</td></tr>'; } if (!$n) echo '<tr><td class="lt-muted">기록이 없어요.</td></tr>'; ?></table>

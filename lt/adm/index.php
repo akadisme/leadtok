@@ -33,6 +33,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         lt_push($o['mb_id'], 'paid', '✅ 입금이 확인됐어요', $plan_names[$o['plan']].' '.$o['months'].'개월을 열어 드렸어요. '.$exp.'까지 쓸 수 있어요.', 'plan.php');
         lt_go(LT_URL.'/adm/?tab=orders', $o['mb_id'].' 님 '.$plan_names[$o['plan']].' '.$o['months'].'개월 · '.$exp.'까지 열어 드렸어요.');
     }
+    if ($act === 'mail_test') {
+        $to = trim((string)lt_in('to'));
+        list($ok, $info) = lt_mail_send($to, '[리드톡] 메일 시험', lt_mail_html('[리드톡] 메일 시험', ['리드톡 메일 시험입니다.', '이 메일이 보이면 검수 알림·로그인 알림·가입 메일 인증 메일도 잘 나가요.'], [['리드톡 열기', G5_URL.'/lt/']]));
+        $hint = strpos($info, '"status":101') !== false || strpos($info, '"status": 101') !== false ? ' (아이디·키가 맞지 않아요)' : (strpos($info, '205') !== false ? ' (다이렉트센드 잔액이 부족해요)' : '');
+        lt_go(LT_URL.'/adm/?tab=settings#mail', $ok ? '✅ 시험 메일을 보냈어요. 메일함(스팸함 포함)을 확인해 주세요.'.(strpos($info, '미등록') !== false ? ' · noreply@leadtok.kr 이 다이렉트센드 발신자로 등록 안 돼서 코디야 발신 주소로 보냈어요.' : '') : '❌ 보내지 못했어요'.$hint.' · '.$info, $ok ? 'ok' : 'err');
+    }
     if ($act === 'settings') {
         $keys = ['site_name', 'meta_app_id', 'meta_config_id', 'meta_scope', 'meta_graph_version', 'meta_verify_token', 'trial_days',
                  'price_basic', 'price_pro', 'price_agency', 'month_discounts', 'bank_info', 'company_name', 'company_ceo', 'company_bizno',
@@ -50,6 +56,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             lt_setting_set('google_sa_json', $sa);
             lt_setting_set('google_token_cache', '');
         }
+        // 메일 (다이렉트센드)
+        foreach (['ds_user', 'ds_sender', 'ds_name'] as $k) lt_setting_set($k, trim((string)lt_in($k)));
+        if (trim(lt_in('ds_key')) !== '') lt_setting_set('ds_key', lt_enc(trim(lt_in('ds_key'))));
+        if (lt_in('ds_key_del')) lt_setting_set('ds_key', '');
+        lt_setting_set('ds_tpl_mail', lt_in('ds_tpl_mail') ? '1' : '0');
+        lt_setting_set('ds_login_mail', lt_in('ds_login_mail') ? '1' : '0');
+        sql_query("update {$g5['config_table']} set cf_email_use='".(lt_in('cf_email_use') ? 1 : 0)."', cf_use_email_certify='".(lt_in('cf_use_email_certify') ? 1 : 0)."'");
         lt_go(LT_URL.'/adm/?tab=settings', '설정을 저장했어요.');
     }
 }
@@ -175,6 +188,27 @@ lt_head('관리자', 'adm');
       <label>통신판매업 신고번호</label><input type="text" name="company_mailorder" value="<?php echo $S('company_mailorder'); ?>">
       <label>방침 시행일</label><input type="text" name="privacy_date" value="<?php echo $S('privacy_date', date('Y-m-d')); ?>">
     </div>
+    <div class="lt-card" id="mail" style="scroll-margin-top:80px">
+      <h2>메일 (다이렉트센드)</h2>
+      <?php $dc = lt_ds_conf(); ?>
+      <p><?php echo $dc['from'] === 'lt' ? '✅ 아래에 넣은 다이렉트센드 계정으로 보내요.' : ($dc['from'] === 'codiya' ? '✅ <b>코디야 다이렉트센드 설정</b>을 그대로 써요. 따로 넣을 건 없어요.' : '⚠️ 다이렉트센드 설정을 찾지 못했어요. 아래 아이디·API 키를 넣어 주세요.'); ?></p>
+      <label class="lt-toggle"><input type="checkbox" name="ds_tpl_mail" value="1" <?php echo lt_setting('ds_tpl_mail', '1') === '1' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>템플릿 검수 메일</b> · 검수 요청·승인·반려를 회원 가입 메일로 (공용 템플릿은 최고관리자 메일로)</span></label>
+      <label class="lt-toggle"><input type="checkbox" name="ds_login_mail" value="1" <?php echo lt_setting('ds_login_mail', '1') === '1' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>새로운 환경 로그인 메일</b> · 처음 보는 기기로 로그인하면 시각·IP·기기를 메일로</span></label>
+      <label class="lt-toggle"><input type="checkbox" name="cf_email_use" value="1" <?php echo !empty($config['cf_email_use']) ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>사이트 메일 쓰기</b> · 비밀번호 찾기 등 그누보드 기본 메일 (가입 메일 인증에 꼭 필요)</span></label>
+      <label class="lt-toggle"><input type="checkbox" name="cf_use_email_certify" value="1" <?php echo !empty($config['cf_use_email_certify']) ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>가입 메일 인증</b> · 가입 후 메일의 링크를 눌러야 로그인돼요</span></label>
+      <div class="lt-grid c2" style="margin-top:10px">
+        <div><label>보내는 메일</label><input type="text" name="ds_sender" value="<?php echo $S('ds_sender', 'noreply@leadtok.kr'); ?>"></div>
+        <div><label>보내는 이름</label><input type="text" name="ds_name" value="<?php echo $S('ds_name', '리드톡'); ?>"></div>
+      </div>
+      <details style="margin-top:8px"><summary class="lt-muted">다른 다이렉트센드 계정 쓰기 (보통은 비워 두세요)</summary>
+        <div class="lt-grid c2" style="margin-top:8px">
+          <div><label>다이렉트센드 아이디</label><input type="text" name="ds_user" value="<?php echo $S('ds_user'); ?>" autocomplete="off" placeholder="비우면 코디야 설정 사용"></div>
+          <div><label>API 키 <?php echo lt_setting('ds_key', '') !== '' ? '<span class="lt-badge green">저장됨</span>' : ''; ?></label><input type="password" name="ds_key" autocomplete="off" placeholder="<?php echo lt_setting('ds_key', '') !== '' ? '✔ 저장됨 · 바꿀 때만 새로 입력' : '비우면 코디야 설정 사용'; ?>"></div>
+        </div>
+        <?php if (lt_setting('ds_key', '') !== '') { ?><label class="lt-toggle"><input type="checkbox" name="ds_key_del" value="1"><span class="lt-toggle-ui"></span><span>저장한 키 지우기 (코디야 설정으로 돌아가기)</span></label><?php } ?>
+      </details>
+      <p class="lt-muted" style="margin-top:8px">보내는 메일이 다이렉트센드에 발신자로 등록 안 돼 있으면 코디야 발신 주소로 대신 보내요. 메일 아래에는 고객센터 채팅 버튼이 들어가요.</p>
+    </div>
     <div class="lt-card">
       <h2>카드 정기결제 (KG이니시스)</h2>
       <?php $ic = lt_ini_conf(); $iw = lt_ini_ready(); ?>
@@ -191,6 +225,11 @@ lt_head('관리자', 'adm');
     </div>
   </div>
   <div class="lt-actions"><button class="lt-btn">설정 저장</button></div>
+  </form>
+  <form method="post" class="lt-card lt-form" style="margin-top:14px"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="mail_test">
+    <h2>📧 메일 시험 보내기</h2>
+    <div class="lt-row" style="gap:8px;justify-content:flex-start"><input type="text" name="to" value="<?php echo lt_h($member['mb_email']); ?>" style="max-width:300px"><button class="lt-btn">시험 메일 보내기</button></div>
+    <p class="lt-muted">설정을 바꿨다면 먼저 [설정 저장]을 눌러 주세요. 오류 101 아이디·키 불일치 · 103 보내는 메일 미등록 · 205 잔액 부족</p>
   </form>
 
 <?php } elseif ($tab === 'bills') {
