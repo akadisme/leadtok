@@ -17,3 +17,26 @@ function lt_ds_mailer_hook($fname, $fmail = '', $to = '', $subject = '', $conten
     list($ok) = lt_mail_send($to, $subject, $content, '리드톡');
     return $ok ? array('return' => true) : $fname;                 // 실패하면 기존 방식으로 한 번 더
 }
+
+/* ---------- 메일 인증번호: 가입·메일 바꿀 때 인증을 마쳤는지 확인 ---------- */
+function lt_mc_on()
+{
+    return lt_ml_set('ds_mail_code', '1') === '1' && lt_ds_conf()['from'] !== '';
+}
+function lt_mc_need($w)
+{
+    global $member;
+    if (!lt_mc_on()) return false;
+    $email = strtolower(trim((string)($_POST['mb_email'] ?? '')));
+    if ($w === '') return true;
+    return $w === 'u' && $email !== strtolower(trim((string)($member['mb_email'] ?? '')));
+}
+add_event('register_form_update_before', 'lt_mc_before', 10, 2);
+function lt_mc_before($mb_id, $w)
+{
+    if (!lt_mc_need($w)) return;
+    $email = strtolower(trim((string)($_POST['mb_email'] ?? '')));
+    if ($email === '' || get_session('lt_mc_ok') !== $email) alert('메일 인증번호를 확인해 주세요. 이메일 칸 옆 [인증번호 받기]를 눌러 받은 6자리 숫자를 넣어 주세요.');
+}
+add_event('register_form_update_after', 'lt_mc_after', 10, 2);
+function lt_mc_after($mb_id, $w) { set_session('lt_mc_ok', ''); }

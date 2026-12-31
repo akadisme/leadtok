@@ -129,6 +129,36 @@ if ($config['cf_cert_use'] && ($config['cf_cert_simple'] || $config['cf_cert_ipi
 
 	                <input type="hidden" name="old_email" value="<?php echo $member['mb_email'] ?>">
 	                <input type="text" name="mb_email" value="<?php echo isset($member['mb_email'])?$member['mb_email']:''; ?>" id="reg_mb_email" required class="frm_input email full_input required" size="70" maxlength="100" placeholder="E-mail">
+	                <?php if (function_exists('lt_mc_on') && lt_mc_on()) { ?>
+	                <div id="lt_mc" style="margin-top:8px">
+	                    <div style="display:flex;gap:6px">
+	                        <button type="button" id="lt_mc_send" class="btn_frmline" style="flex:none;height:40px;padding:0 14px;border-radius:8px;border:1px solid #10B981;background:#fff;color:#10B981;font-weight:700;cursor:pointer">인증번호 받기</button>
+	                        <input type="text" id="lt_mc_code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="메일로 받은 6자리" class="frm_input" style="flex:1;min-width:0;display:none">
+	                        <button type="button" id="lt_mc_check" style="flex:none;height:40px;padding:0 14px;border-radius:8px;border:0;background:#10B981;color:#fff;font-weight:700;cursor:pointer;display:none">확인</button>
+	                    </div>
+	                    <p id="lt_mc_msg" style="margin:6px 0 0;font-size:13px;color:#888"><?php echo $w == '' ? '메일로 받은 인증번호를 넣어야 가입할 수 있어요. 메일 제목에 번호가 보여요.' : '메일을 바꾸면 새 메일로 인증번호를 받아 확인해 주세요.'; ?></p>
+	                </div>
+	                <script>
+	                (function(){
+	                    var em=document.getElementById('reg_mb_email'), msg=document.getElementById('lt_mc_msg'), code=document.getElementById('lt_mc_code'), sendB=document.getElementById('lt_mc_send'), chkB=document.getElementById('lt_mc_check');
+	                    window.lt_mc_done=''; window.lt_mc_orig=<?php echo json_encode($w == 'u' ? strtolower(trim((string)$member['mb_email'])) : ''); ?>;
+	                    function say(t,ok){ msg.textContent=t; msg.style.color= ok===true?'#10B981':(ok===false?'#D93025':'#888'); }
+	                    function post(d){ var b=new URLSearchParams(); for(var k in d) b.append(k,d[k]); return fetch('<?php echo G5_URL; ?>/lt/mail_code.php',{method:'POST',body:b,credentials:'same-origin'}).then(function(r){return r.json();}); }
+	                    em.addEventListener('input',function(){ if(window.lt_mc_done && window.lt_mc_done!==em.value.trim().toLowerCase()){ window.lt_mc_done=''; sendB.textContent='인증번호 받기'; say('메일이 바뀌어서 다시 인증해 주세요.'); } });
+	                    sendB.onclick=function(){
+	                        var v=em.value.trim(); if(!v){ say('메일 주소를 먼저 넣어 주세요.',false); em.focus(); return; }
+	                        sendB.disabled=true; say('보내는 중이에요…');
+	                        post({act:'send',email:v}).then(function(j){ sendB.disabled=false; say(j.msg,j.ok); if(j.ok){ sendB.textContent='다시 받기'; code.style.display=''; chkB.style.display=''; code.value=''; code.focus(); } }).catch(function(){ sendB.disabled=false; say('보내지 못했어요. 인터넷 연결을 확인해 주세요.',false); });
+	                    };
+	                    function check(){
+	                        post({act:'check',email:em.value.trim(),code:code.value}).then(function(j){ say(j.msg,j.ok); if(j.ok){ window.lt_mc_done=em.value.trim().toLowerCase(); code.style.display='none'; chkB.style.display='none'; sendB.textContent='✓ 인증 완료'; } });
+	                    }
+	                    chkB.onclick=check;
+	                    code.addEventListener('input',function(){ code.value=code.value.replace(/\D/g,''); if(code.value.length===6) check(); });
+	                    code.addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); check(); } });
+	                })();
+	                </script>
+	                <?php } ?>
 	            </li>
 	
 	            <?php if ($config['cf_use_homepage']) {  ?>
@@ -542,6 +572,15 @@ function fregisterform_submit(f)
         if (msg) {
             alert(msg);
             f.reg_mb_email.select();
+            return false;
+        }
+    }
+    // 메일 인증번호
+    if (document.getElementById('lt_mc')) {
+        var lv = f.mb_email.value.trim().toLowerCase();
+        if ((f.w.value == "" || lv !== window.lt_mc_orig) && window.lt_mc_done !== lv) {
+            alert('메일 인증번호를 확인해 주세요.\n이메일 칸 옆 [인증번호 받기]를 눌러 받은 6자리 숫자를 넣어 주세요.');
+            document.getElementById('lt_mc_send').focus();
             return false;
         }
     }

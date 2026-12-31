@@ -62,7 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (lt_in('ds_key_del')) lt_setting_set('ds_key', '');
         lt_setting_set('ds_tpl_mail', lt_in('ds_tpl_mail') ? '1' : '0');
         lt_setting_set('ds_login_mail', lt_in('ds_login_mail') ? '1' : '0');
-        sql_query("update {$g5['config_table']} set cf_email_use='".(lt_in('cf_email_use') ? 1 : 0)."', cf_use_email_certify='".(lt_in('cf_use_email_certify') ? 1 : 0)."'");
+        lt_setting_set('ds_mail_code', lt_in('ds_mail_code') ? '1' : '0');
+        sql_query("update {$g5['config_table']} set cf_email_use='".(lt_in('cf_email_use') ? 1 : 0)."', cf_use_email_certify='0'"); // 링크 인증은 쓰지 않고 인증번호로
         lt_go(LT_URL.'/adm/?tab=settings', '설정을 저장했어요.');
     }
 }
@@ -194,8 +195,8 @@ lt_head('관리자', 'adm');
       <p><?php echo $dc['from'] === 'lt' ? '✅ 아래에 넣은 다이렉트센드 계정으로 보내요.' : ($dc['from'] === 'codiya' ? '✅ <b>코디야 다이렉트센드 설정</b>을 그대로 써요. 따로 넣을 건 없어요.' : '⚠️ 다이렉트센드 설정을 찾지 못했어요. 아래 아이디·API 키를 넣어 주세요.'); ?></p>
       <label class="lt-toggle"><input type="checkbox" name="ds_tpl_mail" value="1" <?php echo lt_setting('ds_tpl_mail', '1') === '1' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>템플릿 검수 메일</b> · 검수 요청·승인·반려를 회원 가입 메일로 (공용 템플릿은 최고관리자 메일로)</span></label>
       <label class="lt-toggle"><input type="checkbox" name="ds_login_mail" value="1" <?php echo lt_setting('ds_login_mail', '1') === '1' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>새로운 환경 로그인 메일</b> · 처음 보는 기기로 로그인하면 시각·IP·기기를 메일로</span></label>
-      <label class="lt-toggle"><input type="checkbox" name="cf_email_use" value="1" <?php echo !empty($config['cf_email_use']) ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>사이트 메일 쓰기</b> · 비밀번호 찾기 등 그누보드 기본 메일 (가입 메일 인증에 꼭 필요)</span></label>
-      <label class="lt-toggle"><input type="checkbox" name="cf_use_email_certify" value="1" <?php echo !empty($config['cf_use_email_certify']) ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>가입 메일 인증</b> · 가입 후 메일의 링크를 눌러야 로그인돼요</span></label>
+      <label class="lt-toggle"><input type="checkbox" name="cf_email_use" value="1" <?php echo !empty($config['cf_email_use']) ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>사이트 메일 쓰기</b> · 비밀번호 찾기 등 그누보드 기본 메일</span></label>
+      <label class="lt-toggle"><input type="checkbox" name="ds_mail_code" value="1" <?php echo lt_setting('ds_mail_code', '1') === '1' ? 'checked' : ''; ?>><span class="lt-toggle-ui"></span><span><b>가입 메일 인증번호</b> · 가입할 때(회원정보에서 메일을 바꿀 때도) 메일로 받은 6자리 숫자를 넣어야 해요 · 메일 제목에 번호가 보여요</span></label>
       <div class="lt-grid c2" style="margin-top:10px">
         <div><label>보내는 메일</label><input type="text" name="ds_sender" value="<?php echo $S('ds_sender', 'noreply@leadtok.kr'); ?>"></div>
         <div><label>보내는 이름</label><input type="text" name="ds_name" value="<?php echo $S('ds_name', '리드톡'); ?>"></div>

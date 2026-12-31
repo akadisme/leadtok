@@ -426,3 +426,13 @@ CREATE TABLE IF NOT EXISTS `lt_api_nonce` (
   PRIMARY KEY (`k`),
   KEY `t` (`t`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `lt_mail_code` (
+  `id` int NOT NULL AUTO_INCREMENT,
+  `email` varchar(255) NOT NULL DEFAULT '',
+  `ip` varchar(45) NOT NULL DEFAULT '',
+  `created_at` datetime NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `ip` (`ip`,`created_at`),
+  KEY `email` (`email`,`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
