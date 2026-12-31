@@ -146,6 +146,29 @@ $cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='re
     <div class="lt-actions"><button class="lt-btn">저장</button><button class="lt-btn gray" name="act" value="test_conn">연결 확인</button></div>
   </form>
 
+  <div class="lt-card lt-form">
+    <h2>리드톡 기본 채널</h2>
+    <p class="lt-muted" style="margin-top:-4px">자기 카카오 채널이 없는 회원은 이 채널 이름으로 알림톡이 가요.</p>
+    <?php if ($def) { ?>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:12px 0">
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px"><div class="lt-muted">채널</div><b style="font-size:17px"><?php echo lt_h(($def['name'] ?: '리드톡').($def['yellow_id'] ? ' · '.$def['yellow_id'] : '')); ?></b><div style="margin-top:6px"><span class="lt-badge green">✅ 등록 완료</span></div></div>
+      <div style="border:1px solid var(--line);border-radius:12px;padding:14px"><div class="lt-muted">발신프로필 그룹</div>
+        <?php if ($def['in_group']) { ?><b style="font-size:17px">✅ 그룹에 들어가 있어요</b><div class="lt-muted" style="margin-top:6px">공용 템플릿을 이 채널과 회원 채널 모두에서 쓸 수 있어요</div>
+        <?php } else { ?><b style="font-size:17px;color:#d63c3c">⚠️ 그룹에 안 들어가 있어요</b><div class="lt-muted" style="margin-top:6px">그룹키를 넣고 위 [저장]을 누르면 자동으로 들어가요</div><?php } ?></div>
+    </div>
+    <?php } else { ?><div class="lt-alert warn" style="margin:12px 0">아직 기본 채널이 없어요. 위 [발신 프로필키] 칸에 넣고 저장하거나, 아래에서 인증번호로 등록해 주세요.</div><?php } ?>
+    <details <?php echo !$def || $dq ? 'open' : ''; ?> style="margin-top:6px"><summary><b><?php echo $def ? '다른 채널로 바꾸기' : '인증번호로 등록하기'; ?></b></summary>
+    <form method="post" style="margin-top:10px"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="def_token">
+      <div class="lt-grid c2"><div><label>채널 검색용 아이디</label><input type="text" name="yellowId" value="<?php echo lt_h($dq['y'] ?? ''); ?>" placeholder="@readtik"></div>
+        <div><label>채널 관리자 휴대폰</label><input type="text" inputmode="tel" name="phone" value="<?php echo lt_h($dq['p'] ?? ''); ?>"></div></div>
+      <div class="lt-actions" style="margin-top:14px"><button class="lt-btn gray">인증번호 받기</button></div></form>
+    <?php if ($dq) { ?><form method="post" style="margin-top:12px"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="def_create">
+      <div class="lt-grid c2"><div><label>인증번호</label><input type="text" name="token"></div>
+        <div><label>업종</label><select name="categoryCode"><?php foreach (lt_wt_sender_categories() as $x) echo '<option value="'.lt_h($x['code'] ?? '').'">'.lt_h($x['name'] ?? '').'</option>'; ?></select></div></div>
+      <div class="lt-actions" style="margin-top:14px"><button class="lt-btn">기본 채널 등록</button></div></form><?php } ?>
+    </details>
+  </div>
+
   <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="plans">
     <h2>새 요금제 (베이직 무료 · 프로 · 대행사)</h2>
     <label class="lt-toggle"><input type="checkbox" name="new_plans" value="1" <?php echo lt_new_plans() ? 'checked' : ''; ?> onchange="if(this.checked&&!confirm('새 요금제를 켤까요?\n· 무료 체험 회원 → 베이직(무료)\n· 유료 회원 → 남은 기간을 새 요금 기준으로 바꿔 바로 적용\n· 이니시스 심사가 끝난 뒤에 켜 주세요')){this.checked=false}"><span class="lt-toggle-ui"></span><span><b>새 요금제 켜기</b><?php echo lt_setting('new_plans_migrated') ? ' · 회원 옮기기 완료 '.substr(lt_setting('new_plans_migrated'), 0, 16) : ''; ?></span></label>
@@ -158,25 +181,6 @@ $cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='re
     <label>발송 현황 화면 공지 <span class="hint">· 회원 [발송 현황]에 보여요</span></label><textarea name="console_notice" rows="2"><?php echo lt_h(lt_setting('console_notice', '')); ?></textarea>
     <div class="lt-actions"><button class="lt-btn">저장</button></div>
   </form>
-
-  <div class="lt-card lt-form">
-    <h2>리드톡 기본 채널</h2>
-    <p class="lt-muted">내 채널이 없는 회원은 이 채널로 보내요. 지금: <?php echo $def ? '<b>'.lt_h(lt_channel_label($def)).'</b> · 그룹 '.($def['in_group'] ? '들어감' : '<span style="color:#d63c3c">안 들어감</span>') : '<b>없음</b>'; ?></p>
-    <form method="post"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="def_token">
-      <div class="lt-grid c2"><div><label>채널 검색용 아이디</label><input type="text" name="yellowId" value="<?php echo lt_h($dq['y'] ?? ($def['yellow_id'] ?? '')); ?>" placeholder="@리드톡"></div>
-        <div><label>채널 관리자 휴대폰</label><input type="text" inputmode="tel" name="phone" value="<?php echo lt_h($dq['p'] ?? ''); ?>"></div></div>
-      <button class="lt-btn gray">인증번호 받기</button></form>
-    <?php if ($dq) { ?><form method="post" style="margin-top:12px"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="def_create">
-      <div class="lt-grid c2"><div><label>인증번호</label><input type="text" name="token"></div>
-        <div><label>업종</label><select name="categoryCode"><?php foreach (lt_wt_sender_categories() as $x) echo '<option value="'.lt_h($x['code'] ?? '').'">'.lt_h($x['name'] ?? '').'</option>'; ?></select></div></div>
-      <button class="lt-btn">기본 채널 등록</button></form><?php } ?>
-    <details style="margin-top:14px"><summary class="lt-muted">발신프로필키를 이미 받았으면 직접 넣기</summary>
-      <form method="post"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="def_manual">
-        <div class="lt-grid c2"><div><label>발신프로필키</label><input type="text" name="sk" value="<?php echo lt_h($def['sender_key'] ?? ''); ?>"></div><div><label>채널 아이디</label><input type="text" name="yid" value="<?php echo lt_h($def['yellow_id'] ?? ''); ?>"></div>
-          <div><label>채널 이름</label><input type="text" name="name" value="<?php echo lt_h($def['name'] ?? '리드톡'); ?>"></div></div>
-        <button class="lt-btn gray">저장</button></form></details>
-  </div>
-
 <?php } elseif ($tab === 'tpl') {
     if (lt_in('mode') === 'edit') { $t = (int)lt_in('id') ? lt_tpl_row((int)lt_in('id')) : null; if ($t && $t['mb_id'] !== '') $t = null;
         echo '<p class="lt-muted">공용 템플릿은 그룹에 든 모든 채널(리드톡 기본 채널 + 회원 채널)에서 바로 쓸 수 있어요. 리드 알림용이면 #{폼이름} #{이름} #{연락처} 같은 변수를 넣어 주세요.</p>';
