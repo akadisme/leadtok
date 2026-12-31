@@ -89,7 +89,7 @@ lt_head('나의 요금제', 'plan');
   <?php if ($in_app) { ?>
   <div class="lt-card"><p style="margin:0">지금은 앱에서 요금제를 바꾸거나 연장할 수 없어요.</p></div>
   <?php } else { ?>
-  <div class="lt-grid c3">
+  <div class="lt-grid c<?php echo count($plans) >= 3 ? 3 : 2; ?>">
     <?php foreach ($plans as $k => $p) { ?>
     <div class="lp-price <?php echo $k === 'pro' ? 'best' : ''; ?>">
       <h3><?php echo lt_h($p['name']); ?></h3>
@@ -98,7 +98,7 @@ lt_head('나의 요금제', 'plan');
       <?php if ($super) { ?>
       <?php } elseif (!empty($p['free']) && !$bill_on) { ?>
         <?php if (lt_member_plan_key($lm) === 'basic') { ?><div class="lt-btn line" style="width:100%;text-align:center;cursor:default">✔ 지금 쓰는 요금제</div>
-        <?php } else { ?><p class="lt-muted" style="text-align:center;margin:8px 0 0">유료 기간이 끝나면 자동으로 베이직(무료)이 돼요</p><?php } ?>
+        <?php } else { ?><p class="lt-muted" style="text-align:center;margin:8px 0 0">유료 기간이 끝나면 자동으로 무료 요금제가 돼요</p><?php } ?>
       <?php } elseif ($bill_on) { ?>
         <?php if ($k === $next) { ?><div class="lt-btn line" style="width:100%;text-align:center;cursor:default"><?php echo $k === $lm['plan'] ? '✔ 지금 쓰는 요금제' : '✔ 다음 결제일부터 적용'; ?></div>
         <?php } else { ?><form method="post"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="next"><input type="hidden" name="plan" value="<?php echo $k; ?>">

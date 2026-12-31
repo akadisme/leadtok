@@ -3,7 +3,7 @@ if (!defined('_GNUBOARD_')) exit;
 $plans = lt_plans();
 $days = (int)lt_setting('trial_days', 14);
 $np = lt_new_plans();
-$trial_txt = $np ? '베이직 무료로 시작' : $days.'일 무료 체험';
+$trial_txt = $np ? '무료로 시작' : $days.'일 무료 체험';
 // 검색엔진·AI 검색용 구조화 정보 (서비스 · 요금 · 자주 묻는 질문)
 $lp_faq = [
     lt_new_plans() ? ['카카오 알림톡을 쓰려면 무엇이 필요한가요?', '충전만 하면 돼요. 내 카카오 채널이 있으면 리드톡에서 바로 연결하고 템플릿을 등록할 수 있고, 채널이 없으면 리드톡 기본 채널로 보낼 수 있어요. 1통 '.lt_msg_price().'원이에요.']
@@ -88,9 +88,9 @@ lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
 <section class="lp-sec" id="price" style="background:#fff">
   <div class="lt-wrap">
     <h2>부담 없는 요금</h2>
-    <p class="sub"><?php echo $np ? '베이직은 무료 · 필요할 때 프로·대행사로 올려요' : $days.'일 무료 체험 후 필요한 요금제를 골라 주세요 · 알림톡 발송비는 연결한 발송 서비스에서 따로 결제돼요'; ?></p>
+    <p class="sub"><?php echo $np ? '구독료 0원 · 페이스북 페이지 2개까지 무료 · 알림톡은 1통 '.lt_msg_price().'원' : $days.'일 무료 체험 후 필요한 요금제를 골라 주세요 · 알림톡 발송비는 연결한 발송 서비스에서 따로 결제돼요'; ?></p>
     <?php if ($np) echo '<div style="margin-bottom:18px">'.lt_included_table_html().'</div>'; ?>
-    <div class="lt-grid c3">
+    <div class="lt-grid c<?php echo count($plans) >= 3 ? 3 : 2; ?>">
       <?php foreach ($plans as $k => $p) { ?>
       <div class="lp-price <?php echo $k === 'pro' ? 'best' : ''; ?>">
         <?php if ($k === 'pro') echo '<span class="lt-badge green">가장 많이 골라요</span>'; ?>
@@ -100,7 +100,7 @@ lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
           <li><?php echo $p['forms'] ? '리드폼 '.$p['forms'].'개' : '리드폼 무제한'; ?></li>
           <li><?php echo $p['leads'] ? '월 리드 '.number_format($p['leads']).'건' : '리드 수 무제한'; ?></li>
           <li><?php echo $p['rr'] ? '담당자 순번 배정' : '담당자 1명 + 관리자'; ?></li>
-          <li><?php echo $p['pages'] ? '페이스북 페이지 '.$p['pages'].'개' : '여러 광고주 페이지 관리'; ?></li>
+          <li><?php echo $p['pages'] ? '페이스북 페이지 '.$p['pages'].'개' : '페이스북 페이지 무제한'; ?></li>
           <li><?php echo $p['excel'] ? '엑셀 받기' : '리드 목록 보기'; ?></li>
           <?php if ($np) echo '<li>'.($p['push'] ? '리드 접수 앱 알림' : '<span class="lt-muted">앱 알림 없음</span>').'</li>'; ?>
         </ul>

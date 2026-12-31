@@ -12,7 +12,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     lt_check_token();
     $act = lt_in('act');
     $go = function ($msg, $t = 'ok', $tb = 'home') { lt_go(LT_URL.'/wallet.php?tab='.$tb, $msg, $t); };
-    if ($in_app && in_array($act, ['charge', 'card'], true)) $go('충전은 PC나 휴대폰 인터넷(크롬·사파리)에서 리드톡에 들어와서 해 주세요.', 'err');
+    if ($in_app && in_array($act, ['charge', 'card'], true)) $go('앱에서는 충전할 수 없어요.', 'err');
     if ($act === 'charge' || $act === 'card') {
         $amount = (int)lt_in('amount');
         if (!in_array($amount, $units, true)) $go('충전 금액을 골라 주세요.', 'err');
@@ -121,7 +121,7 @@ lt_head('결제 및 잔액', 'wallet');
     <small>약 <?php echo number_format(floor((int)$w['balance'] / lt_msg_price())); ?>통 보낼 수 있어요 · 이번 달 사용 <?php echo number_format(max(0, $month_use)); ?>원<?php echo lt_wallet_exempt($mbid) ? ' · 최고관리자는 차감하지 않아요' : ''; ?></small>
   </div>
   <?php if ($in_app) { ?>
-  <div class="lt-card"><b>충전은 앱 밖에서 해 주세요.</b><p class="lt-muted" style="margin:6px 0 0">PC나 휴대폰 인터넷(크롬·사파리)에서 리드톡에 로그인하면 충전할 수 있어요.</p></div>
+  <div class="lt-card"><p class="lt-muted" style="margin:0">앱에서는 잔액과 사용 내역만 볼 수 있어요.</p></div>
   <?php } else { ?>
   <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?>
     <h2>충전하기</h2>

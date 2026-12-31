@@ -2,12 +2,12 @@
 // 카드 정기결제 시작: 주문 확인(결제수단·동의) → 이니시스 결제창(PC 웹표준 / 모바일)
 include_once(dirname(__DIR__).'/_common.php');
 $lm = lt_require_member();
-if (lt_is_app()) lt_go(LT_URL.'/plan.php', '앱에서는 결제할 수 없어요. PC나 휴대폰 인터넷에서 해 주세요.', 'err');
+if (lt_is_app()) lt_go(LT_URL.'/plan.php', '앱에서는 결제할 수 없어요.', 'err');
 if (lt_is_super($member['mb_id'])) lt_go(LT_URL.'/plan.php', '최고관리자는 결제하지 않아도 돼요.', 'err');
 $plans = lt_plans();
 $plan = lt_in('plan');
 if (!isset($plans[$plan])) lt_go(LT_URL.'/plan.php', '요금제를 골라 주세요.', 'err');
-if (!empty($plans[$plan]['free'])) lt_go(LT_URL.'/plan.php', '베이직은 무료라 결제하지 않아도 돼요.');
+if (!empty($plans[$plan]['free'])) lt_go(LT_URL.'/plan.php', '무료 요금제는 결제하지 않아도 돼요.');
 if (!empty($lm['bill_key']) && !empty($lm['auto_renew'])) lt_go(LT_URL.'/plan.php', '이미 카드 정기결제 중이에요. 요금제 변경은 나의 요금제에서 해 주세요.', 'err');
 $why = lt_ini_ready();
 $p = $plans[$plan];

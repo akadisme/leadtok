@@ -196,7 +196,7 @@ function lt_process_lead($lead_id, $force = false)
         return $set('off', '알림톡 꺼짐');
     }
     $plan = lt_member_plan($lm);
-    if (!$force && (!$plan || !empty($plan['push']) || !lt_new_plans())) lt_push_new_lead($lead, $src); // 📥 새 리드 앱 알림 (새 요금제: 프로·대행사만)
+    if (!$force && (!$plan || !empty($plan['push']) || !lt_new_plans())) lt_push_new_lead($lead, $src); // 📥 새 리드 앱 알림 (요금제에 push 가 켜진 경우)
     if (!$plan) return $set('expired', '이용 기간이 끝나 알림톡을 보내지 않았어요');
     if ($plan['leads'] > 0) {
         $used = lt_month_lead_count($lead['mb_id']);

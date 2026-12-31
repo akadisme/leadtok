@@ -101,3 +101,6 @@ if (!sql_fetch("show columns from lt_tpl like 'image_url'"))
     sql_query("alter table lt_tpl add `image_name` varchar(200) NOT NULL DEFAULT '', add `image_url` varchar(500) NOT NULL DEFAULT '', add `header` varchar(50) NOT NULL DEFAULT '', add `highlight` text, add `item` text, add `security` tinyint NOT NULL DEFAULT 0");
 if (!sql_fetch("show columns from lt_msg like 'xtra'")) sql_query("alter table lt_msg add `xtra` text");
 echo "리드톡 테이블 준비 완료\n";
+
+// 새 요금제 금액 바꾸기 (2026-12-31: 무료 페이지 2개 · 스탠다드 15,000원 페이지 5개 · 프로 49,800원 무제한) — 한 번만
+if (lt_setting('plan_v3', '') === '') { lt_setting_set('price2_pro', '15000'); lt_setting_set('price2_agency', '49800'); lt_setting_set('plan_v3', lt_now()); }

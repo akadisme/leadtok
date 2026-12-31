@@ -31,7 +31,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $have = sql_fetch("select count(*) c from lt_fb_page where mb_id='{$mb}' and active=1")['c'];
         $new = 0;
         foreach ($pick as $pid) if (!sql_fetch("select id from lt_fb_page where mb_id='{$mb}' and page_id='".lt_esc($pid)."' and active=1")) $new++;
-        if ($have + $new > $limit) lt_go(LT_URL.'/connect.php', '지금 요금제는 페이지를 '.$limit.'개까지 연결할 수 있어요. 여러 페이지는 대행사 요금제에서 쓸 수 있어요.', 'err');
+        if ($have + $new > $limit) lt_go(LT_URL.'/connect.php', '지금 요금제는 페이지를 '.$limit.'개까지 연결할 수 있어요. 더 연결하려면 요금제를 올려 주세요.', 'err');
     }
 
     $msgs = [];

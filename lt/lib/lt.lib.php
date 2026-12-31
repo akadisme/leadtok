@@ -152,17 +152,17 @@ function lt_contacts_from_text($text)
 }
 
 /* ---------------- 요금제 ---------------- */
-/** 새 요금제(베이직 무료 · 프로 8,900 · 대행사 19,800) 켜졌는지 — 관리자 > 알림톡·충전 > 새 요금제 */
+/** 새 요금제(무료 페이지 2개 · 스탠다드 5개 · 프로 무제한) 켜졌는지 — 관리자 > 알림톡·충전 > 새 요금제 */
 function lt_new_plans() { return lt_setting('new_plans', '0') === '1'; }
 function lt_plans()
 {
-    if (lt_new_plans()) return [
-        'basic'  => ['name' => '베이직', 'price' => 0, 'forms' => 3, 'leads' => 400, 'rr' => false, 'pages' => 1, 'excel' => false, 'push' => false, 'free' => true,
-                     'desc' => '리드폼 3개 · 월 리드 400건 · 담당자 1명 + 관리자'],
-        'pro'    => ['name' => '프로', 'price' => (int)lt_setting('price2_pro', 8900), 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 1, 'excel' => true, 'push' => true,
-                     'desc' => '리드폼·리드 무제한 · 담당자 순번 배정 · 엑셀 받기 · 리드 접수 앱 알림'],
-        'agency' => ['name' => '대행사', 'price' => (int)lt_setting('price2_agency', 19800), 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 0, 'excel' => true, 'push' => true,
-                     'desc' => '여러 광고주 페이지 연결 · 프로 기능 모두'],
+    if (lt_new_plans()) return [ // 새 요금제: 기능은 모두 같고 연결할 수 있는 페이스북 페이지 수만 달라요
+        'basic'  => ['name' => '무료', 'price' => 0, 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 2, 'excel' => true, 'push' => true, 'free' => true,
+                     'desc' => '페이스북 페이지 2개 · 리드폼·리드 무제한 · 담당자 순번 배정 · 엑셀 받기 · 앱 알림'],
+        'pro'    => ['name' => '스탠다드', 'price' => (int)lt_setting('price2_pro', 15000), 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 5, 'excel' => true, 'push' => true,
+                     'desc' => '페이스북 페이지 5개 · 무료 요금제 기능 모두'],
+        'agency' => ['name' => '프로', 'price' => (int)lt_setting('price2_agency', 49800), 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 0, 'excel' => true, 'push' => true,
+                     'desc' => '페이스북 페이지 무제한 · 무료 요금제 기능 모두'],
     ];
     return [
         'basic'  => ['name' => '베이직', 'price' => (int)lt_setting('price_basic', 9900),  'forms' => 3, 'leads' => 300, 'rr' => false, 'pages' => 1, 'excel' => false, 'push' => true,
@@ -250,20 +250,20 @@ function lt_new_plans_migrate()
 {
     if (lt_setting('new_plans_migrated', '') !== '') return 0;
     $old = ['basic' => (int)lt_setting('price_basic', 9900), 'pro' => (int)lt_setting('price_pro', 19800), 'agency' => (int)lt_setting('price_agency', 49500)];
-    $new = ['pro' => (int)lt_setting('price2_pro', 8900), 'agency' => (int)lt_setting('price2_agency', 19800)];
+    $new = ['pro' => (int)lt_setting('price2_pro', 15000), 'agency' => (int)lt_setting('price2_agency', 49800)];
     $n = 0; $today = date('Y-m-d');
     $r = sql_query("select * from lt_member");
     while ($m = sql_fetch_array($r)) {
         if (lt_is_super($m['mb_id'])) continue;
         $id = lt_esc($m['mb_id']);
         if (isset($old[$m['plan']]) && $m['expire_date'] && $m['expire_date'] >= $today) {
-            $to = $m['plan'] === 'agency' ? 'agency' : 'pro';
+            $to = $m['plan'] === 'agency' ? 'agency' : 'pro'; // 예전 대행사 → 프로(무제한), 그 밖 유료 → 스탠다드
             $left = max(1, (int)floor((strtotime($m['expire_date']) - strtotime($today)) / 86400));
             $days = max(1, (int)round($left * $old[$m['plan']] / max(1, $new[$to])));
             $exp = date('Y-m-d', strtotime("+{$days} days"));
             $bn = in_array($m['bill_next'] ?? '', ['basic', ''], true) ? '' : (($m['bill_next'] === 'agency') ? 'agency' : 'pro');
             sql_query("update lt_member set plan='{$to}', expire_date='{$exp}', bill_next='".lt_esc($bn)."' where mb_id='{$id}'");
-            lt_push($m['mb_id'], 'paid', '🎁 새 요금제로 옮겨 드렸어요', '남은 기간을 새 '.($to === 'agency' ? '대행사' : '프로').' 요금제로 바꿔 '.$exp.'까지 쓸 수 있어요.', 'plan.php');
+            lt_push($m['mb_id'], 'paid', '🎁 새 요금제로 옮겨 드렸어요', '남은 기간을 새 '.($to === 'agency' ? '프로' : '스탠다드').' 요금제로 바꿔 '.$exp.'까지 쓸 수 있어요.', 'plan.php');
         } else {
             sql_query("update lt_member set plan='basic', expire_date=NULL where mb_id='{$id}'");
         }
