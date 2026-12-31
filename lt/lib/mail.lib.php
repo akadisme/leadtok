@@ -112,7 +112,7 @@ function lt_mail_html($title, $paras, $btns = [])
     return '<!doctype html><html><body style="margin:0;padding:0;background:#EEF1F5">'
         .'<div style="background:#EEF1F5;padding:48px 16px;font-family:\'Apple SD Gothic Neo\',\'Malgun Gothic\',sans-serif;font-size:16px;line-height:1.75;color:#444">'
         .'<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:18px;padding:40px 36px">'
-        .'<div style="font-size:22px;font-weight:800;color:#10B981;letter-spacing:-.5px;margin-bottom:22px">💬 리드톡</div>'
+        .'<div style="font-size:22px;font-weight:800;color:#10B981;letter-spacing:-.5px;margin-bottom:22px"><img src="'.lt_mail_e($base.'/lt/assets/icon/icon192.png').'" width="34" height="34" alt="" style="vertical-align:middle;border-radius:9px;margin-right:8px;border:0"><span style="vertical-align:middle">리드톡</span></div>'
         .'<h1 style="margin:0 0 22px;font-size:24px;line-height:1.45;font-weight:600;color:#222">'.lt_mail_e($title).'</h1>'
         .$body.($b !== '' ? '<div style="margin-top:6px">'.$b.'</div>' : '')
         .'</div>'
