@@ -38,9 +38,9 @@ function lt_top_nav($active = '')
         'dash'   => ['대시보드', LT_URL.'/'],
         'kakao'  => ['알림톡', LT_URL.'/kakao.php'],
         'meta'   => ['메타 연결', LT_URL.'/connect.php'],
+        'daangn' => ['당근 연결', LT_URL.'/daangn.php'],
         'forms'  => ['폼·발송 설정', LT_URL.'/forms.php'],
         'leads'  => ['리드 목록', LT_URL.'/leads.php'],
-        'daangn' => ['당근 연결', LT_URL.'/daangn.php'],
         'my'     => ['내 정보', LT_URL.'/my.php'],
         'plan'   => ['나의 요금제', LT_URL.'/plan.php'],
     ];
