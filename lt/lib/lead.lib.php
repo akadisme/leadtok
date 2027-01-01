@@ -196,20 +196,20 @@ function lt_process_lead($lead_id, $force = false)
         return $set('off', '알림톡 꺼짐');
     }
     $plan = lt_member_plan($lm);
-    if (!$force && (!$plan || !empty($plan['push']) || !lt_new_plans())) lt_push_new_lead($lead, $src); // 📥 새 리드 앱 알림 (요금제에 push 가 켜진 경우)
+    if (!$force && !lt_new_plans()) lt_push_new_lead($lead, $src); // 예전 요금제: 지금처럼 먼저 앱 알림
     if (!$plan) return $set('expired', '이용 기간이 끝나 알림톡을 보내지 않았어요');
-    if ($plan['leads'] > 0) {
+    if ($plan['leads'] > 0) { // 이번 달 리드 구간: 다 차면 알림톡·앱 알림 모두 멈춤 (리드는 저장)
         $used = lt_month_lead_count($lead['mb_id']);
         if ($used >= $plan['leads']) {
-            lt_push($lead['mb_id'], 'lead_limit', '⛔ 이번 달 리드 한도를 다 썼어요', '이번 달 리드 '.$plan['leads'].'건을 다 써서 알림톡을 보내지 않고 있어요. 요금제를 올리면 바로 다시 보내요.', 'plan.php', 'limit100:'.date('Ym'), 40 * 86400);
-            if (lt_new_plans()) lt_sys_notice($lead['mb_id'], '이번 달 베이직 무료 리드 '.number_format($plan['leads']).'건을 다 써서 알림톡을 멈췄어요. 리드는 계속 저장돼요. 프로 요금제로 올리면 바로 다시 보내요.', 'limit'.date('Ym'));
-            return $set('limit', '이번 달 리드 한도('.$plan['leads'].'건)를 넘었어요');
+            if (function_exists('lt_notify_limit') && lt_new_plans()) lt_notify_limit($lead['mb_id'], 'full', $used, $plan['leads']);
+            else lt_push($lead['mb_id'], 'lead_limit', '⛔ 이번 달 리드 한도를 다 썼어요', '이번 달 리드 '.$plan['leads'].'건을 다 써서 알림톡을 보내지 않고 있어요. 요금제를 올리면 바로 다시 보내요.', 'plan.php', 'limit100:'.date('Ym'), 40 * 86400);
+            return $set('limit', '이번 달 리드 '.number_format($plan['leads']).'건을 넘었어요');
         }
-        if (lt_new_plans() && $used + 1 >= $plan['leads'] - 20)
-            lt_push($lead['mb_id'], 'lead_limit', '📈 이번 달 무료 리드가 거의 다 찼어요', '이번 달 '.($used + 1).'건 / '.$plan['leads'].'건이에요. 넘으면 알림톡이 멈춰요(리드는 저장돼요).', 'plan.php', 'limit95:'.date('Ym'), 40 * 86400);
-        elseif (!lt_new_plans() && $used + 1 >= ceil($plan['leads'] * 0.8))
+        if (lt_new_plans()) { if ($used + 1 >= (int)ceil($plan['leads'] * 0.9) && function_exists('lt_notify_limit')) lt_notify_limit($lead['mb_id'], 'near', $used + 1, $plan['leads']); }
+        elseif ($used + 1 >= ceil($plan['leads'] * 0.8))
             lt_push($lead['mb_id'], 'lead_limit', '📈 이번 달 리드 한도의 80%를 썼어요', '이번 달 '.($used + 1).'건 / '.$plan['leads'].'건이에요. 한도를 넘으면 알림톡이 멈춰요.', 'plan.php', 'limit80:'.date('Ym'), 40 * 86400);
     }
+    if (!$force && lt_new_plans() && !empty($plan['push'])) lt_push_new_lead($lead, $src); // 📥 새 요금제: 구간 안일 때만 앱 알림
     if (!$src['template_id'] || !$src['pf_id']) return $set('off', '템플릿이 연결되지 않았어요');
 
     // 받는 사람: 관리자(항상) + 담당자(순번)

@@ -122,6 +122,44 @@ function lt_mail_html($title, $paras, $btns = [])
         .'</div></body></html>';
 }
 
+/* ---------------- 앱이 있으면 앱 알림, 없으면 메일 ---------------- */
+/** 리드톡 앱을 깔고 로그인한 회원인지 (앱 기기가 등록돼 있으면) */
+function lt_has_app($mb_id)
+{
+    if ((string)$mb_id === '') return false;
+    $r = sql_fetch("select id from lt_app_device where mb_id = '".sql_real_escape_string((string)$mb_id)."' limit 1", false);
+    return !empty($r['id']);
+}
+/** 같은 메일을 정해진 기간에 한 번만 */
+function lt_mail_once($mb_id, $key, $sec)
+{
+    if (!function_exists('lt_setting_set')) return true;
+    $k = 'mail_once:'.$mb_id.':'.$key;
+    if ((int)lt_ml_set($k, 0) > time() - $sec) return false;
+    lt_setting_set($k, (string)time());
+    return true;
+}
+/** 이번 달 리드 구간 안내: kind = full(다 씀) | near(거의 다 참) */
+function lt_notify_limit($mb_id, $kind, $used, $limit)
+{
+    $ym = date('Ym');
+    $full = $kind === 'full';
+    $title = $full ? '⛔ 이번 달 리드 '.number_format($limit).'건을 다 썼어요' : '📈 이번 달 리드가 거의 다 찼어요';
+    $body = $full ? '알림톡과 앱 알림을 멈췄어요. 리드는 계속 저장돼요. 요금제를 올리면 바로 다시 보내요.'
+                  : '이번 달 '.number_format($used).'건 / '.number_format($limit).'건이에요. 다 차면 알림톡과 앱 알림이 멈춰요(리드는 저장돼요).';
+    if (lt_has_app($mb_id) && function_exists('lt_push'))
+        return lt_push($mb_id, 'lead_limit', $title, $body, 'plan.php', 'limit_'.$kind.':'.$ym, 40 * 86400);
+    if (!lt_mail_once($mb_id, 'limit_'.$kind.':'.$ym, 40 * 86400)) return 0;
+    $m = get_member($mb_id, 'mb_email');
+    if (empty($m['mb_email'])) return 0;
+    $g = defined('G5_URL') ? G5_URL : 'https://leadtok.kr';
+    $subj = '[리드톡] '.preg_replace('/^\S+\s/u', '', $title);
+    $html = lt_mail_html($subj, [$body, $full ? '이번 달 남은 기간에도 알림을 받으려면 리드톡에서 요금제를 올려 주세요. 다음 달 1일이 되면 다시 보내기 시작해요.' : '리드가 더 들어올 것 같다면 미리 요금제를 올려 두세요.'],
+        [['요금제 보기', $g.'/lt/plan.php']]);
+    list($ok) = lt_mail_send($m['mb_email'], $subj, $html);
+    return $ok ? 1 : 0;
+}
+
 /* ---------------- 알림 메일 ---------------- */
 /** 템플릿 받을 메일: 회원 가입 메일 · 공용 템플릿(회원 없음)은 최고관리자 메일 */
 function lt_mail_tpl_to($mb_id)
@@ -149,7 +187,18 @@ function lt_tpl_reject_reason($t)
 /** 검수 메일: $kind = req | apr | rej */
 function lt_mail_tpl($t, $kind)
 {
-    if (!$t || lt_ml_set('ds_tpl_mail', '1') !== '1') return false;
+    global $config;
+    if (!$t) return false;
+    // 앱을 깐 회원은 앱 알림으로 (공용 템플릿은 최고관리자)
+    $who = (string)($t['mb_id'] ?? '') !== '' ? (string)$t['mb_id'] : (string)($config['cf_admin'] ?? '');
+    if (lt_has_app($who) && function_exists('lt_push')) {
+        $nm = (string)($t['name'] ?? '');
+        $tt = ['req' => ['📝 템플릿 검수를 신청했어요', "'".$nm."' 검수 결과가 나오면 다시 알려 드려요."],
+               'apr' => ['✅ 알림톡 템플릿이 승인됐어요', "'".$nm."' 템플릿을 이제 쓸 수 있어요."],
+               'rej' => ['❌ 알림톡 템플릿이 반려됐어요', "'".$nm."' ".(($w = lt_tpl_reject_reason($t)) !== '' ? '사유: '.mb_substr($w, 0, 120) : '사유를 확인하고 고쳐서 다시 신청해 주세요.')]][$kind];
+        return lt_push($who, 'tpl_result', $tt[0], $tt[1], 'kakao.php?tab=tpl') > 0;
+    }
+    if (lt_ml_set('ds_tpl_mail', '1') !== '1') return false;
     $to = lt_mail_tpl_to($t['mb_id'] ?? '');
     if ($to === '') return false;
     $nm = (string)($t['name'] ?? '');

@@ -160,9 +160,6 @@ function lt_tpl_sync($where = "insp in ('REQ','REG') and deleted=0", $limit = 50
         lt_tpl_store($t['mb_id'], $g['data'], lt_tpl_row_as_wt($t)); // 응답에 빠진 칸은 지금 값 그대로
         $after = $g['data']['inspectionStatus'] ?? $before;
         if ($before !== $after && in_array($after, ['APR', 'REJ'], true) && function_exists('lt_mail_tpl')) lt_mail_tpl(lt_tpl_row((int)$t['id']), $after === 'APR' ? 'apr' : 'rej');
-        if ($before !== $after && $t['mb_id'] !== '' && in_array($after, ['APR', 'REJ'], true))
-            lt_push($t['mb_id'], 'tpl_result', $after === 'APR' ? '✅ 알림톡 템플릿이 승인됐어요' : '❌ 알림톡 템플릿이 반려됐어요',
-                "'".$t['name']."' ".($after === 'APR' ? '템플릿을 이제 쓸 수 있어요.' : '템플릿이 반려됐어요. 사유를 확인하고 고쳐서 다시 신청해 주세요.'), 'kakao.php?tab=tpl');
         $n++;
     }
     return $n;

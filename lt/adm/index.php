@@ -104,7 +104,7 @@ lt_head('관리자', 'adm');
     <?php while ($m = sql_fetch_array($r)) {
       $c = sql_fetch("select (select count(*) from lt_source where mb_id='".lt_esc($m['mb_id'])."') s, (select count(*) from lt_lead where mb_id='".lt_esc($m['mb_id'])."') l"); ?>
     <tr><td><?php if (!lt_is_super($m['mb_id'])) { ?><a href="#" class="lt-la" data-la="<?php echo lt_h($m['mb_id']); ?>" title="이 아이디로 로그인"><b><?php echo lt_h($m['mb_id']); ?></b></a> <a href="#" class="lt-btn xs line" data-la="<?php echo lt_h($m['mb_id']); ?>">로그인</a><?php } else { ?><b><?php echo lt_h($m['mb_id']); ?></b><?php } ?> <?php echo lt_h($m['mb_name']); ?><div class="lt-muted"><?php echo lt_h($m['mb_hp']); ?> · <?php echo lt_h($m['mb_email']); ?></div>
-        <div class="lt-muted">가입 <?php echo substr($m['created_at'], 0, 10); ?> · 알림톡 API <?php echo $m['solapi_key'] ? '연결' : '미연결'; ?> · 자동 연장 <?php echo !empty($m['auto_renew']) ? '켜짐' : '꺼짐'; ?></div></td>
+        <div class="lt-muted">가입 <?php echo substr($m['created_at'], 0, 10); ?> · 알림톡 API <?php echo $m['solapi_key'] ? '연결' : '미연결'; ?> · 자동 연장 <?php echo !empty($m['auto_renew']) ? '켜짐' : '꺼짐'; ?> · <?php echo lt_has_app($m['mb_id']) ? '<b style="color:var(--pri-d)">📱 앱 설치</b> (알림은 앱으로)' : '앱 없음 (알림은 메일로)'; ?></div></td>
       <td><?php echo (int)$c['s']; ?> / <?php echo number_format($c['l']); ?></td>
       <td><form method="post" class="lt-row lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="member"><input type="hidden" name="q" value="<?php echo lt_h($q); ?>">
           <input type="hidden" name="mb_id" value="<?php echo lt_h($m['mb_id']); ?>">

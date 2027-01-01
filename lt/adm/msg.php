@@ -26,8 +26,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($act === 'conf') $go('conf', '알림톡 설정을 저장했어요.');
     }
     if ($act === 'plans') {
-        lt_setting_set('price2_pro', (string)max(0, (int)lt_in('price2_pro')));
-        lt_setting_set('price2_agency', (string)max(0, (int)lt_in('price2_agency')));
+        lt_setting_set('np_free', (string)max(1, (int)lt_in('np_free')));
+        $tiers = [];
+        foreach ((array)($_POST['tier_leads'] ?? []) as $i => $tl) {
+            $tl = (int)$tl; $tp = (int)(($_POST['tier_price'] ?? [])[$i] ?? 0);
+            if ($tp <= 0) continue;
+            $tiers[] = [$tl, $tp];
+        }
+        usort($tiers, function ($a, $b) { return ($a[0] ?: PHP_INT_MAX) <=> ($b[0] ?: PHP_INT_MAX); });
+        if ($tiers) lt_setting_set('np_tiers', json_encode($tiers));
         lt_setting_set('notice_tpl', (string)(int)lt_in('notice_tpl'));
         lt_setting_set('console_notice', trim((string)lt_in('console_notice')));
         lt_setting_set('otp_tpl', (string)(int)lt_in('otp_tpl'));
@@ -170,11 +177,14 @@ $cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='re
   </div>
 
   <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="plans">
-    <h2>새 요금제 (무료 · 스탠다드 · 프로)</h2>
+    <h2>새 요금제 (월 리드 건수 구간)</h2>
     <label class="lt-toggle"><input type="checkbox" name="new_plans" value="1" <?php echo lt_new_plans() ? 'checked' : ''; ?> onchange="if(this.checked&&!confirm('새 요금제를 켤까요?\n· 무료 체험 회원 → 무료 요금제\n· 유료 회원 → 남은 기간을 새 요금 기준으로 바꿔 바로 적용\n· 이니시스 심사가 끝난 뒤에 켜 주세요')){this.checked=false}"><span class="lt-toggle-ui"></span><span><b>새 요금제 켜기</b><?php echo lt_setting('new_plans_migrated') ? ' · 회원 옮기기 완료 '.substr(lt_setting('new_plans_migrated'), 0, 16) : ''; ?></span></label>
-    <p class="lt-muted">무료는 페이스북 페이지 2개까지 · 기능은 모든 요금제가 같고 페이지 수만 달라요</p>
-    <div class="lt-grid c2"><div><label>스탠다드 월 요금 <span class="hint">(페이지 5개까지)</span></label><input type="number" name="price2_pro" value="<?php echo (int)lt_setting('price2_pro', 15000); ?>"></div>
-      <div><label>프로 월 요금 <span class="hint">(페이지 무제한)</span></label><input type="number" name="price2_agency" value="<?php echo (int)lt_setting('price2_agency', 49800); ?>"></div></div>
+    <p class="lt-muted">모든 요금제가 페이지 무제한 · 모든 기능이고, 한 달에 받는 리드 건수만 달라요. 다 차면 그달은 알림톡·앱 알림이 멈추고 리드는 저장돼요.</p>
+    <label>무료 월 리드 건수</label><input type="number" name="np_free" value="<?php echo lt_tier_free(); ?>" style="max-width:160px">
+    <label style="margin-top:10px">유료 구간 <span class="hint">· 월 리드 건수를 비우면(0) '무제한' · 월 요금을 비우면 그 줄은 빠져요</span></label>
+    <?php $tl = lt_tier_list(); for ($i = 0; $i < max(6, count($tl) + 1); $i++) { $r = $tl[$i] ?? [null, null]; ?>
+    <div class="lt-row" style="gap:8px;justify-content:flex-start;margin-bottom:6px"><input type="number" name="tier_leads[]" value="<?php echo $r[0] === null ? '' : (int)$r[0]; ?>" placeholder="월 리드 건수" style="max-width:160px"> 건까지 <input type="number" name="tier_price[]" value="<?php echo $r[1] === null ? '' : (int)$r[1]; ?>" placeholder="월 요금" style="max-width:160px"> 원</div>
+    <?php } ?>
     <label>회원 안내 알림톡 템플릿 <span class="hint">· 회원 안내 등 · 공용 템플릿 중 #{내용} 변수 하나짜리 · 회원 충전금에서 1통 차감</span></label>
     <select name="notice_tpl"><option value="0">보내지 않음</option><?php $nr = sql_query("select id, name, insp from lt_tpl where mb_id='' and deleted=0 order by id desc"); while ($x = sql_fetch_array($nr)) echo '<option value="'.(int)$x['id'].'" '.((int)lt_setting('notice_tpl') === (int)$x['id'] ? 'selected' : '').'>'.lt_h($x['name'].' · '.lt_wt_insp_label($x['insp'])).'</option>'; ?></select>
     <label>2단계 인증 템플릿 <span class="hint">· 공용 템플릿 중 #{인증번호} 변수 하나짜리 · 비용은 리드톡 부담</span></label>

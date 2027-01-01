@@ -104,8 +104,9 @@ function lt_notice_bars($active = '')
             $pl = lt_member_plan($lm);
             if ($pl && $pl['leads'] > 0) {
                 $u = lt_month_lead_count($lm['mb_id']);
-                if ($u >= $pl['leads']) echo '<div class="lt-wrap"><div class="lt-alert err">⛔ 이번 달 무료 리드 '.number_format($pl['leads']).'건을 다 써서 알림톡을 멈췄어요. 리드는 계속 저장돼요. <a class="lt-btn xs" href="'.LT_URL.'/plan.php">프로로 올리기 →</a></div></div>';
-                elseif ($u >= $pl['leads'] - 20) echo '<div class="lt-wrap"><div class="lt-alert warn">📈 이번 달 무료 리드 '.number_format($u).' / '.number_format($pl['leads']).'건 · 다 쓰면 알림톡이 멈춰요. <a class="lt-btn xs" href="'.LT_URL.'/plan.php">요금제 보기 →</a></div></div>';
+                $up = lt_is_app() ? '' : ' <a class="lt-btn xs" href="'.LT_URL.'/plan.php">요금제 보기 →</a>';
+                if ($u >= $pl['leads']) echo '<div class="lt-wrap"><div class="lt-alert err">⛔ 이번 달 리드 '.number_format($pl['leads']).'건을 다 써서 알림톡과 앱 알림을 멈췄어요. 리드는 계속 저장돼요.'.$up.'</div></div>';
+                elseif ($u >= (int)ceil($pl['leads'] * 0.9)) echo '<div class="lt-wrap"><div class="lt-alert warn">📈 이번 달 리드 '.number_format($u).' / '.number_format($pl['leads']).'건 · 다 차면 알림톡과 앱 알림이 멈춰요.'.$up.'</div></div>';
             }
             if (lt_setting('wt_on') === '1' && function_exists('lt_wallet_balance') && !lt_wallet_exempt($lm['mb_id']) && lt_wallet_balance($lm['mb_id']) < lt_msg_price() && $active !== 'wallet'
                 && sql_fetch("select id from lt_source where mb_id='".lt_esc($lm['mb_id'])."' and active=1 and template_id like 'wt:%' limit 1"))
@@ -203,7 +204,7 @@ function lt_seo_tags($title = '')
     global $config;
     $seo = $GLOBALS['lt_seo'] ?? [];
     $site = lt_setting('site_name', '리드톡');
-    $desc = $seo['desc'] ?? '메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 소중한 고객 문의를 담당자 카카오톡 알림톡으로 바로 받아보는 리드톡. 담당자 순번 배정, 리드 목록, '.(lt_new_plans() ? '페이지 2개까지 무료' : '14일 무료 체험').'.';
+    $desc = $seo['desc'] ?? '메타(페이스북·인스타그램)와 당근 리드폼으로 들어온 소중한 고객 문의를 담당자 카카오톡 알림톡으로 바로 받아보는 리드톡. 담당자 순번 배정, 리드 목록, '.(lt_new_plans() ? '월 리드 '.number_format(lt_tier_free()).'건까지 무료' : '14일 무료 체험').'.';
     $base = rtrim(G5_URL, '/');
     $path = strtok((string)($_SERVER['REQUEST_URI'] ?? '/lt/'), '?');
     $url = $seo['url'] ?? ($base.$path);
@@ -253,7 +254,7 @@ function lt_included_table_html()
         ['👥 담당자 배정', '리드 1건마다 담당자에게 차례로 + 관리자는 항상 함께', '순번 계산 시나리오 직접 만들기'],
         ['📋 리드 목록 · 엑셀', '들어온 리드를 한곳에서 보고 엑셀로 받기', '시트에 따로 모으기'],
         ['🔔 리드 접수 앱 알림', '새 리드가 오면 휴대폰 앱으로 바로 알림', '없음'],
-        ['🏢 여러 페이지 연결', '페이지 2개까지 무료 · 5개까지 스탠다드 · 프로는 무제한', '페이지마다 시나리오 따로'],
+        ['🏢 여러 페이지 연결', '페이지 개수 제한 없음 · 요금은 한 달 리드 건수로만', '페이지마다 시나리오 따로'],
     ];
     ob_start(); ?>
 <div class="lt-card lt-incl">

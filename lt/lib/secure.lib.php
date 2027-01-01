@@ -22,8 +22,9 @@ function lt_login_alerts($mb_id = null)
     $n = 0;
     while ($l = sql_fetch_array($r)) {
         sql_query("update lt_login_log set alerted=1 where id='".(int)$l['id']."'");
-        lt_push($l['mb_id'], 'new_login', '🔐 새 기기에서 로그인했어요', lt_ua_label($l['ua']).' · IP '.$l['ip'].' · '.substr($l['created_at'], 5, 11).' · 본인이 아니면 눌러서 비밀번호를 바꿔 주세요.', 'my.php#security');
-        if (function_exists('lt_mail_login')) lt_mail_login($l, lt_ua_label($l['ua']));
+        if (!function_exists('lt_has_app') || lt_has_app($l['mb_id'])) // 앱을 깐 회원은 앱 알림, 아니면 메일
+            lt_push($l['mb_id'], 'new_login', '🔐 새 기기에서 로그인했어요', lt_ua_label($l['ua']).' · IP '.$l['ip'].' · '.substr($l['created_at'], 5, 11).' · 본인이 아니면 눌러서 비밀번호를 바꿔 주세요.', 'my.php#security');
+        elseif (function_exists('lt_mail_login')) lt_mail_login($l, lt_ua_label($l['ua']));
         $n++;
     }
     return $n;

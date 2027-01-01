@@ -152,18 +152,11 @@ function lt_contacts_from_text($text)
 }
 
 /* ---------------- 요금제 ---------------- */
-/** 새 요금제(무료 페이지 2개 · 스탠다드 5개 · 프로 무제한) 켜졌는지 — 관리자 > 알림톡·충전 > 새 요금제 */
+/** 새 요금제(월 리드 건수 구간 · 페이지 무제한) 켜졌는지 — 관리자 > 알림톡·충전 > 새 요금제 */
 function lt_new_plans() { return lt_setting('new_plans', '0') === '1'; }
 function lt_plans()
 {
-    if (lt_new_plans()) return [ // 새 요금제: 기능은 모두 같고 연결할 수 있는 페이스북 페이지 수만 달라요
-        'basic'  => ['name' => '무료', 'price' => 0, 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 2, 'excel' => true, 'push' => true, 'free' => true,
-                     'desc' => '페이스북 페이지 2개 · 리드폼·리드 무제한 · 담당자 순번 배정 · 엑셀 받기 · 앱 알림'],
-        'pro'    => ['name' => '스탠다드', 'price' => (int)lt_setting('price2_pro', 15000), 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 5, 'excel' => true, 'push' => true,
-                     'desc' => '페이스북 페이지 5개 · 무료 요금제 기능 모두'],
-        'agency' => ['name' => '프로', 'price' => (int)lt_setting('price2_agency', 49800), 'forms' => 0, 'leads' => 0, 'rr' => true, 'pages' => 0, 'excel' => true, 'push' => true,
-                     'desc' => '페이스북 페이지 무제한 · 무료 요금제 기능 모두'],
-    ];
+    if (lt_new_plans()) return lt_tier_plans(); // 새 요금제: 월 리드 건수로만 구분 (페이지 무제한 · 모든 기능)
     return [
         'basic'  => ['name' => '베이직', 'price' => (int)lt_setting('price_basic', 9900),  'forms' => 3, 'leads' => 300, 'rr' => false, 'pages' => 1, 'excel' => false, 'push' => true,
                      'desc' => '리드폼 3개 · 월 리드 300건'],
@@ -173,8 +166,43 @@ function lt_plans()
                      'desc' => '여러 광고주 페이지·채널 관리 · 프로 기능 모두'],
     ];
 }
+/** 새 요금제 구간: 관리자 > 알림톡·충전 > 새 요금제 에서 바꿔요 */
+function lt_tier_list()
+{
+    $t = json_decode((string)lt_setting('np_tiers', ''), true);
+    if (!is_array($t) || !$t) $t = [[2500, 11000], [5000, 22000], [10000, 44000], [20000, 88000], [0, 100000]];
+    return $t;
+}
+function lt_tier_free() { return max(1, (int)lt_setting('np_free', 500)); }
+function lt_tier_plans()
+{
+    $all = ['rr' => true, 'pages' => 0, 'excel' => true, 'push' => true, 'forms' => 0];
+    $free = lt_tier_free();
+    $p = ['basic' => $all + ['name' => '무료', 'price' => 0, 'leads' => $free, 'free' => true,
+          'desc' => '월 리드 '.number_format($free).'건까지 · 페이지 무제한 · 모든 기능']];
+    $prev = $free;
+    foreach (lt_tier_list() as $r) {
+        $l = (int)$r[0]; $k = $l > 0 ? 't'.$l : 'tmax';
+        $p[$k] = $all + ['name' => $l > 0 ? '월 '.number_format($l).'건' : '월 '.number_format($prev).'건 넘게', 'price' => (int)$r[1], 'leads' => $l,
+            'desc' => ($l > 0 ? '월 리드 '.number_format($l).'건까지' : '리드 수 무제한').' · 페이지 무제한 · 모든 기능'];
+        if ($l > 0) $prev = $l;
+    }
+    return $p;
+}
+/** 예전 요금제 키(pro·agency)를 새 구간 키로 */
+function lt_tier_map($plan)
+{
+    if (!lt_new_plans()) return $plan;
+    $plans = lt_tier_plans();
+    if (isset($plans[$plan])) return $plan;
+    $keys = array_keys($plans);
+    if ($plan === 'agency') return end($keys);
+    if (in_array($plan, ['pro', 'basic_old'], true)) return $keys[1] ?? 'basic';
+    return 'basic';
+}
 function lt_plan_info($plan)
 {
+    $plan = lt_tier_map($plan);
     $plans = lt_plans();
     if ($plan === 'admin') {
         $p = $plans['agency']; $p['name'] = '최고관리자 · 무제한'; $p['price'] = 0; $p['desc'] = '기간·개수 제한 없이 모든 기능';
@@ -227,8 +255,9 @@ function lt_member_plan($lm)
 {
     if ($lm && lt_is_super($lm['mb_id'])) return lt_plan_info('admin');
     if ($lm && lt_new_plans()) {
-        $paid = in_array($lm['plan'], ['pro', 'agency'], true) && $lm['expire_date'] && $lm['expire_date'] >= date('Y-m-d');
-        return lt_plan_info($paid ? $lm['plan'] : 'basic');
+        $k = lt_tier_map($lm['plan']);
+        $paid = $k !== 'basic' && $lm['expire_date'] && $lm['expire_date'] >= date('Y-m-d');
+        return lt_plan_info($paid ? $k : 'basic');
     }
     return lt_member_active($lm) ? lt_plan_info($lm['plan']) : null;
 }
@@ -236,7 +265,7 @@ function lt_member_plan($lm)
 function lt_member_plan_key($lm)
 {
     if ($lm && lt_is_super($lm['mb_id'])) return 'admin';
-    if ($lm && lt_new_plans()) return in_array($lm['plan'], ['pro', 'agency'], true) && $lm['expire_date'] && $lm['expire_date'] >= date('Y-m-d') ? $lm['plan'] : 'basic';
+    if ($lm && lt_new_plans()) { $k = lt_tier_map($lm['plan']); return $k !== 'basic' && $lm['expire_date'] && $lm['expire_date'] >= date('Y-m-d') ? $k : 'basic'; }
     return $lm['plan'] ?? 'none';
 }
 
@@ -250,20 +279,20 @@ function lt_new_plans_migrate()
 {
     if (lt_setting('new_plans_migrated', '') !== '') return 0;
     $old = ['basic' => (int)lt_setting('price_basic', 9900), 'pro' => (int)lt_setting('price_pro', 19800), 'agency' => (int)lt_setting('price_agency', 49500)];
-    $new = ['pro' => (int)lt_setting('price2_pro', 15000), 'agency' => (int)lt_setting('price2_agency', 49800)];
+    $tp = lt_tier_plans(); $tk = array_keys($tp); $first = $tk[1] ?? 'basic'; $last = end($tk);
     $n = 0; $today = date('Y-m-d');
     $r = sql_query("select * from lt_member");
     while ($m = sql_fetch_array($r)) {
         if (lt_is_super($m['mb_id'])) continue;
         $id = lt_esc($m['mb_id']);
         if (isset($old[$m['plan']]) && $m['expire_date'] && $m['expire_date'] >= $today) {
-            $to = $m['plan'] === 'agency' ? 'agency' : 'pro'; // 예전 대행사 → 프로(무제한), 그 밖 유료 → 스탠다드
+            $to = $m['plan'] === 'agency' ? $last : $first; // 예전 대행사 → 가장 큰 구간, 그 밖 유료 → 첫 유료 구간
             $left = max(1, (int)floor((strtotime($m['expire_date']) - strtotime($today)) / 86400));
-            $days = max(1, (int)round($left * $old[$m['plan']] / max(1, $new[$to])));
+            $days = max(1, (int)round($left * $old[$m['plan']] / max(1, (int)$tp[$to]['price'])));
             $exp = date('Y-m-d', strtotime("+{$days} days"));
-            $bn = in_array($m['bill_next'] ?? '', ['basic', ''], true) ? '' : (($m['bill_next'] === 'agency') ? 'agency' : 'pro');
+            $bn = in_array($m['bill_next'] ?? '', ['basic', ''], true) ? '' : (($m['bill_next'] === 'agency') ? $last : $first);
             sql_query("update lt_member set plan='{$to}', expire_date='{$exp}', bill_next='".lt_esc($bn)."' where mb_id='{$id}'");
-            lt_push($m['mb_id'], 'paid', '🎁 새 요금제로 옮겨 드렸어요', '남은 기간을 새 '.($to === 'agency' ? '프로' : '스탠다드').' 요금제로 바꿔 '.$exp.'까지 쓸 수 있어요.', 'plan.php');
+            lt_push($m['mb_id'], 'paid', '🎁 새 요금제로 옮겨 드렸어요', '남은 기간을 새 요금제('.$tp[$to]['name'].')로 바꿔 '.$exp.'까지 쓸 수 있어요.', 'plan.php');
         } else {
             sql_query("update lt_member set plan='basic', expire_date=NULL where mb_id='{$id}'");
         }

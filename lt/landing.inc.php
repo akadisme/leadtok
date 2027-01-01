@@ -88,7 +88,7 @@ lt_head('메타·당근 리드폼 카카오 알림톡 알림', 'landing');
 <section class="lp-sec" id="price" style="background:#fff">
   <div class="lt-wrap">
     <h2>부담 없는 요금</h2>
-    <p class="sub"><?php echo $np ? '구독료 0원 · 페이스북 페이지 2개까지 무료 · 알림톡은 1통 '.lt_msg_price().'원' : $days.'일 무료 체험 후 필요한 요금제를 골라 주세요 · 알림톡 발송비는 연결한 발송 서비스에서 따로 결제돼요'; ?></p>
+    <p class="sub"><?php echo $np ? '월 리드 '.number_format(lt_tier_free()).'건까지 무료 · 페이지 무제한 · 알림톡은 1통 '.lt_msg_price().'원' : $days.'일 무료 체험 후 필요한 요금제를 골라 주세요 · 알림톡 발송비는 연결한 발송 서비스에서 따로 결제돼요'; ?></p>
     <?php if ($np) echo '<div style="margin-bottom:18px">'.lt_included_table_html().'</div>'; ?>
     <div class="lt-grid c<?php echo count($plans) >= 3 ? 3 : 2; ?>">
       <?php foreach ($plans as $k => $p) { ?>
