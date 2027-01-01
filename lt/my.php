@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($on && lt_phone($member['mb_hp']) === '') lt_go(LT_URL.'/my.php#security', '회원정보에 휴대폰 번호를 먼저 넣어 주세요. 인증번호가 그 번호로 가요.', 'err');
         sql_query("update lt_member set otp_on='{$on}' where mb_id='{$mb}'");
         if ($on && isset($_COOKIE['lt_dev'])) sql_query("update lt_login_log set ok=1 where mb_id='{$mb}' and fp='".lt_esc(sha1('ltdev|'.$_COOKIE['lt_dev']))."'");
-        lt_go(LT_URL.'/my.php#security', $on ? '2단계 인증을 켰어요. 새 기기에서 로그인하면 카카오톡 인증번호를 한 번 더 확인해요.' : '2단계 인증을 껐어요.');
+        lt_go(LT_URL.'/my.php#security', $on ? '2단계 인증을 켰어요. 새 기기에서 로그인하면 '.(lt_otp_via() === 'mail' ? '메일' : '카카오톡').' 인증번호를 한 번 더 확인해요.' : '2단계 인증을 껐어요.');
     }
     if (lt_in('act') === 'key_del') {
         sql_query("update lt_member set solapi_key='', solapi_secret='' where mb_id='{$mb}'");
@@ -97,8 +97,8 @@ lt_head('내 정보', 'my');
   <div class="lt-grid c2" id="security" style="scroll-margin-top:80px">
     <form method="post" class="lt-card lt-form"><?php echo lt_token_field(); ?><input type="hidden" name="act" value="otp">
       <div class="lt-row"><h2 style="margin:0">🔐 2단계 인증</h2><label class="lt-sw"><input type="checkbox" name="otp_on" value="1" <?php echo !empty($lm['otp_on']) ? 'checked' : ''; ?> onchange="this.form.submit()" <?php echo !$otp_ready && empty($lm['otp_on']) ? 'disabled' : ''; ?>><i></i></label></div>
-      <p class="lt-muted">켜 두면 처음 보는 기기에서 로그인할 때 휴대폰(<?php echo lt_h(lt_phone_fmt($member['mb_hp']) ?: '번호 없음'); ?>) 카카오톡으로 인증번호를 한 번 더 확인해요. 한 번 인증한 기기는 다시 묻지 않아요.<?php echo !$otp_ready ? '<br>· 지금은 준비 중이에요.' : ''; ?></p>
-      <p class="lt-muted">새 기기에서 로그인하면 2단계 인증과 상관없이 앱과 메일로 알려 드려요.</p>
+      <p class="lt-muted">켜 두면 처음 보는 기기에서 로그인할 때 <?php echo lt_otp_via() === 'mail' ? '가입 메일('.lt_h($member['mb_email'] ?: '메일 없음').')로' : '휴대폰('.lt_h(lt_phone_fmt($member['mb_hp']) ?: '번호 없음').') 카카오톡으로'; ?> 인증번호를 한 번 더 확인해요. 한 번 인증한 기기는 다시 묻지 않아요.<?php echo !$otp_ready ? '<br>· 지금은 준비 중이에요.' : ''; ?></p>
+      <p class="lt-muted">새 기기에서 로그인하면 2단계 인증과 상관없이 알려 드려요. 앱을 깔았으면 앱으로, 아니면 메일로 가요.</p>
     </form>
     <div class="lt-card"><h2>최근 로그인</h2>
       <table class="lt-table"><?php $n = 0; while ($l = sql_fetch_array($logs)) { $n++; echo '<tr><td>'.substr($l['created_at'], 2, 14).'</td><td>'.lt_h(lt_ua_label($l['ua'])).'</td><td class="lt-muted">'.lt_h($l['ip']).'</td></tr>'; } if (!$n) echo '<tr><td class="lt-muted">기록이 없어요.</td></tr>'; ?></table>

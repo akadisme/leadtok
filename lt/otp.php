@@ -1,5 +1,5 @@
 <?php
-// 2단계 인증 — 새 기기 로그인 때 카카오 알림톡 인증번호 확인
+// 2단계 인증 — 새 기기 로그인 때 인증번호 확인 (지금은 메일 · 카카오톡은 나중에 선택지로)
 include_once(__DIR__.'/_common.php');
 $w = json_decode((string)get_session('lt_otp_wait'), true);
 if (!$w || empty($w['id']) || $w['t'] < time() - 900) { set_session('lt_otp_wait', ''); lt_go(G5_BBS_URL.'/login.php', '로그인을 다시 해 주세요.', 'err'); }
@@ -41,7 +41,7 @@ lt_head('2단계 인증', 'landing');
   <div class="lt-card lt-form" style="text-align:center">
     <div style="font-size:40px">🔐</div>
     <h1 class="lt-h1">2단계 인증</h1>
-    <p class="lt-desc">처음 보는 기기에서 로그인했어요.<br>카카오톡으로 받은 인증번호 6자리를 넣어 주세요.</p>
+    <p class="lt-desc">처음 보는 기기에서 로그인했어요.<br><?php echo lt_otp_via() === 'mail' ? '가입 메일로' : '카카오톡으로'; ?> 받은 인증번호 6자리를 넣어 주세요.</p>
     <?php if ($msg) echo '<div class="lt-alert '.($type === 'err' ? 'err' : 'ok').'">'.lt_h($msg).'</div>'; ?>
     <form method="post"><?php echo lt_token_field(); ?>
       <input type="text" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" style="text-align:center;font-size:26px;letter-spacing:8px" autofocus required>

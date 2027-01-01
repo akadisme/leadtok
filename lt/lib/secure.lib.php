@@ -29,17 +29,39 @@ function lt_login_alerts($mb_id = null)
     }
     return $n;
 }
-/** 2단계 인증을 쓸 수 있는지 (리드톡 기본 채널 + 승인된 인증번호 템플릿) */
+/** 인증번호 받는 곳: mail(지금) · kakao(나중에 선택지로) */
+function lt_otp_via() { return lt_setting('otp_via', 'mail') === 'kakao' ? 'kakao' : 'mail'; }
+/** 2단계 인증을 쓸 수 있는지 (메일: 다이렉트센드 설정 · 카카오톡: 기본 채널 + 승인된 인증번호 템플릿) */
 function lt_otp_ready()
 {
+    if (lt_otp_via() === 'mail') return function_exists('lt_ds_conf') && lt_ds_conf()['from'] !== '';
     if (lt_setting('wt_on') !== '1' || lt_wt_ready() !== '') return false;
     $t = lt_tpl_row((int)lt_setting('otp_tpl', 0));
     return $t && $t['insp'] === 'APR' && lt_default_channel();
 }
-/** 인증번호 보내기 (회원 휴대폰 · 비용은 리드톡 부담) */
+/** 인증번호 보내기 (지금은 가입 메일로 · 카카오톡은 나중에) */
 function lt_otp_send($mb_id)
 {
-    $mb = get_member($mb_id); $phone = lt_phone($mb['mb_hp'] ?? '');
+    $mb = get_member($mb_id);
+    if (lt_otp_via() === 'mail') {
+        $email = trim((string)($mb['mb_email'] ?? ''));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) return ['ok' => false, 'msg' => '회원정보에 메일 주소가 없어요.'];
+        if (!lt_otp_ready()) return ['ok' => false, 'msg' => '인증번호 발송을 준비하고 있어요.'];
+        $o = json_decode((string)get_session('lt_otp_code'), true);
+        if ($o && time() - (int)($o['sent'] ?? 0) < 60) return ['ok' => false, 'msg' => (60 - (time() - (int)$o['sent'])).'초 뒤에 다시 받을 수 있어요.'];
+        $code = (string)random_int(100000, 999999);
+        set_session('lt_otp_code', json_encode(['h' => hash('sha256', $mb_id.'|'.$code), 'exp' => time() + 300, 'try' => 0, 'sent' => time()]));
+        $subj = '[리드톡] 로그인 인증번호 '.$code;
+        $html = lt_mail_html('로그인 인증번호', [
+            '처음 보는 기기에서 리드톡에 로그인하려고 해요.',
+            ['html' => '<div style="padding:18px;background:#F6F7FA;border-radius:12px;text-align:center;font-size:32px;font-weight:800;letter-spacing:8px;color:#10B981">'.$code.'</div>'],
+            '화면에 위 6자리 숫자를 넣어 주세요. 번호는 5분 동안 쓸 수 있어요.'."\n".'본인이 로그인한 게 아니라면 이 번호를 넣지 말고 비밀번호를 바꿔 주세요.',
+        ]);
+        list($ok) = lt_mail_send($email, $subj, $html);
+        $at = strpos($email, '@'); $mask = mb_substr($email, 0, min(3, $at)).'***'.substr($email, $at);
+        return ['ok' => $ok, 'msg' => $ok ? $mask.' 메일로 인증번호를 보냈어요. 메일 제목에도 번호가 보여요.' : '메일을 보내지 못했어요. 잠시 뒤 다시 해 주세요.'];
+    }
+    $phone = lt_phone($mb['mb_hp'] ?? '');
     if ($phone === '') return ['ok' => false, 'msg' => '회원정보에 휴대폰 번호가 없어요.'];
     if (!lt_otp_ready()) return ['ok' => false, 'msg' => '인증번호 발송을 준비하고 있어요.'];
     $code = (string)random_int(100000, 999999);

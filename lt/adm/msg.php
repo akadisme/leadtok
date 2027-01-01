@@ -187,7 +187,7 @@ $cnt_req = (int)sql_fetch("select count(*) c from lt_wallet_req where status='re
     <?php } ?>
     <label>회원 안내 알림톡 템플릿 <span class="hint">· 회원 안내 등 · 공용 템플릿 중 #{내용} 변수 하나짜리 · 회원 충전금에서 1통 차감</span></label>
     <select name="notice_tpl"><option value="0">보내지 않음</option><?php $nr = sql_query("select id, name, insp from lt_tpl where mb_id='' and deleted=0 order by id desc"); while ($x = sql_fetch_array($nr)) echo '<option value="'.(int)$x['id'].'" '.((int)lt_setting('notice_tpl') === (int)$x['id'] ? 'selected' : '').'>'.lt_h($x['name'].' · '.lt_wt_insp_label($x['insp'])).'</option>'; ?></select>
-    <label>2단계 인증 템플릿 <span class="hint">· 공용 템플릿 중 #{인증번호} 변수 하나짜리 · 비용은 리드톡 부담</span></label>
+    <label>2단계 인증 템플릿 <span class="hint">· 지금 인증번호는 메일로 가요 · 나중에 카카오톡 선택지를 열 때 쓸 공용 템플릿(#{인증번호} 변수 하나짜리)</span></label>
     <select name="otp_tpl"><option value="0">사용 안 함 (회원 2단계 인증 꺼짐)</option><?php $nr = sql_query("select id, name, insp from lt_tpl where mb_id='' and deleted=0 order by id desc"); while ($x = sql_fetch_array($nr)) echo '<option value="'.(int)$x['id'].'" '.((int)lt_setting('otp_tpl') === (int)$x['id'] ? 'selected' : '').'>'.lt_h($x['name'].' · '.lt_wt_insp_label($x['insp'])).'</option>'; ?></select>
     <label>발송 현황 화면 공지 <span class="hint">· 회원 [발송 현황]에 보여요</span></label><textarea name="console_notice" rows="2"><?php echo lt_h(lt_setting('console_notice', '')); ?></textarea>
     <div class="lt-actions"><button class="lt-btn">저장</button></div>
