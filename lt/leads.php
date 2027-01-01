@@ -56,6 +56,20 @@ $pages = max(1, (int)ceil($total / $rows));
 $r = sql_query("select l.*, s.name sname, s.type stype from lt_lead l left join lt_source s on s.id=l.source_id
                 where {$where} order by l.id desc limit ".(($page - 1) * $rows).", {$rows}");
 $srcs = sql_query("select id, name, type from lt_source where mb_id='{$mb}' order by name");
+/* 📊 양식별 현황: 오늘 · 고른 기간(없으면 누적) — 리드가 없는 양식은 빼요 */
+$dw = '';
+if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d1)) $dw .= " and received_at >= '{$d1} 00:00:00'";
+if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $d2)) $dw .= " and received_at <= '{$d2} 23:59:59'";
+$plabel = $dw === '' ? '누적' : (($d1 ?: '처음').' ~ '.($d2 ?: '오늘'));
+$today0 = date('Y-m-d 00:00:00');
+$fst = [];
+$fr = sql_query("select l.source_id, s.name, s.type, count(*) c, max(l.received_at) last_at from lt_lead l left join lt_source s on s.id=l.source_id
+                 where l.mb_id='{$mb}'".str_replace('received_at', 'l.received_at', $dw)." group by l.source_id order by c desc");
+while ($x = sql_fetch_array($fr)) $fst[(int)$x['source_id']] = $x + ['today' => 0];
+$tr = sql_query("select source_id, count(*) c from lt_lead where mb_id='{$mb}' and received_at >= '{$today0}' group by source_id");
+$tsum = 0;
+while ($x = sql_fetch_array($tr)) { $tsum += (int)$x['c']; if (isset($fst[(int)$x['source_id']])) $fst[(int)$x['source_id']]['today'] = (int)$x['c']; }
+$psum = array_sum(array_map(function ($x) { return (int)$x['c']; }, $fst));
 $qs = function ($extra = []) { return '?'.http_build_query(array_merge(['sid' => lt_in('sid'), 'st' => lt_in('st'), 'q' => lt_in('q'), 'd1' => lt_in('d1'), 'd2' => lt_in('d2'), 'pf' => $pf], $extra)); };
 
 lt_head('리드 목록', 'leads');
@@ -83,6 +97,32 @@ lt_head('리드 목록', 'leads');
       <a class="lt-btn sm line auto" href="<?php echo $qs(['excel' => 1]); ?>">엑셀 받기</a>
     </div>
   </form>
+
+  <?php if ($fst) { ?>
+  <div class="lt-card" style="padding:14px 16px">
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:10px"><b>📊 양식별 현황 <span class="lt-muted" style="font-weight:400">· <?php echo lt_h($plabel); ?></span></b>
+      <span class="lt-muted">오늘 <b style="color:var(--pri-d)"><?php echo number_format($tsum); ?></b>건 · <?php echo lt_h($plabel); ?> <b><?php echo number_format($psum); ?></b>건</span></div>
+    <div class="lt-fst">
+      <?php foreach ($fst as $fid => $x) { ?>
+      <a class="lt-fst-i<?php echo $sid === $fid ? ' on' : ''; ?>" href="<?php echo $qs(['sid' => $sid === $fid ? '' : $fid, 'page' => 1]); ?>">
+        <span class="lt-badge <?php echo $x['type'] === 'meta' ? 'blue' : 'orange'; ?>"><?php echo $x['type'] === 'meta' ? '메타' : '당근'; ?></span>
+        <div class="nm"><?php echo lt_h($x['name'] ?: '(지운 양식)'); ?></div>
+        <div class="nums"><span>오늘 <b><?php echo number_format($x['today']); ?></b></span><span><?php echo $dw === '' ? '누적' : '기간'; ?> <b><?php echo number_format($x['c']); ?></b></span></div>
+        <div class="lt-muted" style="font-size:12px">마지막 <?php echo substr($x['last_at'], 5, 11); ?></div>
+      </a>
+      <?php } ?>
+    </div>
+  </div>
+  <style>
+  .lt-fst{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+  .lt-fst-i{display:block;padding:12px;border:1px solid var(--line,#e5e7eb);border-radius:12px;text-decoration:none;color:inherit;background:#fff}
+  .lt-fst-i:hover{border-color:var(--pri,#10B981)}
+  .lt-fst-i.on{border-color:var(--pri,#10B981);background:#ecfdf5}
+  .lt-fst-i .nm{font-weight:700;margin:6px 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .lt-fst-i .nums{display:flex;gap:12px;font-size:14px}
+  .lt-fst-i .nums b{font-size:18px;color:var(--pri-d,#047857)}
+  </style>
+  <?php } ?>
 
   <div class="lt-card">
     <div class="lt-scroll"><table class="lt-table">

@@ -145,8 +145,8 @@ function lt_notify_limit($mb_id, $kind, $used, $limit)
     $ym = date('Ym');
     $full = $kind === 'full';
     $title = $full ? '⛔ 이번 달 리드 '.number_format($limit).'건을 다 썼어요' : '📈 이번 달 리드가 거의 다 찼어요';
-    $body = $full ? '알림톡과 앱 알림을 멈췄어요. 리드는 계속 저장돼요. 요금제를 올리면 바로 다시 보내요.'
-                  : '이번 달 '.number_format($used).'건 / '.number_format($limit).'건이에요. 다 차면 알림톡과 앱 알림이 멈춰요(리드는 저장돼요).';
+    $body = $full ? '이제부터 들어오는 리드는 리드 목록에 보이지 않고 알림톡·앱 알림도 가지 않아요. 요금제를 올리면 그동안 들어온 리드를 보여 드리고 밀린 알림톡도 보내요.'
+                  : '이번 달 '.number_format($used).'건 / '.number_format($limit).'건이에요. 다 차면 새 리드가 리드 목록에 보이지 않고 알림톡·앱 알림도 멈춰요.';
     if (lt_has_app($mb_id) && function_exists('lt_push'))
         return lt_push($mb_id, 'lead_limit', $title, $body, 'plan.php', 'limit_'.$kind.':'.$ym, 40 * 86400);
     if (!lt_mail_once($mb_id, 'limit_'.$kind.':'.$ym, 40 * 86400)) return 0;
@@ -154,7 +154,7 @@ function lt_notify_limit($mb_id, $kind, $used, $limit)
     if (empty($m['mb_email'])) return 0;
     $g = defined('G5_URL') ? G5_URL : 'https://leadtok.kr';
     $subj = '[리드톡] '.preg_replace('/^\S+\s/u', '', $title);
-    $html = lt_mail_html($subj, [$body, $full ? '이번 달 남은 기간에도 알림을 받으려면 리드톡에서 요금제를 올려 주세요. 다음 달 1일이 되면 다시 보내기 시작해요.' : '리드가 더 들어올 것 같다면 미리 요금제를 올려 두세요.'],
+    $html = lt_mail_html($subj, [$body, $full ? '리드는 안전하게 보관하고 있어요. 리드톡에서 요금제를 올리면 바로 리드 목록에 나타나고 밀린 알림톡도 나가요.' : '리드가 더 들어올 것 같다면 미리 요금제를 올려 두세요.'],
         [['요금제 보기', $g.'/lt/plan.php']]);
     list($ok) = lt_mail_send($m['mb_email'], $subj, $html);
     return $ok ? 1 : 0;

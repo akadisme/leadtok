@@ -52,6 +52,8 @@ function lt_lead_save($src, $ext_id, $answers, $lead_time = null, $mark_status =
     $ext_id = (string)$ext_id;
     $dup = sql_fetch("select id from lt_lead where source_id = '".(int)$src['id']."' and ext_id = '".lt_esc($ext_id)."'");
     if ($dup) return false;
+    // 리드 구간을 넘어 보관 중인 리드도 중복으로 봐요
+    if (sql_fetch("select id from lt_lead_hold where source_id = '".(int)$src['id']."' and ext_id = '".lt_esc($ext_id)."'", false)) return false;
     list($name, $phone) = lt_pick_name_phone($answers);
     $lead_time = $lead_time ?: lt_now();
     sql_query("insert into lt_lead set
@@ -69,6 +71,67 @@ function lt_lead_save($src, $ext_id, $answers, $lead_time = null, $mark_status =
         send_status = '".lt_esc($mark_status)."'", false);
     $id = (int)sql_insert_id();
     return $id ?: false;
+}
+
+/* ---------------- 리드 구간을 넘은 리드 보관 (새 요금제) ---------------- */
+function lt_hold_ready()
+{
+    static $ok = null;
+    if ($ok !== null) return $ok;
+    sql_query("create table if not exists lt_lead_hold like lt_lead", false);
+    return $ok = (bool)sql_fetch("show tables like 'lt_lead_hold'", false);
+}
+/** 두 표에 다 있는 칸 (lt_lead 에 칸이 늘어도 안전하게) */
+function lt_hold_cols()
+{
+    static $c = null;
+    if ($c !== null) return $c;
+    $a = []; $b = [];
+    $r = sql_query("show columns from lt_lead"); while ($x = sql_fetch_array($r)) $a[] = $x['Field'];
+    $r = sql_query("show columns from lt_lead_hold"); while ($x = sql_fetch_array($r)) $b[] = $x['Field'];
+    foreach (array_diff($a, $b) as $col) { // 빠진 칸은 lt_lead 와 같게 더해요
+        $d = sql_fetch("show columns from lt_lead like '".lt_esc($col)."'");
+        if ($d) sql_query("alter table lt_lead_hold add `{$col}` {$d['Type']}".($d['Null'] === 'NO' ? ' NOT NULL' : '').($d['Default'] !== null ? " DEFAULT '".lt_esc($d['Default'])."'" : ''), false);
+    }
+    return $c = '`'.implode('`,`', $a).'`';
+}
+function lt_lead_hold($id)
+{
+    if (!lt_hold_ready()) return false;
+    $c = lt_hold_cols();
+    sql_query("insert ignore into lt_lead_hold ({$c}) select {$c} from lt_lead where id='".(int)$id."'", false);
+    if (!sql_fetch("select id from lt_lead_hold where id='".(int)$id."'", false)) return false;
+    sql_query("update lt_lead_hold set send_status='held' where id='".(int)$id."'");
+    sql_query("delete from lt_lead where id='".(int)$id."'");
+    return true;
+}
+function lt_held_count($mb_id)
+{
+    if (!sql_fetch("show tables like 'lt_lead_hold'", false)) return 0;
+    return (int)sql_fetch("select count(*) c from lt_lead_hold where mb_id='".lt_esc($mb_id)."'")['c'];
+}
+/** 보관한 리드를 꺼내 리드 목록에 다시 넣고 밀린 알림톡을 보내요 (구간이 또 차면 거기서 멈춰요) */
+function lt_release_held($mb_id, $max = 300)
+{
+    static $busy = false;
+    if ($busy || !lt_new_plans() || !lt_held_count($mb_id)) return 0;
+    $lm = lt_member($mb_id, false); $plan = lt_member_plan($lm);
+    if (!$plan || ($plan['leads'] > 0 && lt_month_lead_count($mb_id) >= $plan['leads'])) return 0;
+    $busy = true; $n = 0; $c = lt_hold_cols();
+    $r = sql_query("select id from lt_lead_hold where mb_id='".lt_esc($mb_id)."' order by id limit ".(int)$max);
+    while ($x = sql_fetch_array($r)) {
+        $id = (int)$x['id'];
+        sql_query("insert ignore into lt_lead ({$c}) select {$c} from lt_lead_hold where id='{$id}'", false);
+        if (!sql_fetch("select id from lt_lead where id='{$id}'")) continue;
+        sql_query("delete from lt_lead_hold where id='{$id}'");
+        sql_query("update lt_lead set send_status='none' where id='{$id}'");
+        $res = lt_process_lead($id);
+        if (($res['status'] ?? '') === 'held') break; // 구간이 다시 찼어요
+        $n++;
+    }
+    $busy = false;
+    if ($n && function_exists('lt_push')) lt_push($mb_id, 'lead_limit', '📥 보관해 둔 리드 '.$n.'건을 보여 드려요', '요금제가 올라가서 그동안 들어온 리드를 리드 목록에 넣고 밀린 알림톡도 보냈어요.', 'leads.php');
+    return $n;
 }
 
 // 템플릿 변수 값 만들기
@@ -201,7 +264,11 @@ function lt_process_lead($lead_id, $force = false)
     if ($plan['leads'] > 0) { // 이번 달 리드 구간: 다 차면 알림톡·앱 알림 모두 멈춤 (리드는 저장)
         $used = lt_month_lead_count($lead['mb_id']);
         if ($used >= $plan['leads']) {
-            if (function_exists('lt_notify_limit') && lt_new_plans()) lt_notify_limit($lead['mb_id'], 'full', $used, $plan['leads']);
+            if (function_exists('lt_notify_limit') && lt_new_plans()) {
+                lt_notify_limit($lead['mb_id'], 'full', $used, $plan['leads']);
+                // 새 요금제: 구간을 넘은 리드는 보관함으로 옮겨 화면에 안 보이게 · 요금제를 올리면 꺼내서 밀린 알림톡까지 보내요
+                if (lt_lead_hold((int)$lead['id'])) return ['ok' => false, 'msg' => '이번 달 리드 '.number_format($plan['leads']).'건을 넘어 보관했어요', 'status' => 'held'];
+            }
             else lt_push($lead['mb_id'], 'lead_limit', '⛔ 이번 달 리드 한도를 다 썼어요', '이번 달 리드 '.$plan['leads'].'건을 다 써서 알림톡을 보내지 않고 있어요. 요금제를 올리면 바로 다시 보내요.', 'plan.php', 'limit100:'.date('Ym'), 40 * 86400);
             return $set('limit', '이번 달 리드 '.number_format($plan['leads']).'건을 넘었어요');
         }

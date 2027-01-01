@@ -101,12 +101,15 @@ function lt_notice_bars($active = '')
         if (lt_is_super($lm['mb_id'])) {
             // 최고관리자는 안내 띠 없음
         } elseif (lt_new_plans()) { // 새 요금제: 베이직 리드 한도 · 충전금 띠
+            if (function_exists('lt_release_held')) lt_release_held($lm['mb_id']); // 요금제를 올렸으면 보관 리드 꺼내기
             $pl = lt_member_plan($lm);
-            if ($pl && $pl['leads'] > 0) {
+            $held = function_exists('lt_held_count') ? lt_held_count($lm['mb_id']) : 0;
+            if ($held) echo '<div class="lt-wrap"><div class="lt-alert err">📦 이번 달 리드 구간을 넘어 보관 중인 리드가 <b>'.number_format($held).'건</b> 있어요. 요금제를 올리면 바로 리드 목록에 보여 드리고 밀린 알림톡도 보내요.'.(lt_is_app() ? '' : ' <a class="lt-btn xs" href="'.LT_URL.'/plan.php">요금제 보기 →</a>').'</div></div>';
+            elseif ($pl && $pl['leads'] > 0) {
                 $u = lt_month_lead_count($lm['mb_id']);
                 $up = lt_is_app() ? '' : ' <a class="lt-btn xs" href="'.LT_URL.'/plan.php">요금제 보기 →</a>';
-                if ($u >= $pl['leads']) echo '<div class="lt-wrap"><div class="lt-alert err">⛔ 이번 달 리드 '.number_format($pl['leads']).'건을 다 써서 알림톡과 앱 알림을 멈췄어요. 리드는 계속 저장돼요.'.$up.'</div></div>';
-                elseif ($u >= (int)ceil($pl['leads'] * 0.9)) echo '<div class="lt-wrap"><div class="lt-alert warn">📈 이번 달 리드 '.number_format($u).' / '.number_format($pl['leads']).'건 · 다 차면 알림톡과 앱 알림이 멈춰요.'.$up.'</div></div>';
+                if ($u >= $pl['leads']) echo '<div class="lt-wrap"><div class="lt-alert err">⛔ 이번 달 리드 '.number_format($pl['leads']).'건을 다 써서 지금부터 들어오는 리드는 보관만 하고 알림톡·앱 알림은 가지 않아요.'.$up.'</div></div>';
+                elseif ($u >= (int)ceil($pl['leads'] * 0.9)) echo '<div class="lt-wrap"><div class="lt-alert warn">📈 이번 달 리드 '.number_format($u).' / '.number_format($pl['leads']).'건 · 다 차면 새 리드는 보관만 하고 알림톡·앱 알림은 멈춰요.'.$up.'</div></div>';
             }
             if (lt_setting('wt_on') === '1' && function_exists('lt_wallet_balance') && !lt_wallet_exempt($lm['mb_id']) && lt_wallet_balance($lm['mb_id']) < lt_msg_price() && $active !== 'wallet'
                 && sql_fetch("select id from lt_source where mb_id='".lt_esc($lm['mb_id'])."' and active=1 and template_id like 'wt:%' limit 1"))

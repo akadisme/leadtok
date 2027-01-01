@@ -111,6 +111,7 @@ function lt_bill_first($oid, $billkey, $card)
     sql_query("update lt_member set plan='".lt_esc($o['plan'])."', expire_date='{$exp}', auto_renew=1, bill_key='".lt_esc(lt_enc($billkey))."', bill_card='".lt_esc($card)."',
                bill_next='', bill_fail=0, bill_try=NULL where mb_id='".lt_esc($o['mb_id'])."'");
     lt_bill_set($oid, ['status' => 'paid', 'tid' => $r['tid'], 'card' => $card, 'msg' => '첫 결제 · '.$exp.'까지', 'paid_at' => lt_now()]);
+    if (function_exists('lt_release_held')) lt_release_held($o['mb_id']); // 보관 리드 꺼내서 밀린 알림톡
     if (function_exists('lt_push')) {
         lt_push($o['mb_id'], 'paid', '💳 정기결제를 시작했어요', $pname.' · '.number_format($o['price']).'원 결제 완료 · '.$exp.'까지 이용할 수 있어요.', 'plan.php');
         lt_push_admin('adm_deposit', '💳 카드 정기결제 시작', $o['mb_id'].' 님 · '.$pname.' · '.number_format($o['price']).'원', 'adm/?tab=bills');
@@ -148,6 +149,7 @@ function lt_bill_run()
             $exp = lt_add_month($base);
             sql_query("update lt_member set plan='".lt_esc($plan)."', expire_date='{$exp}', bill_next='', bill_fail=0 where mb_id='".lt_esc($lm['mb_id'])."'");
             lt_bill_set($oid, ['status' => 'paid', 'tid' => $r['tid'], 'card' => $lm['bill_card'], 'msg' => $exp.'까지', 'paid_at' => lt_now()]);
+            if (function_exists('lt_release_held')) lt_release_held($lm['mb_id']);
             lt_push($lm['mb_id'], 'paid', '💳 이번 달 정기결제가 끝났어요', $plans[$plan]['name'].' · '.number_format($price).'원 · '.$exp.'까지 이용할 수 있어요.', 'plan.php');
             $out['ok']++;
         } else {

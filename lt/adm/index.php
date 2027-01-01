@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (!isset($plan_names[$plan])) $plan = 'none';
         $exp = preg_match('/^\d{4}-\d{2}-\d{2}$/', $exp) ? "'{$exp}'" : 'NULL';
         sql_query("update lt_member set plan='".lt_esc($plan)."', expire_date={$exp}, memo='".lt_esc(lt_in('memo'))."' where mb_id='{$id}'");
+        if (function_exists('lt_release_held')) lt_release_held(lt_in('mb_id'));
         lt_go(LT_URL.'/adm/?tab=members&q='.urlencode(lt_in('q')), lt_in('mb_id').' 회원 정보를 바꿨어요.');
     }
     if ($act === 'approve' || $act === 'reject') {
